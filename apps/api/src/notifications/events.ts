@@ -66,8 +66,12 @@ function bookingWhen(b: BookingSummary): string {
     b.dateTo && b.dateTo !== b.dateFrom
       ? `${dayMonth(b.dateFrom)}–${dayMonth(b.dateTo)}`
       : dayMonth(b.dateFrom)
-  const time = b.timeTo ? `${b.timeFrom}–${b.timeTo}` : b.timeFrom
+  const time = bookingTime(b)
   return time ? `${days}, ${time}` : days
+}
+
+function bookingTime(b: BookingSummary): string {
+  return b.timeTo ? `${b.timeFrom}–${b.timeTo}` : b.timeFrom
 }
 
 // Имя клиента есть только в ленте: пуш виден на экране блокировки и уходит через
@@ -93,6 +97,90 @@ function bookingChanges(before: BookingSummary, after: BookingSummary): BookingC
   if (before.car !== after.car) changes.push('car')
   if (before.service !== after.service) changes.push('service')
   return changes
+}
+
+// Строки «что изменилось» под строкой записи. Строка записи уже показывает новое
+// состояние, поэтому для даты, времени и авто пишем «было → стало», а услуги
+// сравниваем поштучно: мастеру важно, какую работу добавили или сняли.
+function bookingChangeLines(
+  before: BookingSummary,
+  after: BookingSummary,
+  changes: readonly BookingChange[],
+): string[] {
+  const lines: string[] = []
+  for (const change of changes) {
+    switch (change) {
+      case 'date':
+        lines.push(`Дата: ${bookingWhen(before)} → ${bookingWhen(after)}`)
+        break
+      case 'time':
+        lines.push(`Время: ${bookingTime(before)} → ${bookingTime(after)}`)
+        break
+      case 'car':
+        lines.push(`Авто: ${before.car.trim() || '—'} → ${after.car.trim() || '—'}`)
+        break
+      case 'service':
+        lines.push(...serviceChangeLines(before.service, after.service))
+        break
+    }
+  }
+  return lines
+}
+
+// Ячейка услуги — по строке на раздел: «Раздел: Услуга, Услуга ×2» (formatServiceCell
+// на вебе). null — текст не в этом виде (старая запись, правленная свободным текстом).
+function parseServiceItems(service: string): string[] | null {
+  const items: string[] = []
+  for (const line of service.split('\n')) {
+    const t = line.trim()
+    if (!t) continue
+    const m = /^([^:]+):(.+)$/.exec(t)
+    if (!m) return null
+    for (const item of m[2]!.split(',')) {
+      const name = item.trim().replace(/\s+/g, ' ')
+      if (name) items.push(name)
+    }
+  }
+  return items
+}
+
+// TODO: когда в записи останется только выбор из прайса (без свободного текста), сравнивать
+// строки booking_services по serviceId и quantity и убрать разбор текста и запасной
+// вариант «Было / Стало» (TODO.md, 4.4).
+function serviceChangeLines(before: string, after: string): string[] {
+  const beforeItems = parseServiceItems(before)
+  const afterItems = parseServiceItems(after)
+  if (beforeItems && afterItems) {
+    const beforeSet = new Set(beforeItems)
+    const afterSet = new Set(afterItems)
+    const added = afterItems.filter((s) => !beforeSet.has(s))
+    const removed = beforeItems.filter((s) => !afterSet.has(s))
+    const lines = [
+      added.length > 0 ? `Добавлено: ${shorten(added.join(', '), SERVICE_MAX_LENGTH)}` : '',
+      removed.length > 0 ? `Убрано: ${shorten(removed.join(', '), SERVICE_MAX_LENGTH)}` : '',
+    ].filter(Boolean)
+    // Пустая разница — переставили порядок или разделы: поштучно сказать нечего.
+    if (lines.length > 0) return lines
+  }
+  return [
+    `Было: ${shorten(before, SERVICE_MAX_LENGTH) || '—'}`,
+    `Стало: ${shorten(after, SERVICE_MAX_LENGTH) || '—'}`,
+  ]
+}
+
+// Строка записи для booking.changed: услугу не повторяем, если ее разница и так ниже.
+function bookingChangedTexts(
+  before: BookingSummary,
+  after: BookingSummary,
+  changes: readonly BookingChange[],
+): { body: string; pushBody: string } {
+  const head = changes.includes('service') ? { ...after, service: '' } : after
+  const texts = bookingTexts(head)
+  const lines = bookingChangeLines(before, after, changes)
+  return {
+    body: [texts.body, ...lines].join('\n'),
+    pushBody: [texts.pushBody, ...lines].join('\n'),
+  }
 }
 
 const CHANGE_NOUNS: Record<BookingChange, string> = {
@@ -137,12 +225,13 @@ export function bookingNotifications(
     title: string,
     b: BookingSummary,
     link: string | null,
+    texts: { body: string; pushBody: string } = bookingTexts(b),
   ) => {
     for (const masterId of masterIds) {
       const userId = accounts.get(masterId)?.userId
       if (!userId || userId === actorId || seen.has(userId)) continue
       seen.add(userId)
-      drafts.push({ userId, type, title, link, ...bookingTexts(b) })
+      drafts.push({ userId, type, title, link, ...texts })
     }
   }
 
@@ -181,7 +270,14 @@ export function bookingNotifications(
       // Готовность, сумма и прочее мастеру не важны: о них уведомлять — только шуметь.
       const changes = bookingChanges(event.before, event.after)
       if (changes.length > 0)
-        push(stayed, 'booking.changed', bookingChangedTitle(changes), event.after, link)
+        push(
+          stayed,
+          'booking.changed',
+          bookingChangedTitle(changes),
+          event.after,
+          link,
+          bookingChangedTexts(event.before, event.after, changes),
+        )
       break
     }
   }

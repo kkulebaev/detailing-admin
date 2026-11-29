@@ -178,6 +178,76 @@ describe('bookingNotifications', () => {
     })
   })
 
+  describe('текст правки показывает, что именно изменилось', () => {
+    const changed = (before: Partial<BookingSummary>, after: Partial<BookingSummary>) => {
+      const [d] = bookingNotifications(
+        {
+          kind: 'update',
+          before: { ...booking, ...before },
+          after: { ...booking, ...after },
+          beforeMasterIds: [1],
+          afterMasterIds: [1],
+        },
+        accounts,
+        null,
+      )
+      return d!
+    }
+
+    it('дата, время и авто — «было → стало»', () => {
+      expect(changed({}, { dateFrom: '2026-11-27', timeFrom: '12:00' }).body).toBe(
+        '27.11, 12:00 · Иван · Kia Rio · Полировка\nДата: 26.11, 10:00 → 27.11, 12:00',
+      )
+      expect(changed({}, { timeFrom: '12:00', timeTo: '15:00' }).body).toBe(
+        '26.11, 12:00–15:00 · Иван · Kia Rio · Полировка\nВремя: 10:00 → 12:00–15:00',
+      )
+      expect(changed({}, { car: 'Kia Ceed' }).pushBody).toBe(
+        '26.11, 10:00 · Kia Ceed · Полировка\nАвто: Kia Rio → Kia Ceed',
+      )
+    })
+
+    it('услуги сравниваются поштучно, без повтора услуги в строке записи', () => {
+      const d = changed(
+        { service: 'Мойка: Комплексная, Чернение шин\nПолировка: Фары' },
+        { service: 'Мойка: Комплексная ×2, Чернение шин\nХимчистка: Потолок' },
+      )
+      expect(d.body).toBe(
+        '26.11, 10:00 · Иван · Kia Rio\nДобавлено: Комплексная ×2, Потолок\nУбрано: Комплексная, Фары',
+      )
+      expect(d.pushBody).toBe(
+        '26.11, 10:00 · Kia Rio\nДобавлено: Комплексная ×2, Потолок\nУбрано: Комплексная, Фары',
+      )
+    })
+
+    it('только добавление — без строки «Убрано»', () => {
+      expect(
+        changed({ service: 'Мойка: Комплексная' }, { service: 'Мойка: Комплексная, Чернение шин' })
+          .body,
+      ).toBe('26.11, 10:00 · Иван · Kia Rio\nДобавлено: Чернение шин')
+    })
+
+    it('свободный текст — запасной вариант «Было / Стало»', () => {
+      expect(changed({ service: 'Полировка' }, { service: 'Мойка: Комплексная' }).body).toBe(
+        '26.11, 10:00 · Иван · Kia Rio\nБыло: Полировка\nСтало: Мойка: Комплексная',
+      )
+    })
+
+    it('несколько перемен — по строке на каждую', () => {
+      expect(
+        changed({}, { dateFrom: '2026-11-27', car: 'Kia Ceed', service: 'Мойка: Комплексная' })
+          .body,
+      ).toBe(
+        [
+          '27.11, 10:00 · Иван · Kia Ceed',
+          'Дата: 26.11, 10:00 → 27.11, 10:00',
+          'Авто: Kia Rio → Kia Ceed',
+          'Было: Полировка',
+          'Стало: Мойка: Комплексная',
+        ].join('\n'),
+      )
+    })
+  })
+
   it('многодневная запись показывает диапазон дат, длинная услуга обрезается', () => {
     const [d] = bookingNotifications(
       {
