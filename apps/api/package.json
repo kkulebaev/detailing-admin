@@ -13,7 +13,7 @@
     "start": "node dist/main.js",
     "test": "vitest run",
     "e2e:server": "tsx e2e/server.ts",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsrs --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
@@ -55,6 +55,7 @@
     "@types/web-push": "^3.6.4",
     "drizzle-kit": "^0.31.11",
     "tsdown": "^0.23.7",
+    "tsrs": "7.1.0-beta.tsrs7",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "vitest": "^5.1.0"

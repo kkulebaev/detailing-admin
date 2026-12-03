@@ -12,7 +12,7 @@ test-results
 .omc/
 .claude/
 
-# Сгенерированные артефакты тайпчека (теневые файлы vue-tsc / tsc)
+# Сгенерированные артефакты тайпчека (теневые файлы tsc)
 apps/web/src/**/*.vue.d.ts
 apps/web/src/**/*.vue.js
 apps/web/src/**/*.js

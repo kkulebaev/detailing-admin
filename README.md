@@ -262,12 +262,12 @@ curl https://<detailing-api>/healthz
 
 ```bash
 pnpm test        # vitest во всех пакетах (Sheets и Telegram замоканы)
-pnpm typecheck   # tsc / vue-tsc -b --noEmit во всех пакетах
+pnpm typecheck   # tsrs во всех пакетах, .vue — через Vize
 pnpm lint        # eslint
 pnpm deadcode    # fallow: неиспользуемые файлы, экспорты, зависимости, циклы импортов
 pnpm health      # fallow: сложность кода, падает при оценке ниже 85
 pnpm dupes       # fallow: дублирование кода, падает при доле дублей выше 2%
-pnpm build       # tsdown (api) + vue-tsc + vite build (web)
+pnpm build       # tsdown (api) + tsrs + vite build (web)
 pnpm test:e2e    # Playwright, нужен `docker compose up -d postgres`
 ```
 

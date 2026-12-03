@@ -15,9 +15,9 @@ Node 26+, pnpm 12+ (`engines` / `packageManager` in the root `package.json`). Ru
 ```bash
 pnpm install              # workspace install
 pnpm dev                  # parallel: web (5173) + api (3000)
-pnpm build                # vue-tsc + vite build (web); tsdown (api)
+pnpm build                # tsrs + vite build (web); tsdown (api)
 pnpm test                 # vitest in all packages
-pnpm typecheck            # tsc/vue-tsc --noEmit in all packages
+pnpm typecheck            # tsrs --noEmit in all packages
 pnpm lint                 # eslint over the whole workspace
 pnpm fmt                  # oxfmt, rewrites files (`pnpm fmt:check` only reports)
 pnpm deadcode             # fallow: unused files, exports, types, deps, import cycles
@@ -37,7 +37,7 @@ Per-package (run from package dir or via `pnpm --filter`):
 ```bash
 pnpm --filter @detailing-admin/api dev         # tsx watch
 pnpm --filter @detailing-admin/api test        # vitest
-pnpm --filter @detailing-admin/web typecheck   # vue-tsc -b --noEmit
+pnpm --filter @detailing-admin/web typecheck   # tsrs -b --runExternalCode --noEmit
 pnpm --filter @detailing-admin/shared test     # vitest
 ```
 
@@ -257,7 +257,7 @@ Base components live in `apps/web/src/components/ui/<name>/` — the full shadcn
 ## Conventions
 
 - **TypeScript:** `tsconfig.base.json` sets `verbatimModuleSyntax: true` and `moduleResolution: Bundler`. Use `import type` for type-only imports. Cross-package imports use `.js` suffix (ESM resolution) — keep this for consistency.
-- **Typecheck the web app via `pnpm typecheck`** (it runs `vue-tsc -b --noEmit`). A bare `vue-tsc --noEmit` in `apps/web` checks nothing, because the root tsconfig only holds project references, so it always passes.
+- **Types are checked by tsrs**, a `tsc` drop-in; `.vue` goes through the Vize content mapper (`contentMappers` in `apps/web/tsconfig.app.json`). Run it via `pnpm typecheck`: a bare `tsrs -p tsconfig.json` in `apps/web` checks nothing, because the root tsconfig only holds project references. `tsrs` and `vize` are pinned to exact versions older than a day, or the Docker build's `minimumReleaseAge` rejects the lockfile.
 - **Tailwind v4:** Avoid `[arbitrary]` brackets for sizing/spacing — use the dynamic spacing scale (e.g. `min-w-200` = 50rem). Brackets are OK for variant selectors and arbitrary CSS properties without a utility equivalent.
 - **Filters live in the URL:** list pages keep their filters, sort and page in the query via `useQueryParam` (`src/composables/use-query-param.ts`), so a reload or a shared link reopens the same view; defaults are never written. Reset the page on filter change with `watchFilters` (a plain `watch` would also fire when the filters come from the URL and drop its `page`), and clamp the page with `keepWithin(total)`. `/clients` and `/clients/:id` share the params, so opening and closing the card carry `route.query` over. Pages mounted in tests need a router: `test/helpers/router.ts`.
 - **Mobile-first layouts:** list pages render tables on wide screens and cards / collapsible sections on narrow ones. Keep both variants in sync when adding a column.
