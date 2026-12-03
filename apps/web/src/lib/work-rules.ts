@@ -76,7 +76,7 @@ export function sortByPricelist<T extends { sectionId: number | null; serviceId:
   sections: PricelistSection[],
 ): T[] {
   const order = (r: T) => describeTarget(r, sections).order
-  return [...rules].sort((a, b) => {
+  return rules.toSorted((a, b) => {
     const [as, av] = order(a)
     const [bs, bv] = order(b)
     return as - bs || av - bv

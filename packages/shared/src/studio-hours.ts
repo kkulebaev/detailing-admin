@@ -107,7 +107,7 @@ export function datesOnClosedDays(
       (d) => d.working && (oneOff.has(d.date) || (open !== null && !open.has(isoWeekday(d.date)))),
     )
     .map((d) => d.date)
-    .sort()
+    .toSorted()
 }
 
 // Рабочий день мастера в выходной студии. `dates` — какие именно, чтобы сказать

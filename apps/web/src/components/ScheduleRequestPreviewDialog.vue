@@ -40,7 +40,7 @@ const open = computed({
 // Заявка может задеть несколько месяцев, а график грузится помесячно, как на
 // странице: так предпросмотр делит с ней кэш.
 const months = computed(() =>
-  [...new Set((props.request?.days ?? []).map((d) => d.date.slice(0, 7)))].sort(),
+  [...new Set((props.request?.days ?? []).map((d) => d.date.slice(0, 7)))].toSorted(),
 )
 const monthIndex = ref(0)
 watch(

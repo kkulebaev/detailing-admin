@@ -86,7 +86,7 @@ export function groupBookingsByDay(
       })
     }
   }
-  return [...byCell.values()].sort(
+  return [...byCell.values()].toSorted(
     (a, b) => a.masterId - b.masterId || a.date.localeCompare(b.date),
   )
 }

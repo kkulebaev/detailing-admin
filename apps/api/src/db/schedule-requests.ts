@@ -95,7 +95,7 @@ export async function createScheduleRequest(
     const closed = await closedWorkingDates(tx, days)
     if (closed.length > 0) throw new ScheduleRequestError('studio_closed', closed)
 
-    const sorted = [...days].sort((a, b) => a.date.localeCompare(b.date))
+    const sorted = days.toSorted((a, b) => a.date.localeCompare(b.date))
     const [row] = await tx.insert(scheduleRequests).values({ masterId, days: sorted }).returning()
     notes = await insertNotifications(tx, async (sp) =>
       scheduleRequestCreatedNotifications(

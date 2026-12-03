@@ -38,7 +38,7 @@ watch(
   queryData,
   (r) => {
     if (r?.ok) {
-      rows.value = [...r.masters].sort((a, b) => a.position - b.position || a.id - b.id)
+      rows.value = r.masters.toSorted((a, b) => a.position - b.position || a.id - b.id)
     }
   },
   { immediate: true },

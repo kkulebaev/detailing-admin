@@ -69,7 +69,7 @@ const accounts = computed(() => {
       id: a.id,
       label: [a.firstName, a.lastName].filter(Boolean).join(' ') || a.login,
     }))
-    .sort((a, b) => a.label.localeCompare(b.label, 'ru'))
+    .toSorted((a, b) => a.label.localeCompare(b.label, 'ru'))
 })
 
 const items = computed(() => (data.value?.ok ? data.value.items : []))

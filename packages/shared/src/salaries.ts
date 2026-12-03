@@ -321,7 +321,7 @@ export function mergeSalaryEntries(hours: WorkHours[], payouts: Payout[]): Salar
     ...hours.map((h) => ({ ...h, kind: 'hours' as const })),
     ...payouts.map((p) => ({ ...p, kind: 'payout' as const })),
   ]
-  return entries.sort((a, b) => {
+  return entries.toSorted((a, b) => {
     const byDate = salaryEntryDate(a).localeCompare(salaryEntryDate(b))
     if (byDate !== 0) return byDate
     if (a.kind !== b.kind) return a.kind === 'hours' ? -1 : 1

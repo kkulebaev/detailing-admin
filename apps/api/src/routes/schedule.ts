@@ -282,7 +282,7 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
         { event: 'studio_hours.set', request_id: requestId, count: days.length, status: 200 },
         'Studio hours set',
       )
-      const sorted = [...days].sort((a, b) => a.weekday - b.weekday)
+      const sorted = days.toSorted((a, b) => a.weekday - b.weekday)
       return c.json({ ok: true as const, days: sorted }, StatusCodes.OK)
     } catch (err) {
       return internal(c, 'studio_hours.set.error', requestId, err)

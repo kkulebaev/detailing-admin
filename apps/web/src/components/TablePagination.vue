@@ -53,7 +53,7 @@ const mobileItems = computed<PaginationEntry[]>(() => {
   if (current <= 2) wanted.add(2)
   else if (current >= last - 1) wanted.add(last - 1)
 
-  const pages = [...wanted].filter((p) => p >= 1 && p <= last).sort((a, b) => a - b)
+  const pages = [...wanted].filter((p) => p >= 1 && p <= last).toSorted((a, b) => a - b)
   const entries: PaginationEntry[] = []
   for (let i = 0; i < pages.length; i++) {
     if (i > 0 && pages[i] - pages[i - 1] > 1) entries.push({ type: 'ellipsis' })
