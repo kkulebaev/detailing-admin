@@ -26,7 +26,7 @@ export const TIME_PRESETS = [
   '18:30',
 ] as const
 
-export type DateField = 'dateFrom' | 'dateTo' | 'time' | 'timeTo'
+type DateField = 'dateFrom' | 'dateTo' | 'time' | 'timeTo'
 
 function sameDay(a: DateValue, b: DateValue): boolean {
   return a.year === b.year && a.month === b.month && a.day === b.day

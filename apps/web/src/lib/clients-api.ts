@@ -22,13 +22,13 @@ import type { GetApiClientsParams } from './generated/model'
 
 export type { Car, Client, ClientLookupMatch, GetApiClientsParams }
 
-export type ClientsApiResult = z.infer<typeof clientsListResponseSchema>
-export type ClientMutationResult = z.infer<typeof clientMutationResponseSchema>
-export type ClientDeleteResult = z.infer<typeof clientDeleteResponseSchema>
-export type ClientDetailResult = z.infer<typeof clientDetailResponseSchema>
-export type ClientLookupResult = z.infer<typeof clientLookupResponseSchema>
+type ClientsApiResult = z.infer<typeof clientsListResponseSchema>
+type ClientMutationResult = z.infer<typeof clientMutationResponseSchema>
+type ClientDeleteResult = z.infer<typeof clientDeleteResponseSchema>
+type ClientDetailResult = z.infer<typeof clientDetailResponseSchema>
+type ClientLookupResult = z.infer<typeof clientLookupResponseSchema>
 
-export interface ClientInputPayload {
+interface ClientInputPayload {
   name: string
   phone: string
   cars: { makeModel: string; plate: string }[]

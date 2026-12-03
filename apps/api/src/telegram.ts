@@ -1,7 +1,7 @@
 import { env } from './env.js'
 import { baseLogger } from './log.js'
 
-export interface TelegramSendResult {
+interface TelegramSendResult {
   ok: boolean
   // HTTP-статус ответа Telegram; нет, если ответа не было (сеть, таймаут). Новая
   // доставка по нему отличает отказ по чату (попытка состоялась) от недоступного API.
@@ -31,7 +31,7 @@ export function escapeHtml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 }
 
-export interface TelegramApiResponse {
+interface TelegramApiResponse {
   status: number
   body: unknown
 }

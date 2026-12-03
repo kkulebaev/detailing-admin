@@ -31,14 +31,14 @@ import {
 export type { Notification }
 
 export type NotificationsListResult = z.infer<typeof notificationsListResponseSchema>
-export type NotificationsUnreadResult = z.infer<typeof notificationsUnreadResponseSchema>
-export type NotificationReadResult = z.infer<typeof notificationReadResponseSchema>
-export type PushConfigResult = z.infer<typeof pushConfigResponseSchema>
-export type PushSubscriptionStatusResult = z.infer<typeof pushSubscriptionStatusResponseSchema>
-export type PushSubscriptionMutationResult = z.infer<typeof pushSubscriptionMutationResponseSchema>
-export type TelegramStatusResult = z.infer<typeof telegramStatusResponseSchema>
-export type TelegramLinkResult = z.infer<typeof telegramLinkResponseSchema>
-export type TelegramUnlinkResult = z.infer<typeof telegramUnlinkResponseSchema>
+type NotificationsUnreadResult = z.infer<typeof notificationsUnreadResponseSchema>
+type NotificationReadResult = z.infer<typeof notificationReadResponseSchema>
+type PushConfigResult = z.infer<typeof pushConfigResponseSchema>
+type PushSubscriptionStatusResult = z.infer<typeof pushSubscriptionStatusResponseSchema>
+type PushSubscriptionMutationResult = z.infer<typeof pushSubscriptionMutationResponseSchema>
+type TelegramStatusResult = z.infer<typeof telegramStatusResponseSchema>
+type TelegramLinkResult = z.infer<typeof telegramLinkResponseSchema>
+type TelegramUnlinkResult = z.infer<typeof telegramUnlinkResponseSchema>
 
 export function fetchNotifications(
   params: { before?: number } = {},

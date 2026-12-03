@@ -8,14 +8,14 @@ import {
 } from 'web-push'
 import { env } from '../env.js'
 
-export interface PushTarget {
+interface PushTarget {
   endpoint: string
   p256dh: string
   auth: string
 }
 
 // То, что читает sw.js. `unread` нужен для setAppBadge: сам SW в API не ходит.
-export interface PushPayload {
+interface PushPayload {
   title: string
   body: string
   link: string
@@ -25,7 +25,7 @@ export interface PushPayload {
 
 // status — HTTP-код push-сервиса или null, если ответа не было (сеть, таймаут,
 // кривые ключи). gone — подписки больше нет, ее надо удалить.
-export type PushSendResult =
+type PushSendResult =
   | { ok: true; status: number }
   | { ok: false; status: number | null; gone: boolean }
 

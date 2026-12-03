@@ -86,7 +86,7 @@ const envSchema = z
     }
   })
 
-export type Env = z.infer<typeof envSchema>
+type Env = z.infer<typeof envSchema>
 
 export function parseEnv(raw: Record<string, string | undefined> = process.env): Env {
   const result = envSchema.safeParse(raw)

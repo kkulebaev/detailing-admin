@@ -11,10 +11,10 @@ import {
   putApiSalariesWorkRulesMasterId,
 } from './generated/salaries/salaries'
 
-export type { MasterWorkRule, WorkRule }
+export type { WorkRule }
 
-export type WorkRulesListResult = z.infer<typeof workRulesListResponseSchema>
-export type WorkRulesMutationResult = z.infer<typeof workRulesMutationResponseSchema>
+type WorkRulesListResult = z.infer<typeof workRulesListResponseSchema>
+type WorkRulesMutationResult = z.infer<typeof workRulesMutationResponseSchema>
 
 export function fetchWorkRules(): Promise<WorkRulesListResult> {
   return unwrap<WorkRulesListResult>(() => getApiSalariesWorkRules())

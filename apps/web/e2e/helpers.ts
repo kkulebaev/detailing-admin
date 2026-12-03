@@ -12,7 +12,7 @@ export async function login(page: Page, loginName: string) {
   await expect(page).not.toHaveURL(/\/login/)
 }
 
-export interface FakesState {
+interface FakesState {
   sheetRows: unknown[][]
   telegramMessages: { chat_id: string; text: string }[]
   pushMessages: { endpoint: string; payload: unknown }[]

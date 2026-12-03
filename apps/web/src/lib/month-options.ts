@@ -15,7 +15,7 @@ export const MONTH_NAMES = [
   'Декабрь',
 ] as const
 
-export interface MonthOption {
+interface MonthOption {
   value: string
   label: string
 }

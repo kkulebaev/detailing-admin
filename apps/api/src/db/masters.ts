@@ -2,7 +2,7 @@ import { and, eq, inArray, sql } from 'drizzle-orm'
 import { getDb } from './client.js'
 import { masters, users, type Master } from './schema.js'
 
-export type MasterMutationError =
+type MasterMutationError =
   | 'duplicate_name'
   | 'archived_name'
   | 'duplicate_user'
@@ -17,7 +17,7 @@ export class MasterError extends Error {
   }
 }
 
-export interface MasterInput {
+interface MasterInput {
   name: string
   canBeResponsible: boolean
   paidSalary: boolean
@@ -106,7 +106,7 @@ export async function createMaster(input: MasterInput): Promise<Master> {
   return row
 }
 
-export interface MasterPatch {
+interface MasterPatch {
   name?: string
   canBeResponsible?: boolean
   paidSalary?: boolean

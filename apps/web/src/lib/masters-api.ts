@@ -21,14 +21,14 @@ import { getApiUsers } from './generated/users/users'
 
 export type { Account, Master }
 
-export type MastersApiResult = z.infer<typeof mastersListResponseSchema>
-export type MasterMutationResult = z.infer<typeof masterMutationResponseSchema>
-export type MasterUpdateResult = z.infer<typeof masterUpdateResponseSchema>
-export type MasterDeleteResult = z.infer<typeof masterDeleteResponseSchema>
-export type MasterReorderResult = z.infer<typeof masterReorderResponseSchema>
-export type AccountsApiResult = z.infer<typeof accountsListResponseSchema>
+type MastersApiResult = z.infer<typeof mastersListResponseSchema>
+type MasterMutationResult = z.infer<typeof masterMutationResponseSchema>
+type MasterUpdateResult = z.infer<typeof masterUpdateResponseSchema>
+type MasterDeleteResult = z.infer<typeof masterDeleteResponseSchema>
+type MasterReorderResult = z.infer<typeof masterReorderResponseSchema>
+type AccountsApiResult = z.infer<typeof accountsListResponseSchema>
 
-export interface MasterInputPayload {
+interface MasterInputPayload {
   name: string
   canBeResponsible: boolean
   paidSalary: boolean

@@ -55,7 +55,7 @@ import {
 /** Контекст конкретной записи, которого нет в wire-booking: ключ идемпотентности,
  * связанный клиент (null при пустом телефоне) и координаты в Sheets, которые вернул
  * только что прошедший append. */
-export interface BookingWriteMeta {
+interface BookingWriteMeta {
   idempotencyKey: string
   clientId: string | null
   // Производная id-связь с нормализованной строкой машины клиента; определяется в маршруте
@@ -614,7 +614,7 @@ export async function deleteBooking(id: string, actor: AuditActor): Promise<bool
   return deleted
 }
 
-export type RestoreResult =
+type RestoreResult =
   | { ok: true; booking: BookingWithCreator }
   | { ok: false; reason: 'not_found' | 'already_restored' }
 
@@ -719,7 +719,7 @@ export async function listBookingHistory(id: string): Promise<AuditLogRow[]> {
     .orderBy(asc(auditLog.at), asc(auditLog.id))
 }
 
-export interface BookingJournalRow {
+interface BookingJournalRow {
   entry: AuditLogRow
   booking: Pick<Booking, 'name' | 'car' | 'dateFrom' | 'dateTo' | 'timeFrom'> | null
   deleted: boolean
@@ -807,7 +807,7 @@ export async function listBookingJournal(p: {
   }))
 }
 
-export interface DeletedBookingEntry {
+interface DeletedBookingEntry {
   booking: BookingWithCreator
   deletedAt: Date
   deletedBy: string
@@ -862,7 +862,7 @@ export async function listDeletedBookings(limit: number): Promise<DeletedBooking
   }))
 }
 
-export interface ListBookingsParams {
+interface ListBookingsParams {
   limit: number
   offset: number
   /** ISO `YYYY-MM-DD`; оставляет строки, у которых `dateFrom` >= этого значения. */

@@ -37,7 +37,7 @@ export function emptyDraft(target: { sectionId: number | null; serviceId: number
   return { ...ruleToDraft({ ...target, kind: 'percent', percent: 0 }), percent: '' }
 }
 
-export interface TargetInfo {
+interface TargetInfo {
   // Индексы раздела и услуги в прайсе: по ним правила стоят в порядке прайса, а
   // правило раздела — перед исключениями из него.
   order: [number, number]
@@ -93,9 +93,7 @@ export function formatPay(r: WorkRule): string {
 
 const DIGITS = /^\d+$/
 
-export type DraftParse =
-  | { ok: true; rules: WorkRule[] }
-  | { ok: false; errors: Record<string, string> }
+type DraftParse = { ok: true; rules: WorkRule[] } | { ok: false; errors: Record<string, string> }
 
 /** Черновики → правила для API; ошибки ключуются по `draft.key`. */
 export function parseDrafts(drafts: WorkRuleDraft[]): DraftParse {

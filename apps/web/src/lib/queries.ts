@@ -34,16 +34,16 @@ import type { ScheduleQuery } from '@detailing-admin/shared'
 
 // Ключи запросов лежат рядом с composables, чтобы вызывающему коду не нужно было знать
 // конкретную строку — после мутации он просто вызывает `useInvalidate*()`.
-export const CLIENTS_KEY = ['clients'] as const
-export const PRICELIST_KEY = ['pricelist'] as const
-export const MASTERS_KEY = ['masters'] as const
-export const BOOKINGS_KEY = ['bookings'] as const
-export const SALARIES_KEY = ['salaries'] as const
-export const SALARY_ENTRIES_KEY = ['salary-entries'] as const
-export const ANALYTICS_KEY = ['analytics'] as const
-export const ACCOUNTS_KEY = ['accounts'] as const
-export const WORK_RULES_KEY = ['work-rules'] as const
-export const MY_SALARY_KEY = ['my-salary'] as const
+const CLIENTS_KEY = ['clients'] as const
+const PRICELIST_KEY = ['pricelist'] as const
+const MASTERS_KEY = ['masters'] as const
+const BOOKINGS_KEY = ['bookings'] as const
+const SALARIES_KEY = ['salaries'] as const
+const SALARY_ENTRIES_KEY = ['salary-entries'] as const
+const ANALYTICS_KEY = ['analytics'] as const
+const ACCOUNTS_KEY = ['accounts'] as const
+const WORK_RULES_KEY = ['work-rules'] as const
+const MY_SALARY_KEY = ['my-salary'] as const
 export const SCHEDULE_KEY = ['schedule'] as const
 export const SCHEDULE_REQUESTS_KEY = ['schedule-requests'] as const
 export const MY_SCHEDULE_REQUESTS_KEY = ['my-schedule-requests'] as const

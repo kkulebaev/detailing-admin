@@ -198,7 +198,7 @@ const SINGLE_CHANGE_TITLES: Record<BookingChange, string> = {
 }
 
 // Больше двух перемен в заголовок не влезают: тогда только общий смысл, детали в тексте.
-export function bookingChangedTitle(changes: readonly BookingChange[]): string {
+function bookingChangedTitle(changes: readonly BookingChange[]): string {
   const [first, second] = changes
   if (!first) return 'Изменилась запись'
   if (changes.length === 1) return SINGLE_CHANGE_TITLES[first]
@@ -351,7 +351,7 @@ export function scheduleRequestDecidedNotifications(
 
 // ── Деньги ──────────────────────────────────────────────────────────────────
 
-export type MoneyAction = 'create' | 'update' | 'delete'
+type MoneyAction = 'create' | 'update' | 'delete'
 
 interface PayoutFacts {
   payoutDate: string

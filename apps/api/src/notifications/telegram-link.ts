@@ -4,9 +4,9 @@ import { getDb } from '../db/client.js'
 import { telegramLinkTokens, users } from '../db/schema.js'
 
 // Ссылка живет недолго: она открывает привязку чата к аккаунту любому, кто ее получил.
-export const TELEGRAM_LINK_TTL_MINUTES = 10
+const TELEGRAM_LINK_TTL_MINUTES = 10
 
-export function hashLinkToken(token: string): string {
+function hashLinkToken(token: string): string {
   return createHash('sha256').update(token).digest('hex')
 }
 
@@ -27,7 +27,7 @@ export async function createLinkToken(userId: string): Promise<string> {
   return token
 }
 
-export type LinkResult = 'linked' | 'relinked' | 'already_linked' | 'expired'
+type LinkResult = 'linked' | 'relinked' | 'already_linked' | 'expired'
 
 /** /start <token>. Токен гасится одним условным UPDATE … RETURNING: из двух одновременных
  * доставок одного апдейта чат привязывает только одна. Чат, привязанный к другому

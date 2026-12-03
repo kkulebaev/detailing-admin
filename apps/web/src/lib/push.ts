@@ -8,7 +8,7 @@ import {
 
 const SW_URL = '/sw.js'
 
-export type PushSupport = 'supported' | 'unsupported' | 'ios-needs-install'
+type PushSupport = 'supported' | 'unsupported' | 'ios-needs-install'
 
 function isIos(): boolean {
   // iPadOS выдает себя за Mac, отличает его только тач.
@@ -62,7 +62,7 @@ async function registration(): Promise<ServiceWorkerRegistration | undefined> {
   return navigator.serviceWorker.getRegistration(SW_URL)
 }
 
-export async function currentPushSubscription(): Promise<PushSubscription | null> {
+async function currentPushSubscription(): Promise<PushSubscription | null> {
   try {
     return (await (await registration())?.pushManager.getSubscription()) ?? null
   } catch {
@@ -148,7 +148,7 @@ export function syncPushSubscription(login: string): Promise<void> {
   return pendingSync
 }
 
-export type SubscribeResult = 'subscribed' | 'denied' | 'error'
+type SubscribeResult = 'subscribed' | 'denied' | 'error'
 
 /** Вызывать только из обработчика жеста: iOS дает запросить разрешение только по тапу,
  * поэтому requestPermission идет первым, до любого другого await. */
@@ -204,7 +204,7 @@ export async function unsubscribePush(login: string): Promise<void> {
   }
 }
 
-export interface ServiceWorkerMessageHandlers {
+interface ServiceWorkerMessageHandlers {
   navigate: (link: string) => void
   notification: () => void
 }

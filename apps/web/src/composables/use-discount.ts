@@ -3,7 +3,7 @@ import { groupThousands, maskThousands } from '@/lib/number-mask'
 import { formatAmount } from '@/lib/money'
 import { writeMasked } from '@/lib/input-masks'
 
-export type DiscountUnit = 'rub' | 'pct'
+type DiscountUnit = 'rub' | 'pct'
 
 // Скидка (₽ или %) поверх базовой суммы. Чисто UI-помощник: отдельной колонки в
 // таблице нет, поэтому при отправке форма пишет итог со скидкой, а саму скидку —

@@ -9,7 +9,7 @@ interface Entry {
 
 const cache = new Map<string, Entry>()
 
-export function sweep(): void {
+function sweep(): void {
   const now = Date.now()
   for (const [key, entry] of cache) {
     if (now - entry.at > TTL_MS) {

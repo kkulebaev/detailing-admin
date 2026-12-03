@@ -21,16 +21,16 @@ import {
 
 export type { PricelistSection, PricelistSectionRow, PricelistService }
 
-export type PricelistApiResult = z.infer<typeof pricelistListResponseSchema>
-export type SectionMutationResult = z.infer<typeof pricelistSectionMutationResponseSchema>
-export type ServiceMutationResult = z.infer<typeof pricelistServiceMutationResponseSchema>
-export type PricelistDeleteResult = z.infer<typeof pricelistDeleteResponseSchema>
+type PricelistApiResult = z.infer<typeof pricelistListResponseSchema>
+type SectionMutationResult = z.infer<typeof pricelistSectionMutationResponseSchema>
+type ServiceMutationResult = z.infer<typeof pricelistServiceMutationResponseSchema>
+type PricelistDeleteResult = z.infer<typeof pricelistDeleteResponseSchema>
 
-export interface SectionInputPayload {
+interface SectionInputPayload {
   name: string
 }
 
-export interface ServiceInputPayload {
+interface ServiceInputPayload {
   sectionId: number
   name: string
   description: string | null

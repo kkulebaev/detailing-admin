@@ -13,7 +13,7 @@ const BACKOFF_MAX_MS = 60_000
 // Последнее подтверждение offset при остановке не должно задерживать SIGTERM.
 const FINAL_CONFIRM_TIMEOUT_MS = 2000
 
-export const TELEGRAM_REPLIES = {
+const TELEGRAM_REPLIES = {
   linked: 'Уведомления подключены',
   relinked: 'Уведомления подключены. Этот чат больше не получает уведомления прежнего аккаунта.',
   already_linked: 'Уже подключено',

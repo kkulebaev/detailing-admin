@@ -3,7 +3,7 @@ import { unwrap } from './api-client'
 import { getApiAnalyticsOverview } from './generated/analytics/analytics'
 import type { GetApiAnalyticsOverviewParams } from './generated/model'
 
-export type { AnalyticsOverviewResponse, GetApiAnalyticsOverviewParams }
+export type { GetApiAnalyticsOverviewParams }
 
 export function fetchAnalyticsOverview(
   params: GetApiAnalyticsOverviewParams,

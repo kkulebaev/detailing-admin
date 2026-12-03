@@ -4,7 +4,7 @@ import { env } from './env.js'
 import { getDb } from './db/client.js'
 import { runMigrations } from './db/migrate.js'
 
-export type BootState = 'ok' | 'headers_mismatch' | 'not_configured'
+type BootState = 'ok' | 'headers_mismatch' | 'not_configured'
 
 let _bootState: BootState = 'ok'
 let _bootHeadersMismatch: { column_index: number; expected: string; observed: string } | null = null
@@ -39,11 +39,6 @@ export function _resetForTest(): void {
   _bootHeadersMismatch = null
   _bootNotConfiguredMessage = null
   _dbReady = false
-}
-
-/** Только для тестов — переопределяет флаг готовности БД, минуя миграции. */
-export function _setDbReadyForTest(value: boolean): void {
-  _dbReady = value
 }
 
 export async function initDb(): Promise<void> {

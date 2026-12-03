@@ -138,4 +138,4 @@ export function createApp(instrument?: (app: OpenAPIHono) => void) {
   return app
 }
 
-export type AppType = ReturnType<typeof createApp>
+type AppType = ReturnType<typeof createApp>

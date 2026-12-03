@@ -3,7 +3,7 @@ import { toRole, type Account, type Role } from '@detailing-admin/shared'
 import { getDb } from './client.js'
 import { users, type User } from './schema.js'
 
-export type UserMutationError = 'duplicate_login'
+type UserMutationError = 'duplicate_login'
 
 export class UserError extends Error {
   constructor(public readonly code: UserMutationError) {

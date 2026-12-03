@@ -2,7 +2,7 @@ import { eq, sql } from 'drizzle-orm'
 import { getDb } from './client.js'
 import { sections, services, type NewService, type Section, type Service } from './schema.js'
 
-export interface PricelistSection {
+interface PricelistSection {
   id: number
   name: string
   services: Service[]
@@ -25,7 +25,7 @@ export async function listPricelist(): Promise<PricelistSection[]> {
   return [...byId.values()]
 }
 
-export type SectionMutationError = 'duplicate_name' | 'not_found' | 'has_services'
+type SectionMutationError = 'duplicate_name' | 'not_found' | 'has_services'
 
 export class PricelistError extends Error {
   constructor(public readonly code: SectionMutationError) {
@@ -85,7 +85,7 @@ export async function createService(input: NewService): Promise<Service> {
   return row
 }
 
-export type ServiceUpdate = Partial<Omit<NewService, 'id'>>
+type ServiceUpdate = Partial<Omit<NewService, 'id'>>
 
 export async function updateService(id: number, input: ServiceUpdate): Promise<Service> {
   const db = getDb()

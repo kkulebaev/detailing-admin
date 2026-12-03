@@ -7,23 +7,17 @@ import {
   masters,
   payouts,
   workHours,
-  type MasterRate,
   type PayoutRow,
   type WorkHoursRow,
 } from './schema.js'
 
-export type SalaryMutationError = 'no_rate' | 'not_found' | 'master_not_found'
+type SalaryMutationError = 'no_rate' | 'not_found' | 'master_not_found'
 
 export class SalaryError extends Error {
   constructor(public readonly code: SalaryMutationError) {
     super(code)
     this.name = 'SalaryError'
   }
-}
-
-export async function getMasterRates(): Promise<MasterRate[]> {
-  const db = getDb()
-  return db.select().from(masterRates)
 }
 
 export async function getMasterRate(masterId: number): Promise<number | null> {
@@ -177,7 +171,7 @@ export async function listMasterEntries(
   return { hours: hoursRows, payouts: payoutRows }
 }
 
-export interface CreateWorkHoursInput {
+interface CreateWorkHoursInput {
   masterId: number
   workDate: string
   minutes: number
@@ -255,7 +249,7 @@ export async function deleteWorkHours(id: number, db: Db | Tx = getDb()): Promis
   return row
 }
 
-export interface CreatePayoutInput {
+interface CreatePayoutInput {
   masterId: number
   payoutDate: string
   amount: number

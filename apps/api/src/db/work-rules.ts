@@ -10,7 +10,7 @@ import {
   type NewMasterWorkRuleRow,
 } from './schema.js'
 
-export type WorkRuleMutationError = 'master_not_found' | 'unknown_target'
+type WorkRuleMutationError = 'master_not_found' | 'unknown_target'
 
 export class WorkRuleError extends Error {
   constructor(

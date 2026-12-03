@@ -12,9 +12,9 @@ import {
 import { orvalFetch, type OrvalEnvelope } from './orval-mutator'
 
 export type LoginResult = z.infer<typeof loginResponseSchema>
-export type MeResult = z.infer<typeof meResponseSchema>
-export type LogoutResult = z.infer<typeof logoutResponseSchema>
-export type ChangePasswordResult = z.infer<typeof changePasswordResponseSchema>
+type MeResult = z.infer<typeof meResponseSchema>
+type LogoutResult = z.infer<typeof logoutResponseSchema>
+type ChangePasswordResult = z.infer<typeof changePasswordResponseSchema>
 export type UpdateProfileResult = z.infer<typeof updateProfileResponseSchema>
 
 // Роуты авторизации появились раньше сгенерированного orval-клиента (в этом изменении

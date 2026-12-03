@@ -28,7 +28,7 @@ export const REVENUE_READINESS = ['Выдана'] as const
 // специально живут в одном ответе: bookingsCount/series.count = COUNT(*) по ВСЕМ
 // статусам (объем), удержание считает визиты (NOT IN это множество), выручка считает
 // только «Выдана». Не путай их.
-export const NON_VISIT_READINESS = ['Отмена', 'Не приехал'] as const
+const NON_VISIT_READINESS = ['Отмена', 'Не приехал'] as const
 
 // Позитивный предикат «Выдана». Пока множество из одного элемента, рендерится как
 // `readiness = 'Выдана'` (SQL — и тест — остаются равенством); форма `in (...)`
@@ -61,12 +61,12 @@ function bucketExpr(granularity: AnalyticsGranularity): SQL<string> {
   return sql<string>`to_char(${bookings.dateFrom}::date, 'YYYY-MM-DD')`
 }
 
-export interface RangeParams {
+interface RangeParams {
   fromIso: string
   toIso: string
 }
 
-export interface SeriesParams extends RangeParams {
+interface SeriesParams extends RangeParams {
   granularity: AnalyticsGranularity
 }
 
@@ -171,7 +171,7 @@ export function buildTopQuery(db: Db, p: RangeParams) {
   )
 }
 
-export interface AnalyticsParams extends SeriesParams {
+interface AnalyticsParams extends SeriesParams {
   prevFromIso: string
   prevToIso: string
 }

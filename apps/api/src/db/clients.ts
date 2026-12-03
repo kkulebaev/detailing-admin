@@ -7,14 +7,14 @@ import { listCarsByClient, syncClientCars } from './client-cars.js'
 import { REVENUE_READINESS } from './analytics.js'
 import { bookings, clientCars, clients, type Client } from './schema.js'
 
-export type UpsertOutcome = 'inserted' | 'updated' | 'unchanged' | 'skipped'
+type UpsertOutcome = 'inserted' | 'updated' | 'unchanged' | 'skipped'
 
-export interface UpsertResult {
+interface UpsertResult {
   outcome: UpsertOutcome
   client: Client | null
 }
 
-export type ClientMutationError = 'duplicate_phone' | 'not_found' | 'has_bookings'
+type ClientMutationError = 'duplicate_phone' | 'not_found' | 'has_bookings'
 
 export class ClientError extends Error {
   constructor(public readonly code: ClientMutationError) {
@@ -23,7 +23,7 @@ export class ClientError extends Error {
   }
 }
 
-export interface ListClientsParams {
+interface ListClientsParams {
   limit: number
   offset: number
   /** Свободный поиск по имени/телефону/машине. Похожий на телефон запрос нормализуется

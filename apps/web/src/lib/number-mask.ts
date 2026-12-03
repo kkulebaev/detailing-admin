@@ -10,7 +10,7 @@ export function groupThousands(digits: string): string {
   return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
 }
 
-export interface MaskedNumber {
+interface MaskedNumber {
   value: string
   caret: number
 }

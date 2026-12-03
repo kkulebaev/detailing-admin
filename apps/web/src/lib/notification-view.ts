@@ -2,9 +2,9 @@ import type { Component } from 'vue'
 import { CalendarDays, CarFront, Clock, Wallet } from '@lucide/vue'
 import type { Notification } from '@/lib/notifications-api'
 
-export type NotificationCategory = 'booking' | 'schedule' | 'payout' | 'hours'
+type NotificationCategory = 'booking' | 'schedule' | 'payout' | 'hours'
 
-export interface NotificationVisual {
+interface NotificationVisual {
   category: NotificationCategory
   label: string
   icon: Component
@@ -64,7 +64,7 @@ export function notificationVisual(n: Pick<Notification, 'type' | 'body'>): Noti
   return isDeduction(n) ? { ...visual, tone: DEDUCTION_TONE } : visual
 }
 
-export interface NotificationDay {
+interface NotificationDay {
   key: string
   label: string
   items: Notification[]

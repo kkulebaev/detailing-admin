@@ -134,7 +134,7 @@ const pushChannel: ChannelSender = {
 }
 
 // Ссылки нет: из уведомлений никуда не переходят, их только отмечают в ленте.
-export function telegramText(row: NotificationRow): string {
+function telegramText(row: NotificationRow): string {
   return [`<b>${escapeHtml(row.title)}</b>`, escapeHtml(row.pushBody ?? row.body)].join('\n')
 }
 

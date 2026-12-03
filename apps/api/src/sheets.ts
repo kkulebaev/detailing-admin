@@ -3,7 +3,7 @@ import { env } from './env.js'
 import { EXPECTED_HEADERS } from '@detailing-admin/shared/sheet-row'
 import { StatusCodes } from '@detailing-admin/shared'
 
-export type AppendResult =
+type AppendResult =
   | { ok: true; updatedRange: string; updatedRow: number; latencyMs: number; statusCode: number }
   | { ok: false; latencyMs: number; statusCode: number; errorCode?: string; message: string }
 

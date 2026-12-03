@@ -25,42 +25,40 @@ import {
   postApiSalariesPayouts,
 } from './generated/salaries/salaries'
 
-export type { SalaryRow, WorkHours, Payout, SalaryEntry }
-
-export type SalariesApiResult = z.infer<typeof salariesListResponseSchema>
-export type SalaryEntriesListResult = z.infer<typeof salaryEntriesListResponseSchema>
-export type RateMutationResult = z.infer<typeof rateMutationResponseSchema>
+type SalariesApiResult = z.infer<typeof salariesListResponseSchema>
+type SalaryEntriesListResult = z.infer<typeof salaryEntriesListResponseSchema>
+type RateMutationResult = z.infer<typeof rateMutationResponseSchema>
 export type WorkHoursMutationResult = z.infer<typeof workHoursMutationResponseSchema>
-export type WorkHoursDeleteResult = z.infer<typeof workHoursDeleteResponseSchema>
+type WorkHoursDeleteResult = z.infer<typeof workHoursDeleteResponseSchema>
 export type PayoutMutationResult = z.infer<typeof payoutMutationResponseSchema>
-export type PayoutDeleteResult = z.infer<typeof payoutDeleteResponseSchema>
+type PayoutDeleteResult = z.infer<typeof payoutDeleteResponseSchema>
 
-export interface RatePayload {
+interface RatePayload {
   masterId: number
   hourlyRate: number
 }
 
-export interface WorkHoursCreatePayload {
+interface WorkHoursCreatePayload {
   masterId: number
   workDate: string
   hours: number
   note?: string
 }
 
-export interface WorkHoursUpdatePayload {
+interface WorkHoursUpdatePayload {
   workDate?: string
   hours?: number
   note?: string
 }
 
-export interface PayoutCreatePayload {
+interface PayoutCreatePayload {
   masterId: number
   payoutDate: string
   amount: number
   note?: string
 }
 
-export interface PayoutUpdatePayload {
+interface PayoutUpdatePayload {
   payoutDate?: string
   amount?: number
   note?: string

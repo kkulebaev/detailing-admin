@@ -1,7 +1,7 @@
 import { isoWeekday, type ScheduleBooking } from '@detailing-admin/shared'
 import { pluralize } from './plural'
 
-export const MONTHS_GENITIVE = [
+const MONTHS_GENITIVE = [
   'января',
   'февраля',
   'марта',

@@ -18,11 +18,7 @@ import {
   scheduleRequestDecidedNotifications,
 } from '../notifications/events.js'
 
-export type ScheduleRequestErrorCode =
-  | 'not_found'
-  | 'pending_exists'
-  | 'already_decided'
-  | 'studio_closed'
+type ScheduleRequestErrorCode = 'not_found' | 'pending_exists' | 'already_decided' | 'studio_closed'
 
 export class ScheduleRequestError extends Error {
   constructor(

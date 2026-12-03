@@ -2,7 +2,7 @@ import { and, eq, gt, inArray, lt, sql, type SQL } from 'drizzle-orm'
 import { getDb } from '../db/client.js'
 import { pushSubscriptions, type PushSubscriptionRow } from '../db/schema.js'
 
-export interface PushSubscriptionInput {
+interface PushSubscriptionInput {
   endpoint: string
   p256dh: string
   auth: string

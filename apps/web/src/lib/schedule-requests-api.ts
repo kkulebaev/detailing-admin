@@ -22,9 +22,9 @@ import {
 
 export type { ScheduleRequest }
 
-export type MyScheduleRequestsResult = z.infer<typeof myScheduleRequestsResponseSchema>
-export type ScheduleRequestSubmitResult = z.infer<typeof scheduleRequestSubmitResponseSchema>
-export type ScheduleRequestsResult = z.infer<typeof scheduleRequestsResponseSchema>
+type MyScheduleRequestsResult = z.infer<typeof myScheduleRequestsResponseSchema>
+type ScheduleRequestSubmitResult = z.infer<typeof scheduleRequestSubmitResponseSchema>
+type ScheduleRequestsResult = z.infer<typeof scheduleRequestsResponseSchema>
 export type ScheduleRequestActionResult = z.infer<typeof scheduleRequestActionResponseSchema>
 
 export function fetchMyScheduleRequests(): Promise<MyScheduleRequestsResult> {

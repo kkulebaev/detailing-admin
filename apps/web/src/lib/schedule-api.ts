@@ -27,14 +27,14 @@ import {
   putApiScheduleStudioHours,
 } from './generated/schedule/schedule'
 
-export type { MasterSchedule, ScheduleBooking, StudioDay }
+export type { ScheduleBooking }
 
-export type ScheduleListResult = z.infer<typeof scheduleListResponseSchema>
-export type ScheduleBookingsResult = z.infer<typeof scheduleBookingsResponseSchema>
-export type ScheduleDayResult = z.infer<typeof scheduleDayResponseSchema>
-export type StudioHoursResult = z.infer<typeof studioHoursResponseSchema>
-export type ClosedDaysResult = z.infer<typeof closedDaysResponseSchema>
-export type ClosedDayMutationResult = z.infer<typeof closedDayMutationResponseSchema>
+type ScheduleListResult = z.infer<typeof scheduleListResponseSchema>
+type ScheduleBookingsResult = z.infer<typeof scheduleBookingsResponseSchema>
+type ScheduleDayResult = z.infer<typeof scheduleDayResponseSchema>
+type StudioHoursResult = z.infer<typeof studioHoursResponseSchema>
+type ClosedDaysResult = z.infer<typeof closedDaysResponseSchema>
+type ClosedDayMutationResult = z.infer<typeof closedDayMutationResponseSchema>
 
 export function fetchSchedule(range: ScheduleQuery): Promise<ScheduleListResult> {
   return unwrap<ScheduleListResult>(() => getApiSchedule(range))
