@@ -37,7 +37,7 @@ export function setUnauthorizedHandler(handler: UnauthorizedHandler): void {
 // сам на себя; `/me` отвечает 401 каждому анонимному посетителю при первой загрузке, и это
 // нормально, а не истечение сессии (считать его таковым — значит зациклить редирект);
 // `/logout` очищает cookie по определению.
-const AUTH_EXEMPT_PATHS = ['/api/auth/login', '/api/auth/me', '/api/auth/logout']
+const AUTH_EXEMPT_PATHS = new Set(['/api/auth/login', '/api/auth/me', '/api/auth/logout'])
 
 export async function orvalFetch<T extends OrvalEnvelope<unknown>>(
   url: string,
@@ -45,7 +45,7 @@ export async function orvalFetch<T extends OrvalEnvelope<unknown>>(
 ): Promise<T> {
   const fullUrl = url.startsWith('http://') || url.startsWith('https://') ? url : `${apiBase}${url}`
   const res = await fetch(fullUrl, { ...init, credentials: 'include' })
-  if (res.status === StatusCodes.UNAUTHORIZED && !AUTH_EXEMPT_PATHS.includes(url.split('?')[0])) {
+  if (res.status === StatusCodes.UNAUTHORIZED && !AUTH_EXEMPT_PATHS.has(url.split('?')[0])) {
     unauthorizedHandler?.()
   }
   const bodylessStatuses: number[] = [

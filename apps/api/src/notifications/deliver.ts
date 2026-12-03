@@ -333,7 +333,7 @@ export async function drainDeliveries(timeoutMs: number): Promise<void> {
   if (inFlight.size === 0) return
   let timer: ReturnType<typeof setTimeout> | undefined
   await Promise.race([
-    Promise.allSettled([...inFlight]),
+    Promise.allSettled(inFlight),
     new Promise<void>((resolve) => {
       timer = setTimeout(resolve, timeoutMs)
     }),
