@@ -22,13 +22,13 @@ pnpm lint                 # eslint over the whole workspace
 pnpm fmt                  # oxfmt, rewrites files (`pnpm fmt:check` only reports)
 pnpm deadcode             # fallow: unused files, exports, types, deps, import cycles
 pnpm health               # fallow: complexity report, fails below score 85
-pnpm dupes                # fallow: clone report, fails above 8% duplication
+pnpm dupes                # fallow: clone report, fails above 2% duplication
 pnpm test:e2e             # Playwright, not part of the hook (needs docker compose postgres)
 ```
 
 A lefthook pre-commit hook runs `lint`, `fmt:check`, `typecheck`, `test`, `deadcode`, `health` and `dupes` in parallel whenever a `.ts`/`.vue` file is staged (`fmt:check` also on other formatted file types; `deadcode`, `health` and `dupes` also on `.js`/`.css`/`.json`/`.jsonc`, since their thresholds and ignores live in `package.json` and `.fallowrc.jsonc`). There is no CI — the hook is the gate.
 
-fallow is configured in `.fallowrc.jsonc`. `ignoreFindings` skips the orval client and the vendored `components/ui/`. `health` and `dupes` fail only on whole-repo numbers with absolute thresholds (score below 85, duplication above 8%), so a single complex function or clone is a hint to refactor, not a blocker. Both thresholds sit right at today's level, so any regression fails; lowering them is `TODO.md` 10.1. Export a symbol only when another module imports it, since an export used only in its own file fails `deadcode`. A suppression needs a reason: `// fallow-ignore-next-line unused-export -- <why>`.
+fallow is configured in `.fallowrc.jsonc`. `ignoreFindings` skips the orval client and the vendored `components/ui/`. `health` and `dupes` fail only on whole-repo numbers with absolute thresholds (score below 85, duplication above 2%), so a single complex function or clone is a hint to refactor, not a blocker. Before copying a block, look for the shared piece that already exists: response specs and error replies of the routes live in `apps/api/src/openapi.ts`, the form dialogs share `FormDialogFooter`, `ConfirmDeleteDialog` with `useDeleteConfirm`, and the field components in `apps/web/src/components/`. The score stays at 85, not 90 as in ifx-ui: fallow's `unit_size` penalty sits at its −10 cap and stays there even with most large templates excluded, so the score cannot be raised by splitting a few big components (`TODO.md` 10.1). Export a symbol only when another module imports it, since an export used only in its own file fails `deadcode`. A suppression needs a reason: `// fallow-ignore-next-line unused-export -- <why>`.
 
 Web tests run in Chromium, so after the first install run `pnpm --filter @detailing-admin/web exec playwright install --only-shell chromium` once; without it neither `pnpm test` nor the hook passes.
 

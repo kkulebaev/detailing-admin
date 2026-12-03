@@ -157,9 +157,8 @@ nginx отдает только `Cache-Control`.
 
 ## Качество кода
 
-### 10.1. Снизить пороги fallow
-`pnpm dupes` и `pnpm health` в pre-commit сейчас стоят на сегодняшнем уровне: доля дублей до 8% (фактически ~7.1%), health score от 85 (фактически 85). Они ловят только ухудшение.
+### 10.1. Снизить пороги fallow — частично (дубли ✅, health нет)
+`pnpm dupes` и `pnpm health` в pre-commit стояли на тогдашнем уровне: доля дублей до 8% (фактически ~7.1%), health score от 85.
 
-- **Что поменять:** вынести общий бойлерплейт OpenAPI-роутов (`apps/api/src/routes/*`: схемы ответов 400/401/403/503, обертки `isDbReady`) и общую часть `PayoutFormDialog` / `WorkHoursFormDialog`; разбить шаблоны `BookingsPage`, `SchedulePage`, `ClientsPage` на компоненты. Затем опустить `duplicates.threshold` в `.fallowrc.jsonc` к 2 и поднять `--min-score` в `package.json` к 90, как в ifx-ui.
-- **Зачем:** пороги на текущем уровне не дают коду ухудшаться, но и не тянут его вверх.
-- **Сложность:** M — правки механические, но затрагивают все роуты и большие страницы.
+- **Статус:** порог дублей снижен до 2% (фактически ~1.5%): общие ответы и ошибки роутов вынесены в `apps/api/src/openapi.ts`, в вебе — `FormDialogFooter`, `ConfirmDeleteDialog` + `useDeleteConfirm`, поля форм и общая часть `PayoutFormDialog` / `WorkHoursFormDialog`. `--min-score` остался 85 (сейчас 88): штраф `unit_size` в fallow упирается в потолок −10 и не уходит с него, даже если исключить из отчета 45 из 57 файлов с крупными функциями, так что 90, как в ifx-ui, без массового дробления шаблонов страниц недостижим.
+- **Что осталось:** поднять `--min-score`, если когда-нибудь разобьем шаблоны `BookingsPage`, `SchedulePage`, `SalariesPage`, `BookingEditDialog` и т.д. на компоненты.

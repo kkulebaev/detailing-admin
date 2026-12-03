@@ -266,7 +266,7 @@ pnpm typecheck   # tsc / vue-tsc -b --noEmit во всех пакетах
 pnpm lint        # eslint
 pnpm deadcode    # fallow: неиспользуемые файлы, экспорты, зависимости, циклы импортов
 pnpm health      # fallow: сложность кода, падает при оценке ниже 85
-pnpm dupes       # fallow: дублирование кода, падает при доле дублей выше 8%
+pnpm dupes       # fallow: дублирование кода, падает при доле дублей выше 2%
 pnpm build       # tsdown (api) + vue-tsc + vite build (web)
 pnpm test:e2e    # Playwright, нужен `docker compose up -d postgres`
 ```

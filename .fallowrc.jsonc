@@ -7,11 +7,10 @@
   "ignoreFindings": ["apps/web/src/lib/generated/**", "apps/web/src/components/ui/**"],
   // Сгенерированный и вендоренный код не рефакторим руками: он только зашумлял бы отчеты health и dupes
   "health": { "ignore": ["apps/web/src/lib/generated/**", "apps/web/src/components/ui/**"] },
-  // threshold — потолок доли дублей в процентах: выше него pnpm dupes и pre-commit падают.
-  // 8 — сегодняшний уровень (~7.1%) с небольшим запасом, а не цель: снижение — TODO.md 10.1
+  // threshold — потолок доли дублей в процентах: выше него pnpm dupes и pre-commit падают
   "duplicates": {
     "ignore": ["apps/web/src/lib/generated/**", "apps/web/src/components/ui/**"],
-    "threshold": 8,
+    "threshold": 2,
   },
   "rules": {
     "unused-dev-dependencies": "error",
