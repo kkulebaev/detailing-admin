@@ -6,13 +6,10 @@ import { createClient, updateClient, type Client } from '@/lib/clients-api'
 import { formatPastedPhone, usePhoneInput } from '@/composables/use-phone-input'
 import { maskLicensePlate } from '@/lib/license-plate'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+import { fieldErrorsByPath } from '@/lib/form-errors'
+import FormDialogFooter from '@/components/FormDialogFooter.vue'
+import PhoneField from '@/components/PhoneField.vue'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
@@ -37,15 +34,8 @@ const submitting = ref(false)
 const error = ref<string | null>(null)
 const fieldErrors = ref<Record<string, string>>({})
 
-const {
-  phoneRaw,
-  effectivePhone,
-  onPhoneInput,
-  onPhoneKeydown,
-  onPhonePaste,
-  onClickPastePhone,
-  resetPhone,
-} = usePhoneInput()
+const phone = usePhoneInput()
+const { phoneRaw, effectivePhone, resetPhone } = phone
 
 const isEdit = computed(() => props.client !== null)
 
@@ -137,12 +127,7 @@ async function submit() {
     }
 
     if (result.error === 'validation') {
-      const mapped: Record<string, string> = {}
-      for (const i of result.issues) {
-        const key = i.path.join('.') || '_'
-        mapped[key] = i.message
-      }
-      fieldErrors.value = mapped
+      fieldErrors.value = fieldErrorsByPath(result.issues)
       error.value = result.issues[0]?.message ?? 'Неверные данные'
     } else if (result.error === 'conflict' && result.reason === 'duplicate_phone') {
       fieldErrors.value = { phone: 'Клиент с таким телефоном уже есть' }
@@ -183,36 +168,12 @@ async function submit() {
           </p>
         </div>
 
-        <div class="grid gap-2">
-          <Label for="client-phone">Телефон</Label>
-          <div class="relative">
-            <Input
-              id="client-phone"
-              type="tel"
-              inputmode="tel"
-              class="pr-24"
-              placeholder="+7 (___) ___-__-__"
-              autocomplete="off"
-              :disabled="submitting"
-              :model-value="phoneRaw"
-              @input="onPhoneInput"
-              @keydown="onPhoneKeydown"
-              @paste="onPhonePaste"
-            />
-            <button
-              type="button"
-              aria-label="Вставить номер из буфера обмена"
-              class="absolute right-1 top-1/2 -translate-y-1/2 h-8 px-3 inline-flex items-center justify-center rounded-md hover:bg-accent text-muted-foreground text-xs font-medium disabled:opacity-50"
-              :disabled="submitting"
-              @click="onClickPastePhone"
-            >
-              Вставить
-            </button>
-          </div>
-          <p v-if="fieldErrors.phone" class="text-sm text-destructive">
-            {{ fieldErrors.phone }}
-          </p>
-        </div>
+        <PhoneField
+          id="client-phone"
+          :phone="phone"
+          :disabled="submitting"
+          :error="fieldErrors.phone"
+        />
 
         <div class="grid gap-2">
           <div class="flex items-center justify-between">
@@ -277,14 +238,11 @@ async function submit() {
           {{ error }}
         </p>
 
-        <DialogFooter class="gap-2">
-          <Button type="button" variant="ghost" :disabled="submitting" @click="close">
-            Отмена
-          </Button>
-          <Button type="submit" :disabled="submitting">
-            {{ submitting ? 'Сохранение…' : isEdit ? 'Сохранить' : 'Добавить' }}
-          </Button>
-        </DialogFooter>
+        <FormDialogFooter
+          :submitting="submitting"
+          :submit-label="isEdit ? 'Сохранить' : 'Добавить'"
+          @cancel="close"
+        />
       </form>
     </DialogContent>
   </Dialog>

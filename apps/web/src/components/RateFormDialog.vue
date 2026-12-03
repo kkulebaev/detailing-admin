@@ -3,12 +3,11 @@ import { ref, watch } from 'vue'
 import { toast } from 'vue-sonner'
 import { rateInputSchema } from '@detailing-admin/shared'
 import { setMasterRate } from '@/lib/salaries-api'
-import { Button } from '@/components/ui/button'
+import FormDialogFooter from '@/components/FormDialogFooter.vue'
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
@@ -109,14 +108,7 @@ async function submit() {
           <p v-if="error" class="text-sm text-destructive">{{ error }}</p>
         </div>
 
-        <DialogFooter class="gap-2">
-          <Button type="button" variant="ghost" :disabled="submitting" @click="close">
-            Отмена
-          </Button>
-          <Button type="submit" :disabled="submitting">
-            {{ submitting ? 'Сохранение…' : 'Сохранить' }}
-          </Button>
-        </DialogFooter>
+        <FormDialogFooter :submitting="submitting" @cancel="close" />
       </form>
     </DialogContent>
   </Dialog>

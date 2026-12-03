@@ -4,15 +4,10 @@ import { ShieldCheck, Wallet } from '@lucide/vue'
 import { toast } from 'vue-sonner'
 import { createMaster, updateMaster, type Account, type Master } from '@/lib/masters-api'
 import { useAccountsQuery } from '@/lib/queries'
-import { Button } from '@/components/ui/button'
+import { fieldErrorsByPath } from '@/lib/form-errors'
+import FormDialogFooter from '@/components/FormDialogFooter.vue'
 import { Checkbox } from '@/components/ui/checkbox'
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -112,12 +107,7 @@ async function submit() {
     }
 
     if (result.error === 'validation') {
-      const mapped: Record<string, string> = {}
-      for (const i of result.issues) {
-        const key = i.path.join('.') || '_'
-        mapped[key] = i.message
-      }
-      fieldErrors.value = mapped
+      fieldErrors.value = fieldErrorsByPath(result.issues)
       error.value = result.issues[0]?.message ?? 'Неверные данные'
     } else if (result.error === 'conflict' && result.reason === 'duplicate_name') {
       fieldErrors.value = { name: 'Мастер с таким именем уже существует' }
@@ -221,14 +211,11 @@ async function submit() {
           {{ error }}
         </p>
 
-        <DialogFooter class="gap-2">
-          <Button type="button" variant="ghost" :disabled="submitting" @click="close">
-            Отмена
-          </Button>
-          <Button type="submit" :disabled="submitting">
-            {{ submitting ? 'Сохранение…' : isEdit ? 'Сохранить' : 'Добавить' }}
-          </Button>
-        </DialogFooter>
+        <FormDialogFooter
+          :submitting="submitting"
+          :submit-label="isEdit ? 'Сохранить' : 'Добавить'"
+          @cancel="close"
+        />
       </form>
     </DialogContent>
   </Dialog>

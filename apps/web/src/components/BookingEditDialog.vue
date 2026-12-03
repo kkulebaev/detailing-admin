@@ -36,14 +36,11 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import { fieldErrorsByField } from '@/lib/form-errors'
+import FormDialogFooter from '@/components/FormDialogFooter.vue'
+import PhoneField from '@/components/PhoneField.vue'
 import { Calendar } from '@/components/ui/calendar'
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
@@ -121,15 +118,8 @@ const confirmDiscardOpen = ref(false)
 const error = ref<string | null>(null)
 const fieldErrors = ref<Record<string, string>>({})
 
-const {
-  phoneRaw,
-  effectivePhone,
-  onPhoneInput,
-  onPhoneKeydown,
-  onPhonePaste,
-  onClickPastePhone,
-  resetPhone,
-} = usePhoneInput()
+const phone = usePhoneInput()
+const { phoneRaw, effectivePhone, resetPhone } = phone
 
 const { forMaster, forResponsible } = useMasterOptions()
 // Пока диалог закрыт, даты пусты, и запрос графика простаивает.
@@ -321,17 +311,6 @@ function onDialogOpenChange(v: boolean) {
   else close()
 }
 
-function firstIssuePerField(
-  issues: readonly { path: readonly PropertyKey[]; message: string }[],
-): Record<string, string> {
-  const mapped: Record<string, string> = {}
-  for (const issue of issues) {
-    const key = String(issue.path[0] ?? '_')
-    if (!(key in mapped)) mapped[key] = issue.message
-  }
-  return mapped
-}
-
 async function submit() {
   if (!props.booking) return
   fieldErrors.value = {}
@@ -359,7 +338,7 @@ async function submit() {
 
   const parsed = bookingSchema.safeParse(rawInput)
   if (!parsed.success) {
-    fieldErrors.value = firstIssuePerField(parsed.error.issues)
+    fieldErrors.value = fieldErrorsByField(parsed.error.issues)
     error.value = parsed.error.issues[0]?.message ?? 'Проверьте заполнение полей'
     return
   }
@@ -398,7 +377,7 @@ async function submit() {
       return
     }
     if (result.error === 'validation') {
-      fieldErrors.value = firstIssuePerField(result.issues)
+      fieldErrors.value = fieldErrorsByField(result.issues)
       error.value = result.issues[0]?.message ?? 'Неверные данные'
     } else if (result.error === 'not_found') {
       error.value = 'Запись не найдена — возможно, была удалена'
@@ -540,36 +519,12 @@ async function submit() {
         </div>
 
         <!-- Телефон -->
-        <div class="grid gap-2">
-          <Label for="booking-phone">Телефон</Label>
-          <div class="relative">
-            <Input
-              id="booking-phone"
-              type="tel"
-              inputmode="tel"
-              class="pr-24"
-              placeholder="+7 (___) ___-__-__"
-              autocomplete="off"
-              :disabled="submitting"
-              :model-value="phoneRaw"
-              @input="onPhoneInput"
-              @keydown="onPhoneKeydown"
-              @paste="onPhonePaste"
-            />
-            <button
-              type="button"
-              aria-label="Вставить номер из буфера обмена"
-              class="absolute right-1 top-1/2 -translate-y-1/2 h-8 px-3 inline-flex items-center justify-center rounded-md hover:bg-accent text-muted-foreground text-xs font-medium disabled:opacity-50"
-              :disabled="submitting"
-              @click="onClickPastePhone"
-            >
-              Вставить
-            </button>
-          </div>
-          <p v-if="fieldErrors.phone" class="text-sm text-destructive">
-            {{ fieldErrors.phone }}
-          </p>
-        </div>
+        <PhoneField
+          id="booking-phone"
+          :phone="phone"
+          :disabled="submitting"
+          :error="fieldErrors.phone"
+        />
 
         <!-- Машина -->
         <div class="grid gap-2">
@@ -788,14 +743,7 @@ async function submit() {
           {{ error }}
         </p>
 
-        <DialogFooter class="gap-2">
-          <Button type="button" variant="ghost" :disabled="submitting" @click="close">
-            Отмена
-          </Button>
-          <Button type="submit" :disabled="submitting">
-            {{ submitting ? 'Сохранение…' : 'Сохранить' }}
-          </Button>
-        </DialogFooter>
+        <FormDialogFooter :submitting="submitting" @cancel="close" />
       </form>
     </DialogContent>
   </Dialog>

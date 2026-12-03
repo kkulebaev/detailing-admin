@@ -8,13 +8,13 @@ import {
   type PricelistSection,
   type PricelistService,
 } from '@/lib/pricelist-api'
-import { Button } from '@/components/ui/button'
+import { fieldErrorsByPath } from '@/lib/form-errors'
+import FormDialogFooter from '@/components/FormDialogFooter.vue'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
@@ -207,12 +207,7 @@ async function submit() {
 
     if (result.error === 'validation') {
       const issues = result.issues
-      const mapped: Record<string, string> = {}
-      for (const i of issues) {
-        const key = i.path.join('.') || '_'
-        mapped[key] = i.message
-      }
-      fieldErrors.value = mapped
+      fieldErrors.value = fieldErrorsByPath(issues)
       error.value = issues[0]?.message ?? 'Неверные данные'
     } else if (result.error === 'conflict') {
       error.value = 'Конфликт: услугу нельзя сохранить'
@@ -389,14 +384,11 @@ async function submit() {
 
         <p v-if="error" class="text-sm text-destructive">{{ error }}</p>
 
-        <DialogFooter class="gap-2">
-          <Button type="button" variant="ghost" :disabled="submitting" @click="close">
-            Отмена
-          </Button>
-          <Button type="submit" :disabled="submitting">
-            {{ submitting ? 'Сохранение…' : isEdit ? 'Сохранить' : 'Добавить' }}
-          </Button>
-        </DialogFooter>
+        <FormDialogFooter
+          :submitting="submitting"
+          :submit-label="isEdit ? 'Сохранить' : 'Добавить'"
+          @cancel="close"
+        />
       </form>
     </DialogContent>
   </Dialog>

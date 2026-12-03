@@ -16,6 +16,7 @@ import {
   type WorkRuleDraft,
 } from '@/lib/work-rules'
 import { Button } from '@/components/ui/button'
+import FormDialogFooter from '@/components/FormDialogFooter.vue'
 import {
   Command,
   CommandEmpty,
@@ -28,7 +29,6 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
@@ -358,14 +358,7 @@ async function submit() {
 
         <p v-if="formError" class="text-sm text-destructive" role="alert">{{ formError }}</p>
 
-        <DialogFooter class="gap-2">
-          <Button type="button" variant="ghost" :disabled="submitting" @click="close">
-            Отмена
-          </Button>
-          <Button type="submit" :disabled="submitting">
-            {{ submitting ? 'Сохранение…' : 'Сохранить' }}
-          </Button>
-        </DialogFooter>
+        <FormDialogFooter :submitting="submitting" @cancel="close" />
       </form>
     </DialogContent>
   </Dialog>

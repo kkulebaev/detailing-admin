@@ -18,6 +18,12 @@ export function isoToDdmmyyyy(iso: string): string {
   return `${d}.${m}.${y}`
 }
 
+export function calToIso(d: DateValue): string {
+  const mm = String(d.month).padStart(2, '0')
+  const dd = String(d.day).padStart(2, '0')
+  return `${d.year}-${mm}-${dd}`
+}
+
 export function isoToCal(iso: string): DateValue | undefined {
   const [y, m, d] = iso.split('-').map(Number)
   if (!y || !m || !d) return undefined
