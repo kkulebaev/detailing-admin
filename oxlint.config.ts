@@ -14,11 +14,14 @@
 //   - `apps/web/src/components/ui/**` — вендоренный shadcn-vue, сторонние паттерны
 //   - `apps/api/scripts/**` — CLI-скрипты сидов читают JSON-файлы в схемы
 import { defineConfig } from 'oxlint'
+import { configs as vizeConfigs } from 'oxlint-plugin-vize'
 
 export default defineConfig({
   plugins: ['typescript', 'import', 'vue', 'vitest'],
   jsPlugins: ['oxlint-plugin-vize'],
-  categories: { correctness: 'off' },
+  categories: { correctness: 'error', suspicious: 'error' },
+  // incremental: иначе мост молча отбрасывает vize-правила вне активного пресета,
+  // а сверх essential здесь включены еще три.
   settings: { vize: { preset: 'incremental' } },
   ignorePatterns: [
     '**/dist/**',
@@ -33,6 +36,13 @@ export default defineConfig({
   rules: {
     'typescript/consistent-type-assertions': ['error', { assertionStyle: 'never' }],
     'import/first': 'error',
+    // Одноименная переменная во вложенном скоупе здесь почти всегда намеренная: `row`
+    // из транзакции наружу, параметры `it.each`, `resolve` у thenable-фейков.
+    'no-shadow': 'off',
+    // `_setClientForTest` и подобные — принятая метка тестовых хуков в модулях.
+    'no-underscore-dangle': 'off',
+    // Импорты ради побочного эффекта (CSS, instrument.js для Sentry) нужны намеренно.
+    'import/no-unassigned-import': 'off',
   },
   overrides: [
     {
@@ -68,58 +78,8 @@ export default defineConfig({
         'vue/valid-define-options': 'error',
         'vue/valid-define-props': 'error',
         'vue/valid-next-tick': 'error',
-        'vize/vue/multi-word-component-names': 'error',
-        'vize/vue/no-child-content': 'error',
-        'vize/script/no-deprecated-dollar-listeners-api': 'error',
-        'vize/script/no-deprecated-dollar-scopedslots-api': 'error',
-        'vize/vue/no-deprecated-filter': 'error',
-        'vize/vue/no-deprecated-functional-template': 'error',
-        'vize/vue/no-deprecated-html-element-is': 'error',
-        'vize/vue/no-deprecated-inline-template': 'error',
-        'vize/vue/no-deprecated-router-link-tag-prop': 'error',
-        'vize/vue/no-deprecated-scope-attribute': 'error',
-        'vize/vue/no-deprecated-slot-attribute': 'error',
-        'vize/vue/no-deprecated-slot-scope-attribute': 'error',
-        'vize/vue/no-deprecated-v-bind-sync': 'error',
-        'vize/vue/no-deprecated-v-is': 'error',
-        'vize/vue/no-deprecated-v-on-native-modifier': 'error',
-        'vize/vue/no-deprecated-v-on-number-modifiers': 'error',
-        'vize/vue/no-dupe-v-else-if': 'error',
-        'vize/vue/no-duplicate-attributes': 'error',
-        'vize/vue/no-mutating-props': 'error',
-        'vize/script/no-ref-as-operand': 'error',
-        'vize/vue/no-template-key': 'error',
-        'vize/vue/no-textarea-mustache': 'error',
-        'vize/vue/no-unused-components': 'error',
-        'vize/vue/no-unused-vars': 'error',
-        'vize/script/no-use-computed-property-like-method': 'error',
-        'vize/vue/no-use-v-if-with-v-for': 'error',
-        'vize/vue/no-useless-template-attributes': 'error',
-        'vize/vue/no-v-for-template-key-on-child': 'error',
-        'vize/vue/no-v-text-v-html-on-component': 'error',
-        'vize/vue/require-component-is': 'error',
-        'vize/vue/require-toggle-inside-transition': 'error',
-        'vize/vue/require-v-for-key': 'error',
-        'vize/script/require-valid-default-prop': 'error',
-        'vize/vue/use-v-on-exact': 'error',
-        'vize/vue/valid-attribute-name': 'error',
-        'vize/vue/valid-template-root': 'error',
-        'vize/vue/valid-v-bind': 'error',
-        'vize/vue/valid-v-cloak': 'error',
-        'vize/vue/valid-v-else-if': 'error',
-        'vize/vue/valid-v-else': 'error',
-        'vize/vue/valid-v-for': 'error',
-        'vize/vue/valid-v-html': 'error',
-        'vize/vue/valid-v-if': 'error',
-        'vize/vue/valid-v-is': 'error',
-        'vize/vue/valid-v-memo': 'error',
-        'vize/vue/valid-v-model': 'error',
-        'vize/vue/valid-v-on': 'error',
-        'vize/vue/valid-v-once': 'error',
-        'vize/vue/valid-v-pre': 'error',
-        'vize/vue/valid-v-show': 'error',
-        'vize/vue/valid-v-slot': 'error',
-        'vize/vue/valid-v-text': 'error',
+        ...vizeConfigs.essential,
+        // Сверх essential: замены eslint-правил, которые были в старом конфиге.
         'vize/vue/html-button-has-type': 'error',
         'vize/vue/require-component-registration': 'error',
         'vize/vue/no-undefined-refs': 'error',
@@ -138,6 +98,11 @@ export default defineConfig({
         'import/first': 'off',
         // Без CI забытый `it.skip` так и остался бы выключенным, и никто бы не заметил.
         'vitest/no-disabled-tests': 'error',
+        // `vi.fn()` типизируется через `vi.mocked`/модуль, который мокается; параметры на
+        // каждом вызове дублировали бы сигнатуру мокаемой функции.
+        'vitest/require-mock-type-parameters': 'off',
+        // Тесты проверяют сам факт отказа, а не текст ошибки (часто это сообщение Zod).
+        'vitest/require-to-throw-message': 'off',
       },
     },
   ],

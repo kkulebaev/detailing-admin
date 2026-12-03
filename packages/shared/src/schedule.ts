@@ -117,6 +117,7 @@ export function isoDaysBetween(from: string, to: string): string[] {
   const days: string[] = []
   const cur = isoToUtc(from)
   const end = isoToUtc(to)
+  // oxlint-disable-next-line no-unmodified-loop-condition -- `cur` меняется через setUTCDate, правило видит только присваивания
   while (cur <= end && days.length < SCHEDULE_MAX_RANGE_DAYS) {
     days.push(utcToIso(cur))
     cur.setUTCDate(cur.getUTCDate() + 1)

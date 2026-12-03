@@ -85,6 +85,7 @@ function focusDialogItself(e: Event) {
 
         <dt class="text-muted-foreground">Телефон</dt>
         <dd class="col-span-2">
+          <!-- eslint-disable vue/no-unsafe-url -- схема tel: задана литералом, javascript: сюда не подставить -->
           <a
             v-if="props.booking.phone"
             :href="`tel:${props.booking.phone}`"
@@ -92,6 +93,7 @@ function focusDialogItself(e: Event) {
           >
             {{ formatPhone(props.booking.phone) }}
           </a>
+          <!-- eslint-enable vue/no-unsafe-url -->
           <span v-else>—</span>
         </dd>
 
