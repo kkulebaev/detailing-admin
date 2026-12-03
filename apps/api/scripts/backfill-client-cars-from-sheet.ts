@@ -16,21 +16,12 @@
  * присвоить); клиенты уже засеяны из той же таблицы. После этого запустите
  * `backfill:car-ids`, чтобы связать `bookings.car_id` со свежезаполненными машинами.
  */
-import { google } from 'googleapis'
 import { normalizePhone } from '@detailing-admin/shared/phone'
 import { env } from '../src/env.js'
 import { getSql, closeDb } from '../src/db/client.js'
 import { upsertClientCar } from '../src/db/client-cars.js'
-
-function buildSheetsClient(): ReturnType<typeof google.sheets> {
-  const raw = Buffer.from(env.GOOGLE_SERVICE_ACCOUNT_JSON_B64, 'base64').toString('utf-8')
-  const credentials = JSON.parse(raw) as Record<string, unknown>
-  const auth = new google.auth.GoogleAuth({
-    credentials,
-    scopes: ['https://www.googleapis.com/auth/spreadsheets.readonly'],
-  })
-  return google.sheets({ version: 'v4', auth })
-}
+import { buildSheetsClient } from './sheets-readonly.js'
+import { runIfMain } from './run-main.js'
 
 /**
  * Обратная операция к `joinCar` для исторических данных: марка/модель и необязательный
@@ -131,10 +122,4 @@ async function main(): Promise<void> {
   await closeDb()
 }
 
-// Запускается только при прямом вызове (не при импорте из теста).
-if (import.meta.url === `file://${process.argv[1]}`) {
-  main().catch((err) => {
-    console.error(err)
-    process.exit(1)
-  })
-}
+runIfMain(import.meta.url, main)

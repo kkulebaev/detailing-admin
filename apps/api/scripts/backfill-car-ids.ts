@@ -18,6 +18,7 @@
  * Запускать ПОСЛЕ миграции.
  */
 import { getSql, closeDb } from '../src/db/client.js'
+import { runIfMain } from './run-main.js'
 
 type Sql = ReturnType<typeof getSql>
 
@@ -63,10 +64,4 @@ async function main(): Promise<void> {
   await closeDb()
 }
 
-// Запускается только при прямом вызове (не при импорте из теста).
-if (import.meta.url === `file://${process.argv[1]}`) {
-  main().catch((err) => {
-    console.error(err)
-    process.exit(1)
-  })
-}
+runIfMain(import.meta.url, main)

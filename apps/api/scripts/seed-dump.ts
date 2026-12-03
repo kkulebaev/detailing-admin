@@ -1,8 +1,8 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
-import { google } from 'googleapis'
 import { env } from '../src/env.js'
 import { normalizePhone } from '@detailing-admin/shared/phone'
+import { buildSheetsClient } from './sheets-readonly.js'
 
 interface SeedEntry {
   phone: string
@@ -39,16 +39,6 @@ interface DumpResult {
 
 const OUT_PATH = resolve(import.meta.dirname, '../.seed/clients.json')
 const INVALID_PATH = resolve(import.meta.dirname, '../.seed/invalid-phones.json')
-
-function buildSheetsClient(): ReturnType<typeof google.sheets> {
-  const raw = Buffer.from(env.GOOGLE_SERVICE_ACCOUNT_JSON_B64, 'base64').toString('utf-8')
-  const credentials = JSON.parse(raw) as Record<string, unknown>
-  const auth = new google.auth.GoogleAuth({
-    credentials,
-    scopes: ['https://www.googleapis.com/auth/spreadsheets.readonly'],
-  })
-  return google.sheets({ version: 'v4', auth })
-}
 
 /** Старые листы («Запись 2024») → 2024. Без названия / не разобрать → -Infinity (самые старые). */
 function yearOf(title: string): number {
