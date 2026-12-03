@@ -3,8 +3,6 @@ import type { Context } from 'hono'
 import {
   SCHEDULE_MAX_RANGE_DAYS,
   StatusCodes,
-  dbUnavailableErrorSchema,
-  internalErrorSchema,
   notFoundErrorSchema,
   scheduleBookingsOkSchema,
   scheduleOkSchema,
@@ -37,35 +35,21 @@ import {
   setStudioHours,
 } from '../db/studio-hours.js'
 import { baseLogger } from '../log.js'
-import { defaultValidationHook } from '../openapi.js'
+import {
+  defaultValidationHook,
+  jsonResponse,
+  respValidation,
+  respDbUnavailable,
+  respInternal,
+  dbUnavailable,
+  notFound,
+  internalError,
+  assignRequestId,
+  studioClosed,
+} from '../openapi.js'
 
-function unavailable(c: Context) {
-  return c.json(
-    {
-      ok: false as const,
-      error: 'unavailable' as const,
-      reason: 'not_configured' as const,
-      message: 'Database not configured or migrations failed',
-    },
-    StatusCodes.SERVICE_UNAVAILABLE,
-  )
-}
-
-function internal(c: Context, event: string, requestId: string, err: unknown) {
-  baseLogger.error(
-    {
-      event,
-      request_id: requestId,
-      message: err instanceof Error ? err.message : String(err),
-      status: 500,
-    },
-    'Schedule query failed',
-  )
-  return c.json(
-    { ok: false as const, error: 'internal' as const },
-    StatusCodes.INTERNAL_SERVER_ERROR,
-  )
-}
+const internal = (c: Context, event: string, requestId: string, err: unknown) =>
+  internalError(c, 'Schedule query failed', event, requestId, err)
 
 function scheduleRangeOk(from: string, to: string): boolean {
   const span = scheduleRangeDays(from, to)
@@ -83,29 +67,13 @@ function rangeError(c: Context) {
   )
 }
 
-const respValidation = {
-  description: 'Validation error',
-  content: { 'application/json': { schema: validationErrorSchema } },
-}
-const respDbUnavailable = {
-  description: 'Database unavailable',
-  content: { 'application/json': { schema: dbUnavailableErrorSchema } },
-}
-const respInternal = {
-  description: 'Internal server error',
-  content: { 'application/json': { schema: internalErrorSchema } },
-}
-
 const listScheduleRoute = createRoute({
   method: 'get',
   path: '/',
   tags: ['schedule'],
   request: { query: scheduleQuerySchema },
   responses: {
-    200: {
-      description: 'Working days of every active master in the range',
-      content: { 'application/json': { schema: scheduleOkSchema } },
-    },
+    200: jsonResponse('Working days of every active master in the range', scheduleOkSchema),
     400: respValidation,
     500: respInternal,
     503: respDbUnavailable,
@@ -118,11 +86,10 @@ const listScheduleBookingsRoute = createRoute({
   tags: ['schedule'],
   request: { query: scheduleQuerySchema },
   responses: {
-    200: {
-      description:
-        'Bookings of every active master by day in the range, without clients or amounts',
-      content: { 'application/json': { schema: scheduleBookingsOkSchema } },
-    },
+    200: jsonResponse(
+      'Bookings of every active master by day in the range, without clients or amounts',
+      scheduleBookingsOkSchema,
+    ),
     400: respValidation,
     500: respInternal,
     503: respDbUnavailable,
@@ -145,10 +112,7 @@ const setScheduleDaysRoute = createRoute({
         'application/json': { schema: z.union([validationErrorSchema, studioClosedErrorSchema]) },
       },
     },
-    404: {
-      description: 'A master not found or archived; nothing saved',
-      content: { 'application/json': { schema: notFoundErrorSchema } },
-    },
+    404: jsonResponse('A master not found or archived; nothing saved', notFoundErrorSchema),
     500: respInternal,
     503: respDbUnavailable,
   },
@@ -159,10 +123,10 @@ const getStudioHoursRoute = createRoute({
   path: '/studio-hours',
   tags: ['schedule'],
   responses: {
-    200: {
-      description: 'Studio working days of the week with opening hours; empty when not set',
-      content: { 'application/json': { schema: studioHoursOkSchema } },
-    },
+    200: jsonResponse(
+      'Studio working days of the week with opening hours; empty when not set',
+      studioHoursOkSchema,
+    ),
     500: respInternal,
     503: respDbUnavailable,
   },
@@ -174,10 +138,7 @@ const setStudioHoursRoute = createRoute({
   tags: ['schedule'],
   request: { body: { content: { 'application/json': { schema: studioHoursInputSchema } } } },
   responses: {
-    200: {
-      description: 'Studio hours replaced as a whole',
-      content: { 'application/json': { schema: studioHoursOkSchema } },
-    },
+    200: jsonResponse('Studio hours replaced as a whole', studioHoursOkSchema),
     400: respValidation,
     500: respInternal,
     503: respDbUnavailable,
@@ -190,10 +151,10 @@ const listClosedDaysRoute = createRoute({
   tags: ['schedule'],
   request: { query: closedDaysQuerySchema },
   responses: {
-    200: {
-      description: 'One-off days the studio is closed (holidays etc.) in the range',
-      content: { 'application/json': { schema: closedDaysOkSchema } },
-    },
+    200: jsonResponse(
+      'One-off days the studio is closed (holidays etc.) in the range',
+      closedDaysOkSchema,
+    ),
     400: respValidation,
     500: respInternal,
     503: respDbUnavailable,
@@ -227,10 +188,7 @@ const deleteClosedDayRoute = createRoute({
       content: { 'application/json': { schema: z.object({ ok: z.literal(true) }) } },
     },
     400: respValidation,
-    404: {
-      description: 'No closed day on this date',
-      content: { 'application/json': { schema: notFoundErrorSchema } },
-    },
+    404: jsonResponse('No closed day on this date', notFoundErrorSchema),
     500: respInternal,
     503: respDbUnavailable,
   },
@@ -238,10 +196,9 @@ const deleteClosedDayRoute = createRoute({
 
 const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   .openapi(listClosedDaysRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return unavailable(c)
+    if (!isDbReady()) return dbUnavailable(c)
 
     const { from, to } = c.req.valid('query')
     const span = scheduleRangeDays(from, to)
@@ -267,10 +224,9 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
     }
   })
   .openapi(addClosedDayRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return unavailable(c)
+    if (!isDbReady()) return dbUnavailable(c)
 
     const { from, to } = c.req.valid('json')
     try {
@@ -285,15 +241,14 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
     }
   })
   .openapi(deleteClosedDayRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return unavailable(c)
+    if (!isDbReady()) return dbUnavailable(c)
 
     const { date } = c.req.valid('param')
     try {
       if (!(await deleteClosedDay(date))) {
-        return c.json({ ok: false as const, error: 'not_found' as const }, StatusCodes.NOT_FOUND)
+        return notFound(c)
       }
       baseLogger.info(
         { event: 'closed_day.delete', request_id: requestId, status: 200 },
@@ -305,10 +260,9 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
     }
   })
   .openapi(getStudioHoursRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return unavailable(c)
+    if (!isDbReady()) return dbUnavailable(c)
 
     try {
       return c.json({ ok: true as const, days: await getStudioHours() }, StatusCodes.OK)
@@ -317,10 +271,9 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
     }
   })
   .openapi(setStudioHoursRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return unavailable(c)
+    if (!isDbReady()) return dbUnavailable(c)
 
     const { days } = c.req.valid('json')
     try {
@@ -336,10 +289,9 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
     }
   })
   .openapi(listScheduleBookingsRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return unavailable(c)
+    if (!isDbReady()) return dbUnavailable(c)
 
     const { from, to } = c.req.valid('query')
     if (!scheduleRangeOk(from, to)) return rangeError(c)
@@ -352,10 +304,9 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
     }
   })
   .openapi(listScheduleRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return unavailable(c)
+    if (!isDbReady()) return dbUnavailable(c)
 
     const { from, to } = c.req.valid('query')
     if (!scheduleRangeOk(from, to)) return rangeError(c)
@@ -368,10 +319,9 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
     }
   })
   .openapi(setScheduleDaysRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return unavailable(c)
+    if (!isDbReady()) return dbUnavailable(c)
 
     const { days } = c.req.valid('json')
     try {
@@ -384,17 +334,9 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
     } catch (err) {
       if (err instanceof ScheduleError) {
         if (err.code === 'studio_closed') {
-          return c.json(
-            {
-              ok: false as const,
-              error: 'validation' as const,
-              reason: 'studio_closed' as const,
-              dates: err.dates,
-            },
-            StatusCodes.BAD_REQUEST,
-          )
+          return studioClosed(c, err.dates)
         }
-        return c.json({ ok: false as const, error: 'not_found' as const }, StatusCodes.NOT_FOUND)
+        return notFound(c)
       }
       return internal(c, 'schedule.days.error', requestId, err)
     }

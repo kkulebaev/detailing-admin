@@ -9,15 +9,12 @@ import {
   bookingMutationOkSchema,
   bookingReadinessInputSchema,
   bookingsListOkSchema,
-  dbUnavailableErrorSchema,
   ddmmyyyyToIso,
   formatDdmmyyyy,
-  internalErrorSchema,
   notFoundErrorSchema,
   sheetsErrorSchema,
   toCsv,
   unavailableErrorSchema,
-  validationErrorSchema,
   canSeeAmounts,
   bookingHistoryOkSchema,
   bookingJournalOkSchema,
@@ -53,7 +50,18 @@ import {
 import type { AuditActor } from '../db/audit.js'
 import type { AuthTokenClaims } from '../auth/jwt.js'
 import { baseLogger } from '../log.js'
-import { defaultValidationHook } from '../openapi.js'
+import {
+  defaultValidationHook,
+  jsonResponse,
+  respValidation,
+  respDbUnavailable,
+  respInternal,
+  dbUnavailable,
+  notFound,
+  internalError,
+  assignRequestId,
+  validationError,
+} from '../openapi.js'
 import { EXPORT_CAP, SHOP_TIMEZONE } from '../export.js'
 
 type Vars = { requestId: string }
@@ -85,28 +93,28 @@ const postBookingRoute = createRoute({
     body: { content: { 'application/json': { schema: bookingSchema } } },
   },
   responses: {
-    201: {
-      description: 'Booking created (or replayed from idempotency cache)',
-      content: { 'application/json': { schema: bookingSuccessSchema } },
-    },
-    400: {
-      description: 'Validation error',
-      content: { 'application/json': { schema: validationErrorSchema } },
-    },
-    502: {
-      description: 'Sheets append failed',
-      content: { 'application/json': { schema: sheetsErrorSchema } },
-    },
-    503: {
-      description: 'Boot init blocked (headers mismatch or not configured)',
-      content: { 'application/json': { schema: unavailableErrorSchema } },
-    },
-    500: {
-      description: 'Internal server error',
-      content: { 'application/json': { schema: internalErrorSchema } },
-    },
+    201: jsonResponse('Booking created (or replayed from idempotency cache)', bookingSuccessSchema),
+    400: respValidation,
+    502: jsonResponse('Sheets append failed', sheetsErrorSchema),
+    503: jsonResponse(
+      'Boot init blocked (headers mismatch or not configured)',
+      unavailableErrorSchema,
+    ),
+    500: respInternal,
   },
 })
+
+function commaList(maxLength: number) {
+  return z
+    .string()
+    .max(maxLength)
+    .transform((raw) =>
+      raw
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean),
+    )
+}
 
 const listQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),
@@ -122,29 +130,13 @@ const listQuerySchema = z.object({
     .regex(/^\d{2}\.\d{2}\.\d{4}$/)
     .optional(),
   // Несколько мастеров — через запятую, как статусы ниже; запятой в имени мастера не бывает.
-  master: z
-    .string()
-    .max(2000)
-    .transform((raw) =>
-      raw
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean),
-    )
+  master: commaList(2000)
     .pipe(z.array(z.string().max(120)).max(50))
     .optional(),
   // Несколько статусов — одной строкой через запятую (`В работе,Выдана`): так orval-клиент
   // и CSV-экспорт сериализуют фильтр одинаково, а ссылка с одним статусом остается валидной.
   // Пустая строка — фильтра нет; READINESS_FILTER_NONE — записи без статуса.
-  readiness: z
-    .string()
-    .max(300)
-    .transform((raw) =>
-      raw
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean),
-    )
+  readiness: commaList(300)
     .pipe(z.array(z.enum([...READINESS, READINESS_FILTER_NONE])))
     .transform((list) => list.map((v) => (v === READINESS_FILTER_NONE ? ('' as const) : v)))
     .optional(),
@@ -158,22 +150,10 @@ const getBookingsRoute = createRoute({
   tags: ['bookings'],
   request: { query: listQuerySchema },
   responses: {
-    200: {
-      description: 'Bookings list',
-      content: { 'application/json': { schema: bookingsListOkSchema } },
-    },
-    400: {
-      description: 'Validation error',
-      content: { 'application/json': { schema: validationErrorSchema } },
-    },
-    500: {
-      description: 'Internal server error',
-      content: { 'application/json': { schema: internalErrorSchema } },
-    },
-    503: {
-      description: 'Database unavailable',
-      content: { 'application/json': { schema: dbUnavailableErrorSchema } },
-    },
+    200: jsonResponse('Bookings list', bookingsListOkSchema),
+    400: respValidation,
+    500: respInternal,
+    503: respDbUnavailable,
   },
 })
 
@@ -192,26 +172,11 @@ const patchBookingRoute = createRoute({
     body: { content: { 'application/json': { schema: bookingSchema } } },
   },
   responses: {
-    200: {
-      description: 'Booking updated',
-      content: { 'application/json': { schema: bookingMutationOkSchema } },
-    },
-    400: {
-      description: 'Validation error',
-      content: { 'application/json': { schema: validationErrorSchema } },
-    },
-    404: {
-      description: 'Booking not found',
-      content: { 'application/json': { schema: notFoundErrorSchema } },
-    },
-    500: {
-      description: 'Internal server error',
-      content: { 'application/json': { schema: internalErrorSchema } },
-    },
-    503: {
-      description: 'Database unavailable',
-      content: { 'application/json': { schema: dbUnavailableErrorSchema } },
-    },
+    200: jsonResponse('Booking updated', bookingMutationOkSchema),
+    400: respValidation,
+    404: jsonResponse('Booking not found', notFoundErrorSchema),
+    500: respInternal,
+    503: respDbUnavailable,
   },
 })
 
@@ -221,26 +186,11 @@ const getBookingRoute = createRoute({
   tags: ['bookings'],
   request: { params: idParamSchema },
   responses: {
-    200: {
-      description: 'One booking',
-      content: { 'application/json': { schema: bookingMutationOkSchema } },
-    },
-    400: {
-      description: 'Validation error',
-      content: { 'application/json': { schema: validationErrorSchema } },
-    },
-    404: {
-      description: 'Booking not found (or deleted)',
-      content: { 'application/json': { schema: notFoundErrorSchema } },
-    },
-    500: {
-      description: 'Internal server error',
-      content: { 'application/json': { schema: internalErrorSchema } },
-    },
-    503: {
-      description: 'Database unavailable',
-      content: { 'application/json': { schema: dbUnavailableErrorSchema } },
-    },
+    200: jsonResponse('One booking', bookingMutationOkSchema),
+    400: respValidation,
+    404: jsonResponse('Booking not found (or deleted)', notFoundErrorSchema),
+    500: respInternal,
+    503: respDbUnavailable,
   },
 })
 
@@ -250,26 +200,11 @@ const deleteBookingRoute = createRoute({
   tags: ['bookings'],
   request: { params: idParamSchema },
   responses: {
-    200: {
-      description: 'Booking deleted',
-      content: { 'application/json': { schema: deleteOkSchema } },
-    },
-    400: {
-      description: 'Validation error',
-      content: { 'application/json': { schema: validationErrorSchema } },
-    },
-    404: {
-      description: 'Booking not found',
-      content: { 'application/json': { schema: notFoundErrorSchema } },
-    },
-    500: {
-      description: 'Internal server error',
-      content: { 'application/json': { schema: internalErrorSchema } },
-    },
-    503: {
-      description: 'Database unavailable',
-      content: { 'application/json': { schema: dbUnavailableErrorSchema } },
-    },
+    200: jsonResponse('Booking deleted', deleteOkSchema),
+    400: respValidation,
+    404: jsonResponse('Booking not found', notFoundErrorSchema),
+    500: respInternal,
+    503: respDbUnavailable,
   },
 })
 
@@ -282,26 +217,11 @@ const patchReadinessRoute = createRoute({
     body: { content: { 'application/json': { schema: bookingReadinessInputSchema } } },
   },
   responses: {
-    200: {
-      description: 'Readiness updated',
-      content: { 'application/json': { schema: bookingMutationOkSchema } },
-    },
-    400: {
-      description: 'Validation error',
-      content: { 'application/json': { schema: validationErrorSchema } },
-    },
-    404: {
-      description: 'Booking not found',
-      content: { 'application/json': { schema: notFoundErrorSchema } },
-    },
-    500: {
-      description: 'Internal server error',
-      content: { 'application/json': { schema: internalErrorSchema } },
-    },
-    503: {
-      description: 'Database unavailable',
-      content: { 'application/json': { schema: dbUnavailableErrorSchema } },
-    },
+    200: jsonResponse('Readiness updated', bookingMutationOkSchema),
+    400: respValidation,
+    404: jsonResponse('Booking not found', notFoundErrorSchema),
+    500: respInternal,
+    503: respDbUnavailable,
   },
 })
 
@@ -311,22 +231,10 @@ const historyRoute = createRoute({
   tags: ['bookings'],
   request: { params: idParamSchema },
   responses: {
-    200: {
-      description: 'Booking audit history, oldest first',
-      content: { 'application/json': { schema: bookingHistoryOkSchema } },
-    },
-    400: {
-      description: 'Validation error',
-      content: { 'application/json': { schema: validationErrorSchema } },
-    },
-    500: {
-      description: 'Internal server error',
-      content: { 'application/json': { schema: internalErrorSchema } },
-    },
-    503: {
-      description: 'Database unavailable',
-      content: { 'application/json': { schema: dbUnavailableErrorSchema } },
-    },
+    200: jsonResponse('Booking audit history, oldest first', bookingHistoryOkSchema),
+    400: respValidation,
+    500: respInternal,
+    503: respDbUnavailable,
   },
 })
 
@@ -344,22 +252,10 @@ const journalRoute = createRoute({
   tags: ['bookings'],
   request: { query: journalQuerySchema },
   responses: {
-    200: {
-      description: 'Audit entries across all bookings, newest first',
-      content: { 'application/json': { schema: bookingJournalOkSchema } },
-    },
-    400: {
-      description: 'Validation error',
-      content: { 'application/json': { schema: validationErrorSchema } },
-    },
-    500: {
-      description: 'Internal server error',
-      content: { 'application/json': { schema: internalErrorSchema } },
-    },
-    503: {
-      description: 'Database unavailable',
-      content: { 'application/json': { schema: dbUnavailableErrorSchema } },
-    },
+    200: jsonResponse('Audit entries across all bookings, newest first', bookingJournalOkSchema),
+    400: respValidation,
+    500: respInternal,
+    503: respDbUnavailable,
   },
 })
 
@@ -368,18 +264,9 @@ const deletedRoute = createRoute({
   path: '/deleted',
   tags: ['bookings'],
   responses: {
-    200: {
-      description: 'Recently deleted bookings',
-      content: { 'application/json': { schema: deletedBookingsOkSchema } },
-    },
-    500: {
-      description: 'Internal server error',
-      content: { 'application/json': { schema: internalErrorSchema } },
-    },
-    503: {
-      description: 'Database unavailable',
-      content: { 'application/json': { schema: dbUnavailableErrorSchema } },
-    },
+    200: jsonResponse('Recently deleted bookings', deletedBookingsOkSchema),
+    500: respInternal,
+    503: respDbUnavailable,
   },
 })
 
@@ -389,62 +276,20 @@ const restoreRoute = createRoute({
   tags: ['bookings'],
   request: { params: idParamSchema },
   responses: {
-    200: {
-      description: 'Booking restored from its deletion snapshot',
-      content: { 'application/json': { schema: bookingMutationOkSchema } },
-    },
-    400: {
-      description: 'Validation error',
-      content: { 'application/json': { schema: validationErrorSchema } },
-    },
-    404: {
-      description: 'No deletion snapshot for this id',
-      content: { 'application/json': { schema: notFoundErrorSchema } },
-    },
-    409: {
-      description: 'Booking already restored',
-      content: { 'application/json': { schema: bookingRestoreConflictSchema } },
-    },
-    500: {
-      description: 'Internal server error',
-      content: { 'application/json': { schema: internalErrorSchema } },
-    },
-    503: {
-      description: 'Database unavailable',
-      content: { 'application/json': { schema: dbUnavailableErrorSchema } },
-    },
+    200: jsonResponse('Booking restored from its deletion snapshot', bookingMutationOkSchema),
+    400: respValidation,
+    404: jsonResponse('No deletion snapshot for this id', notFoundErrorSchema),
+    409: jsonResponse('Booking already restored', bookingRestoreConflictSchema),
+    500: respInternal,
+    503: respDbUnavailable,
   },
 })
 
 // Корзина показывает последние удаления; старше этого — только через базу.
 const DELETED_LIST_LIMIT = 100
 
-function dbUnavailable(c: Context) {
-  return c.json(
-    {
-      ok: false as const,
-      error: 'unavailable' as const,
-      reason: 'not_configured' as const,
-      message: 'Database not configured or migrations failed',
-    },
-    StatusCodes.SERVICE_UNAVAILABLE,
-  )
-}
-
-function internalError(c: Context, requestId: string, event: string, err: unknown) {
-  baseLogger.error(
-    {
-      event,
-      request_id: requestId,
-      message: err instanceof Error ? err.message : String(err),
-      status: 500,
-    },
-    'Booking audit request failed',
-  )
-  return c.json(
-    { ok: false as const, error: 'internal' as const },
-    StatusCodes.INTERNAL_SERVER_ERROR,
-  )
+function auditInternal(c: Context, requestId: string, event: string, err: unknown) {
+  return internalError(c, 'Booking audit request failed', event, requestId, err)
 }
 
 // Кладется в журнал как снимок: имя в аккаунте может поменяться позже.
@@ -501,8 +346,7 @@ const router = new OpenAPIHono<{ Variables: Vars }>({ defaultHook: bookingsValid
 // Назначается императивно, потому что `.use()` у OpenAPIHono возвращает обычный `Hono`,
 // который в цепочке потерял бы метод `.openapi()`.
 router.use('/', async (c, next) => {
-  const requestId = crypto.randomUUID()
-  c.header('X-Request-Id', requestId)
+  const requestId = assignRequestId(c)
   c.set('requestId', requestId)
 
   // Boot-состояние (проверки заголовков/учетных данных Sheets) закрывает только путь записи.
@@ -717,15 +561,7 @@ router.openapi(
     const requestId = c.get('requestId')
 
     if (!isDbReady()) {
-      return c.json(
-        {
-          ok: false as const,
-          error: 'unavailable' as const,
-          reason: 'not_configured' as const,
-          message: 'Database not configured or migrations failed',
-        },
-        StatusCodes.SERVICE_UNAVAILABLE,
-      )
+      return dbUnavailable(c)
     }
 
     const query = c.req.valid('query')
@@ -752,19 +588,7 @@ router.openapi(
       )
       return c.json({ ok: true as const, items, total }, StatusCodes.OK)
     } catch (err) {
-      baseLogger.error(
-        {
-          event: 'bookings.list.error',
-          request_id: requestId,
-          message: err instanceof Error ? err.message : String(err),
-          status: 500,
-        },
-        'Bookings query failed',
-      )
-      return c.json(
-        { ok: false as const, error: 'internal' as const },
-        StatusCodes.INTERNAL_SERVER_ERROR,
-      )
+      return internalError(c, 'Bookings query failed', 'bookings.list.error', requestId, err)
     }
   },
   defaultValidationHook,
@@ -773,19 +597,10 @@ router.openapi(
 router.openapi(
   patchBookingRoute,
   async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
 
     if (!isDbReady()) {
-      return c.json(
-        {
-          ok: false as const,
-          error: 'unavailable' as const,
-          reason: 'not_configured' as const,
-          message: 'Database not configured or migrations failed',
-        },
-        StatusCodes.SERVICE_UNAVAILABLE,
-      )
+      return dbUnavailable(c)
     }
 
     const { id } = c.req.valid('param')
@@ -809,7 +624,7 @@ router.openapi(
         : null
       const updated = await updateBooking(id, booking, clientId, carId, auditActor(c.get('user')))
       if (!updated) {
-        return c.json({ ok: false as const, error: 'not_found' as const }, StatusCodes.NOT_FOUND)
+        return notFound(c)
       }
       // Убираем внутренний ключ идемпотентности и производные id-связи (responsible +
       // car) — ничему из этого не место в wire-ответе.
@@ -829,19 +644,7 @@ router.openapi(
         StatusCodes.OK,
       )
     } catch (err) {
-      baseLogger.error(
-        {
-          event: 'bookings.update.error',
-          request_id: requestId,
-          message: err instanceof Error ? err.message : String(err),
-          status: 500,
-        },
-        'Booking update failed',
-      )
-      return c.json(
-        { ok: false as const, error: 'internal' as const },
-        StatusCodes.INTERNAL_SERVER_ERROR,
-      )
+      return internalError(c, 'Booking update failed', 'bookings.update.error', requestId, err)
     }
   },
   defaultValidationHook,
@@ -850,26 +653,17 @@ router.openapi(
 router.openapi(
   deleteBookingRoute,
   async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
 
     if (!isDbReady()) {
-      return c.json(
-        {
-          ok: false as const,
-          error: 'unavailable' as const,
-          reason: 'not_configured' as const,
-          message: 'Database not configured or migrations failed',
-        },
-        StatusCodes.SERVICE_UNAVAILABLE,
-      )
+      return dbUnavailable(c)
     }
 
     const { id } = c.req.valid('param')
     try {
       const deleted = await deleteBooking(id, auditActor(c.get('user')))
       if (!deleted) {
-        return c.json({ ok: false as const, error: 'not_found' as const }, StatusCodes.NOT_FOUND)
+        return notFound(c)
       }
       baseLogger.info(
         { event: 'bookings.delete', request_id: requestId, booking_id: id, status: 200 },
@@ -877,19 +671,7 @@ router.openapi(
       )
       return c.json({ ok: true as const }, StatusCodes.OK)
     } catch (err) {
-      baseLogger.error(
-        {
-          event: 'bookings.delete.error',
-          request_id: requestId,
-          message: err instanceof Error ? err.message : String(err),
-          status: 500,
-        },
-        'Booking delete failed',
-      )
-      return c.json(
-        { ok: false as const, error: 'internal' as const },
-        StatusCodes.INTERNAL_SERVER_ERROR,
-      )
+      return internalError(c, 'Booking delete failed', 'bookings.delete.error', requestId, err)
     }
   },
   defaultValidationHook,
@@ -898,19 +680,10 @@ router.openapi(
 router.openapi(
   patchReadinessRoute,
   async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
 
     if (!isDbReady()) {
-      return c.json(
-        {
-          ok: false as const,
-          error: 'unavailable' as const,
-          reason: 'not_configured' as const,
-          message: 'Database not configured or migrations failed',
-        },
-        StatusCodes.SERVICE_UNAVAILABLE,
-      )
+      return dbUnavailable(c)
     }
 
     const { id } = c.req.valid('param')
@@ -918,7 +691,7 @@ router.openapi(
     try {
       const updated = await updateBookingReadiness(id, readiness, auditActor(c.get('user')))
       if (!updated) {
-        return c.json({ ok: false as const, error: 'not_found' as const }, StatusCodes.NOT_FOUND)
+        return notFound(c)
       }
       // Убираем внутренний ключ идемпотентности и производные id-связи (responsible +
       // car) — ничему из этого не место в wire-ответе.
@@ -938,18 +711,12 @@ router.openapi(
         StatusCodes.OK,
       )
     } catch (err) {
-      baseLogger.error(
-        {
-          event: 'bookings.readiness.error',
-          request_id: requestId,
-          message: err instanceof Error ? err.message : String(err),
-          status: 500,
-        },
+      return internalError(
+        c,
         'Booking readiness update failed',
-      )
-      return c.json(
-        { ok: false as const, error: 'internal' as const },
-        StatusCodes.INTERNAL_SERVER_ERROR,
+        'bookings.readiness.error',
+        requestId,
+        err,
       )
     }
   },
@@ -957,8 +724,7 @@ router.openapi(
 )
 
 router.openapi(deletedRoute, async (c) => {
-  const requestId = crypto.randomUUID()
-  c.header('X-Request-Id', requestId)
+  const requestId = assignRequestId(c)
   if (!isDbReady()) return dbUnavailable(c)
   try {
     const entries = await listDeletedBookings(DELETED_LIST_LIMIT)
@@ -969,15 +735,14 @@ router.openapi(deletedRoute, async (c) => {
     }))
     return c.json({ ok: true as const, items }, StatusCodes.OK)
   } catch (err) {
-    return internalError(c, requestId, 'bookings.deleted.error', err)
+    return auditInternal(c, requestId, 'bookings.deleted.error', err)
   }
 })
 
 router.openapi(
   journalRoute,
   async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
     if (!isDbReady()) return dbUnavailable(c)
     const query = c.req.valid('query')
     const { limit } = query
@@ -996,7 +761,7 @@ router.openapi(
       }))
       return c.json({ ok: true as const, items, hasMore: rows.length > limit }, StatusCodes.OK)
     } catch (err) {
-      return internalError(c, requestId, 'bookings.journal.error', err)
+      return auditInternal(c, requestId, 'bookings.journal.error', err)
     }
   },
   defaultValidationHook,
@@ -1005,8 +770,7 @@ router.openapi(
 router.openapi(
   historyRoute,
   async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
     if (!isDbReady()) return dbUnavailable(c)
     const { id } = c.req.valid('param')
     try {
@@ -1021,7 +785,7 @@ router.openapi(
       }))
       return c.json({ ok: true as const, items }, StatusCodes.OK)
     } catch (err) {
-      return internalError(c, requestId, 'bookings.history.error', err)
+      return auditInternal(c, requestId, 'bookings.history.error', err)
     }
   },
   defaultValidationHook,
@@ -1030,15 +794,14 @@ router.openapi(
 router.openapi(
   restoreRoute,
   async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
     if (!isDbReady()) return dbUnavailable(c)
     const { id } = c.req.valid('param')
     try {
       const result = await restoreBooking(id, auditActor(c.get('user')))
       if (!result.ok) {
         if (result.reason === 'not_found') {
-          return c.json({ ok: false as const, error: 'not_found' as const }, StatusCodes.NOT_FOUND)
+          return notFound(c)
         }
         return c.json(
           { ok: false as const, error: 'conflict' as const, reason: 'already_restored' as const },
@@ -1054,7 +817,7 @@ router.openapi(
         StatusCodes.OK,
       )
     } catch (err) {
-      return internalError(c, requestId, 'bookings.restore.error', err)
+      return auditInternal(c, requestId, 'bookings.restore.error', err)
     }
   },
   defaultValidationHook,
@@ -1110,34 +873,15 @@ function bookingCsvRow(r: BookingRow, includeAmount: boolean): string[] {
 // не сужать тип OpenAPIHono. OpenAPI-валидации query здесь нет → схема query
 // списка разбирается вручную (400 при плохом фильтре).
 router.get('/export', async (c) => {
-  const requestId = crypto.randomUUID()
-  c.header('X-Request-Id', requestId)
+  const requestId = assignRequestId(c)
 
   if (!isDbReady()) {
-    return c.json(
-      {
-        ok: false as const,
-        error: 'unavailable' as const,
-        reason: 'not_configured' as const,
-        message: 'Database not configured or migrations failed',
-      },
-      StatusCodes.SERVICE_UNAVAILABLE,
-    )
+    return dbUnavailable(c)
   }
 
   const parsed = listQuerySchema.omit({ limit: true, offset: true }).safeParse(c.req.query())
   if (!parsed.success) {
-    return c.json(
-      {
-        ok: false as const,
-        error: 'validation' as const,
-        issues: parsed.error.issues.map((i) => ({
-          path: i.path.map((p) => (typeof p === 'symbol' ? String(p) : p)),
-          message: i.message,
-        })),
-      },
-      StatusCodes.BAD_REQUEST,
-    )
+    return validationError(c, parsed.error)
   }
   const query = parsed.data
 
@@ -1192,19 +936,7 @@ router.get('/export', async (c) => {
       'Content-Disposition': `attachment; filename="${filename}"`,
     })
   } catch (err) {
-    baseLogger.error(
-      {
-        event: 'bookings.export.error',
-        request_id: requestId,
-        message: err instanceof Error ? err.message : String(err),
-        status: 500,
-      },
-      'Bookings export failed',
-    )
-    return c.json(
-      { ok: false as const, error: 'internal' as const },
-      StatusCodes.INTERNAL_SERVER_ERROR,
-    )
+    return internalError(c, 'Bookings export failed', 'bookings.export.error', requestId, err)
   }
 })
 
@@ -1213,14 +945,13 @@ router.get('/export', async (c) => {
 router.openapi(
   getBookingRoute,
   async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
     if (!isDbReady()) return dbUnavailable(c)
     const { id } = c.req.valid('param')
     try {
       const row = await getBooking(id)
       if (!row) {
-        return c.json({ ok: false as const, error: 'not_found' as const }, StatusCodes.NOT_FOUND)
+        return notFound(c)
       }
       const role = c.get('user')?.role
       const includeAmount = role !== undefined && canSeeAmounts(role)
@@ -1229,7 +960,7 @@ router.openapi(
         StatusCodes.OK,
       )
     } catch (err) {
-      return internalError(c, requestId, 'bookings.get.error', err)
+      return auditInternal(c, requestId, 'bookings.get.error', err)
     }
   },
   defaultValidationHook,

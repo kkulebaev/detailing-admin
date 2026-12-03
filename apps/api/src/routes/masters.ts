@@ -2,14 +2,10 @@ import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi'
 import type { Context } from 'hono'
 import {
   StatusCodes,
-  dbUnavailableErrorSchema,
-  internalErrorSchema,
   masterConflictSchema,
   masterInputSchema,
   masterSchema,
-  notFoundErrorSchema,
   reorderInputSchema,
-  validationErrorSchema,
 } from '@detailing-admin/shared'
 import { isDbReady } from '../boot.js'
 import {
@@ -21,15 +17,19 @@ import {
   updateMaster,
 } from '../db/masters.js'
 import { baseLogger } from '../log.js'
-import { defaultValidationHook } from '../openapi.js'
-
-// Числовой path-параметр — тот же прием «формат, затем преобразование», что в pricelist/clients.
-const idParamSchema = z.object({
-  id: z
-    .string()
-    .regex(/^[1-9]\d*$/)
-    .transform((v) => Number(v)),
-})
+import {
+  defaultValidationHook,
+  jsonResponse,
+  respValidation,
+  respNotFound,
+  respDbUnavailable,
+  respInternal,
+  dbUnavailable,
+  notFound,
+  internalError,
+  assignRequestId,
+  idParamSchema,
+} from '../openapi.js'
 
 const masterInvalidOrderSchema = z.object({
   ok: z.literal(false),
@@ -43,25 +43,13 @@ const updateOk = z.object({ ok: z.literal(true), master: masterSchema })
 const reorderOk = z.object({ ok: z.literal(true), masters: z.array(masterSchema) })
 const deleteOk = z.object({ ok: z.literal(true) })
 
-function unavailable(c: Context) {
-  return c.json(
-    {
-      ok: false as const,
-      error: 'unavailable' as const,
-      reason: 'not_configured' as const,
-      message: 'Database not configured or migrations failed',
-    },
-    StatusCodes.SERVICE_UNAVAILABLE,
-  )
-}
-
 // Общий маппер для create/update/delete. `invalid_order` возникает только в
 // reorder и превращается в 400 той формы, которую эти маршруты не объявляют, поэтому
 // обрабатывается прямо там, а не здесь.
 function masterErrorResponse(c: Context, err: unknown) {
   if (err instanceof MasterError) {
     if (err.code === 'not_found') {
-      return c.json({ ok: false as const, error: 'not_found' as const }, StatusCodes.NOT_FOUND)
+      return notFound(c)
     }
     if (err.code === 'unknown_user') {
       return c.json(
@@ -94,37 +82,18 @@ function masterErrorResponse(c: Context, err: unknown) {
   )
 }
 
-const respValidation = {
-  description: 'Validation error',
-  content: { 'application/json': { schema: validationErrorSchema } },
-}
-const respInvalidOrder = {
-  description: 'Invalid reorder set',
-  content: { 'application/json': { schema: masterInvalidOrderSchema } },
-}
-const respDbUnavailable = {
-  description: 'Database unavailable',
-  content: { 'application/json': { schema: dbUnavailableErrorSchema } },
-}
-const respInternal = {
-  description: 'Internal server error',
-  content: { 'application/json': { schema: internalErrorSchema } },
-}
-const respNotFound = {
-  description: 'Not found',
-  content: { 'application/json': { schema: notFoundErrorSchema } },
-}
-const respConflict = {
-  description: 'Duplicate name, or the account is linked to another master',
-  content: { 'application/json': { schema: masterConflictSchema } },
-}
+const respInvalidOrder = jsonResponse('Invalid reorder set', masterInvalidOrderSchema)
+const respConflict = jsonResponse(
+  'Duplicate name, or the account is linked to another master',
+  masterConflictSchema,
+)
 
 const listMastersRoute = createRoute({
   method: 'get',
   path: '/',
   tags: ['masters'],
   responses: {
-    200: { description: 'Masters list', content: { 'application/json': { schema: listOk } } },
+    200: jsonResponse('Masters list', listOk),
     500: respInternal,
     503: respDbUnavailable,
   },
@@ -136,7 +105,7 @@ const createMasterRoute = createRoute({
   tags: ['masters'],
   request: { body: { content: { 'application/json': { schema: masterInputSchema } } } },
   responses: {
-    201: { description: 'Master created', content: { 'application/json': { schema: mutationOk } } },
+    201: jsonResponse('Master created', mutationOk),
     400: respValidation,
     // createMaster никогда не бросает not_found, но в union-типе общего маппера он есть;
     // объявлен, чтобы сигнатура обработчика прошла типчек (как в pricelist).
@@ -154,10 +123,7 @@ const reorderMastersRoute = createRoute({
   tags: ['masters'],
   request: { body: { content: { 'application/json': { schema: reorderInputSchema } } } },
   responses: {
-    200: {
-      description: 'Masters reordered',
-      content: { 'application/json': { schema: reorderOk } },
-    },
+    200: jsonResponse('Masters reordered', reorderOk),
     400: respInvalidOrder,
     500: respInternal,
     503: respDbUnavailable,
@@ -173,7 +139,7 @@ const updateMasterRoute = createRoute({
     body: { content: { 'application/json': { schema: masterInputSchema } } },
   },
   responses: {
-    200: { description: 'Master updated', content: { 'application/json': { schema: updateOk } } },
+    200: jsonResponse('Master updated', updateOk),
     400: respValidation,
     404: respNotFound,
     409: respConflict,
@@ -188,7 +154,7 @@ const deleteMasterRoute = createRoute({
   tags: ['masters'],
   request: { params: idParamSchema },
   responses: {
-    200: { description: 'Master deleted', content: { 'application/json': { schema: deleteOk } } },
+    200: jsonResponse('Master deleted', deleteOk),
     400: respValidation,
     404: respNotFound,
     500: respInternal,
@@ -198,10 +164,9 @@ const deleteMasterRoute = createRoute({
 
 const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   .openapi(listMastersRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return unavailable(c)
+    if (!isDbReady()) return dbUnavailable(c)
 
     try {
       const rows = await listMasters()
@@ -211,26 +176,13 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
       )
       return c.json({ ok: true as const, masters: rows }, StatusCodes.OK)
     } catch (err) {
-      baseLogger.error(
-        {
-          event: 'masters.list.error',
-          request_id: requestId,
-          message: err instanceof Error ? err.message : String(err),
-          status: 500,
-        },
-        'Masters query failed',
-      )
-      return c.json(
-        { ok: false as const, error: 'internal' as const },
-        StatusCodes.INTERNAL_SERVER_ERROR,
-      )
+      return internalError(c, 'Masters query failed', 'masters.list.error', requestId, err)
     }
   })
   .openapi(createMasterRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return unavailable(c)
+    if (!isDbReady()) return dbUnavailable(c)
 
     const input = c.req.valid('json')
     try {
@@ -245,10 +197,9 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
     }
   })
   .openapi(reorderMastersRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return unavailable(c)
+    if (!isDbReady()) return dbUnavailable(c)
 
     const { ids } = c.req.valid('json')
     try {
@@ -280,10 +231,9 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
     }
   })
   .openapi(updateMasterRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return unavailable(c)
+    if (!isDbReady()) return dbUnavailable(c)
 
     const { id } = c.req.valid('param')
     const input = c.req.valid('json')
@@ -300,10 +250,9 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
     }
   })
   .openapi(deleteMasterRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return unavailable(c)
+    if (!isDbReady()) return dbUnavailable(c)
 
     const { id } = c.req.valid('param')
 
@@ -318,7 +267,7 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
       // Обрабатываем на месте: общий маппер расширил бы union кодом 409, который этот
       // маршрут не отдает и не объявляет.
       if (err instanceof MasterError && err.code === 'not_found') {
-        return c.json({ ok: false as const, error: 'not_found' as const }, StatusCodes.NOT_FOUND)
+        return notFound(c)
       }
       baseLogger.error(
         { message: err instanceof Error ? err.message : String(err) },

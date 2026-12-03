@@ -7,15 +7,11 @@ import {
   clientLookupOkSchema,
   clientLookupQuerySchema,
   clientSchema,
-  dbUnavailableErrorSchema,
   formatDdmmyyyy,
-  internalErrorSchema,
   joinCar,
   lastDeliveredService,
   missedBookings,
-  notFoundErrorSchema,
   toCsv,
-  validationErrorSchema,
 } from '@detailing-admin/shared'
 import { isDbReady } from '../boot.js'
 import {
@@ -32,7 +28,19 @@ import { listCarsByClient, listCarsByClientIds } from '../db/client-cars.js'
 import { listBookingsByClientId, toBookingRow } from '../db/bookings.js'
 import type { Car } from '@detailing-admin/shared'
 import { baseLogger } from '../log.js'
-import { defaultValidationHook } from '../openapi.js'
+import {
+  defaultValidationHook,
+  jsonResponse,
+  respValidation,
+  respNotFound,
+  respDbUnavailable,
+  respInternal,
+  dbUnavailable,
+  notFound,
+  internalError,
+  assignRequestId,
+  validationError,
+} from '../openapi.js'
 import { EXPORT_CAP } from '../export.js'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -85,15 +93,10 @@ function toWireClient(
   }
 }
 
-function unavailable(c: Context) {
+function duplicatePhone(c: Context) {
   return c.json(
-    {
-      ok: false as const,
-      error: 'unavailable' as const,
-      reason: 'not_configured' as const,
-      message: 'Database not configured or migrations failed',
-    },
-    StatusCodes.SERVICE_UNAVAILABLE,
+    { ok: false as const, error: 'conflict' as const, reason: 'duplicate_phone' as const },
+    StatusCodes.CONFLICT,
   )
 }
 
@@ -102,7 +105,7 @@ function unavailable(c: Context) {
 // create/update, has_bookings для delete) и каждый маршрут фиксирует один литерал.
 function clientErrorFallback(c: Context, err: unknown) {
   if (err instanceof ClientError && err.code === 'not_found') {
-    return c.json({ ok: false as const, error: 'not_found' as const }, StatusCodes.NOT_FOUND)
+    return notFound(c)
   }
   baseLogger.error(
     { message: err instanceof Error ? err.message : String(err) },
@@ -115,30 +118,11 @@ function clientErrorFallback(c: Context, err: unknown) {
 }
 
 // Эти константы форм ответов сокращают шаблонный код.
-const respValidation = {
-  description: 'Validation error',
-  content: { 'application/json': { schema: validationErrorSchema } },
-}
-const respDbUnavailable = {
-  description: 'Database unavailable',
-  content: { 'application/json': { schema: dbUnavailableErrorSchema } },
-}
-const respInternal = {
-  description: 'Internal server error',
-  content: { 'application/json': { schema: internalErrorSchema } },
-}
-const respNotFound = {
-  description: 'Not found',
-  content: { 'application/json': { schema: notFoundErrorSchema } },
-}
-const respConflictDuplicatePhone = {
-  description: 'Duplicate phone',
-  content: { 'application/json': { schema: conflictDuplicatePhoneSchema } },
-}
-const respConflictHasBookings = {
-  description: 'Client still referenced by bookings',
-  content: { 'application/json': { schema: conflictHasBookingsSchema } },
-}
+const respConflictDuplicatePhone = jsonResponse('Duplicate phone', conflictDuplicatePhoneSchema)
+const respConflictHasBookings = jsonResponse(
+  'Client still referenced by bookings',
+  conflictHasBookingsSchema,
+)
 
 // Жесткий лимит истории, которую возвращает карточка; на практике у одного клиента
 // записей немного, так что это лишь защита от аномалии. Берем cap+1, чтобы отметить усечение.
@@ -150,10 +134,7 @@ const lookupClientRoute = createRoute({
   tags: ['clients'],
   request: { query: clientLookupQuerySchema },
   responses: {
-    200: {
-      description: 'Client matched by exact phone, with a visit summary',
-      content: { 'application/json': { schema: clientLookupOkSchema } },
-    },
+    200: jsonResponse('Client matched by exact phone, with a visit summary', clientLookupOkSchema),
     400: respValidation,
     500: respInternal,
     503: respDbUnavailable,
@@ -166,10 +147,7 @@ const getClientRoute = createRoute({
   tags: ['clients'],
   request: { params: idParamSchema },
   responses: {
-    200: {
-      description: 'Client detail',
-      content: { 'application/json': { schema: clientDetailOkSchema } },
-    },
+    200: jsonResponse('Client detail', clientDetailOkSchema),
     400: respValidation,
     404: respNotFound,
     500: respInternal,
@@ -183,10 +161,7 @@ const listClientsRoute = createRoute({
   tags: ['clients'],
   request: { query: listQuerySchema },
   responses: {
-    200: {
-      description: 'Clients list',
-      content: { 'application/json': { schema: listOkResponse } },
-    },
+    200: jsonResponse('Clients list', listOkResponse),
     400: respValidation,
     500: respInternal,
     503: respDbUnavailable,
@@ -201,10 +176,7 @@ const createClientRoute = createRoute({
     body: { content: { 'application/json': { schema: clientInputSchema } } },
   },
   responses: {
-    201: {
-      description: 'Client created',
-      content: { 'application/json': { schema: mutationOkResponse } },
-    },
+    201: jsonResponse('Client created', mutationOkResponse),
     400: respValidation,
     // `clientErrorResponse` формально может вернуть 404 для любой `ClientError`;
     // на практике пути create никогда не бросают not_found, но TS этого не докажет.
@@ -224,10 +196,7 @@ const updateClientRoute = createRoute({
     body: { content: { 'application/json': { schema: clientInputSchema } } },
   },
   responses: {
-    200: {
-      description: 'Client updated',
-      content: { 'application/json': { schema: mutationOkResponse } },
-    },
+    200: jsonResponse('Client updated', mutationOkResponse),
     400: respValidation,
     404: respNotFound,
     409: respConflictDuplicatePhone,
@@ -242,10 +211,7 @@ const deleteClientRoute = createRoute({
   tags: ['clients'],
   request: { params: idParamSchema },
   responses: {
-    200: {
-      description: 'Client deleted',
-      content: { 'application/json': { schema: deleteOkResponse } },
-    },
+    200: jsonResponse('Client deleted', deleteOkResponse),
     400: respValidation,
     404: respNotFound,
     // `deleteClient` бросает `has_bookings`, когда на клиента еще ссылается FK записи;
@@ -266,10 +232,9 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
 router.get('/export', clientsExportHandler)
 
 router.openapi(lookupClientRoute, async (c) => {
-  const requestId = crypto.randomUUID()
-  c.header('X-Request-Id', requestId)
+  const requestId = assignRequestId(c)
 
-  if (!isDbReady()) return unavailable(c)
+  if (!isDbReady()) return dbUnavailable(c)
 
   const { phone } = c.req.valid('query')
   try {
@@ -301,34 +266,21 @@ router.openapi(lookupClientRoute, async (c) => {
       StatusCodes.OK,
     )
   } catch (err) {
-    baseLogger.error(
-      {
-        event: 'clients.lookup.error',
-        request_id: requestId,
-        message: err instanceof Error ? err.message : String(err),
-        status: 500,
-      },
-      'Client lookup failed',
-    )
-    return c.json(
-      { ok: false as const, error: 'internal' as const },
-      StatusCodes.INTERNAL_SERVER_ERROR,
-    )
+    return internalError(c, 'Client lookup failed', 'clients.lookup.error', requestId, err)
   }
 })
 
 router
   .openapi(getClientRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return unavailable(c)
+    if (!isDbReady()) return dbUnavailable(c)
 
     const { id } = c.req.valid('param')
     try {
       const client = await getClientById(id)
       if (!client) {
-        return c.json({ ok: false as const, error: 'not_found' as const }, StatusCodes.NOT_FOUND)
+        return notFound(c)
       }
       // Карточка одного клиента: машины, статистика «Выдана» за все время и ограниченная
       // история (все статусы) параллельно — без N+1 на трех чтениях.
@@ -362,26 +314,13 @@ router
         StatusCodes.OK,
       )
     } catch (err) {
-      baseLogger.error(
-        {
-          event: 'clients.detail.error',
-          request_id: requestId,
-          message: err instanceof Error ? err.message : String(err),
-          status: 500,
-        },
-        'Client detail query failed',
-      )
-      return c.json(
-        { ok: false as const, error: 'internal' as const },
-        StatusCodes.INTERNAL_SERVER_ERROR,
-      )
+      return internalError(c, 'Client detail query failed', 'clients.detail.error', requestId, err)
     }
   })
   .openapi(listClientsRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return unavailable(c)
+    if (!isDbReady()) return dbUnavailable(c)
 
     const query = c.req.valid('query')
     try {
@@ -408,26 +347,13 @@ router
         StatusCodes.OK,
       )
     } catch (err) {
-      baseLogger.error(
-        {
-          event: 'clients.list.error',
-          request_id: requestId,
-          message: err instanceof Error ? err.message : String(err),
-          status: 500,
-        },
-        'Clients query failed',
-      )
-      return c.json(
-        { ok: false as const, error: 'internal' as const },
-        StatusCodes.INTERNAL_SERVER_ERROR,
-      )
+      return internalError(c, 'Clients query failed', 'clients.list.error', requestId, err)
     }
   })
   .openapi(createClientRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return unavailable(c)
+    if (!isDbReady()) return dbUnavailable(c)
 
     const { phone, name, cars } = c.req.valid('json')
     try {
@@ -441,20 +367,14 @@ router
         StatusCodes.CREATED,
       )
     } catch (err) {
-      if (err instanceof ClientError && err.code === 'duplicate_phone') {
-        return c.json(
-          { ok: false as const, error: 'conflict' as const, reason: 'duplicate_phone' as const },
-          StatusCodes.CONFLICT,
-        )
-      }
+      if (err instanceof ClientError && err.code === 'duplicate_phone') return duplicatePhone(c)
       return clientErrorFallback(c, err)
     }
   })
   .openapi(updateClientRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return unavailable(c)
+    if (!isDbReady()) return dbUnavailable(c)
 
     const { id } = c.req.valid('param')
     const { phone, name, cars } = c.req.valid('json')
@@ -467,20 +387,14 @@ router
       )
       return c.json({ ok: true as const, client: toWireClient(client, savedCars) }, StatusCodes.OK)
     } catch (err) {
-      if (err instanceof ClientError && err.code === 'duplicate_phone') {
-        return c.json(
-          { ok: false as const, error: 'conflict' as const, reason: 'duplicate_phone' as const },
-          StatusCodes.CONFLICT,
-        )
-      }
+      if (err instanceof ClientError && err.code === 'duplicate_phone') return duplicatePhone(c)
       return clientErrorFallback(c, err)
     }
   })
   .openapi(deleteClientRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return unavailable(c)
+    if (!isDbReady()) return dbUnavailable(c)
 
     const { id } = c.req.valid('param')
 
@@ -508,24 +422,13 @@ router
 // (см. там), чтобы тот его не перекрыл. У обычного маршрута нет OpenAPI-валидации query →
 // query списка разбирается вручную (400 при плохом фильтре).
 async function clientsExportHandler(c: Context) {
-  const requestId = crypto.randomUUID()
-  c.header('X-Request-Id', requestId)
+  const requestId = assignRequestId(c)
 
-  if (!isDbReady()) return unavailable(c)
+  if (!isDbReady()) return dbUnavailable(c)
 
   const parsed = listQuerySchema.omit({ limit: true, offset: true }).safeParse(c.req.query())
   if (!parsed.success) {
-    return c.json(
-      {
-        ok: false as const,
-        error: 'validation' as const,
-        issues: parsed.error.issues.map((i) => ({
-          path: i.path.map((p) => (typeof p === 'symbol' ? String(p) : p)),
-          message: i.message,
-        })),
-      },
-      StatusCodes.BAD_REQUEST,
-    )
+    return validationError(c, parsed.error)
   }
   const query = parsed.data
 
@@ -566,19 +469,7 @@ async function clientsExportHandler(c: Context) {
       'Content-Disposition': `attachment; filename="${filename}"`,
     })
   } catch (err) {
-    baseLogger.error(
-      {
-        event: 'clients.export.error',
-        request_id: requestId,
-        message: err instanceof Error ? err.message : String(err),
-        status: 500,
-      },
-      'Clients export failed',
-    )
-    return c.json(
-      { ok: false as const, error: 'internal' as const },
-      StatusCodes.INTERNAL_SERVER_ERROR,
-    )
+    return internalError(c, 'Clients export failed', 'clients.export.error', requestId, err)
   }
 }
 

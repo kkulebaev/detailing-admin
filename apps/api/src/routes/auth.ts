@@ -1,17 +1,13 @@
 import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi'
-import type { Context } from 'hono'
 import {
   StatusCodes,
   changePasswordRequestSchema,
-  dbUnavailableErrorSchema,
-  internalErrorSchema,
   loginRequestSchema,
   stalePasswordConflictSchema,
   toRole,
   unauthorizedErrorSchema,
   updateProfileRequestSchema,
   userPublicSchema,
-  validationErrorSchema,
 } from '@detailing-admin/shared'
 import { isDbReady } from '../boot.js'
 import { findByLogin, updatePasswordHash, updateProfile } from '../db/users.js'
@@ -20,39 +16,20 @@ import { signToken, verifyToken, ttlForRemember } from '../auth/jwt.js'
 import { setAuthCookie, clearAuthCookie, getAuthToken } from '../auth/cookie.js'
 import { requireAuth } from '../auth/middleware.js'
 import { baseLogger } from '../log.js'
-import { defaultValidationHook } from '../openapi.js'
+import {
+  defaultValidationHook,
+  jsonResponse,
+  respValidation,
+  respDbUnavailable,
+  respInternal,
+  dbUnavailable,
+  assignRequestId,
+} from '../openapi.js'
 
 const userOk = z.object({ ok: z.literal(true), user: userPublicSchema })
 const okOnly = z.object({ ok: z.literal(true) })
 
-const respValidation = {
-  description: 'Validation error',
-  content: { 'application/json': { schema: validationErrorSchema } },
-}
-const respUnauthorized = {
-  description: 'Invalid credentials or no session',
-  content: { 'application/json': { schema: unauthorizedErrorSchema } },
-}
-const respDbUnavailable = {
-  description: 'Database unavailable',
-  content: { 'application/json': { schema: dbUnavailableErrorSchema } },
-}
-const respInternal = {
-  description: 'Internal server error',
-  content: { 'application/json': { schema: internalErrorSchema } },
-}
-
-function dbUnavailable(c: Context) {
-  return c.json(
-    {
-      ok: false as const,
-      error: 'unavailable' as const,
-      reason: 'not_configured' as const,
-      message: 'Database not configured or migrations failed',
-    },
-    StatusCodes.SERVICE_UNAVAILABLE,
-  )
-}
+const respUnauthorized = jsonResponse('Invalid credentials or no session', unauthorizedErrorSchema)
 
 const loginRoute = createRoute({
   method: 'post',
@@ -60,7 +37,7 @@ const loginRoute = createRoute({
   tags: ['auth'],
   request: { body: { content: { 'application/json': { schema: loginRequestSchema } } } },
   responses: {
-    200: { description: 'Logged in', content: { 'application/json': { schema: userOk } } },
+    200: jsonResponse('Logged in', userOk),
     400: respValidation,
     401: respUnauthorized,
     500: respInternal,
@@ -73,7 +50,7 @@ const logoutRoute = createRoute({
   path: '/logout',
   tags: ['auth'],
   responses: {
-    200: { description: 'Logged out', content: { 'application/json': { schema: okOnly } } },
+    200: jsonResponse('Logged out', okOnly),
   },
 })
 
@@ -82,7 +59,7 @@ const meRoute = createRoute({
   path: '/me',
   tags: ['auth'],
   responses: {
-    200: { description: 'Current session', content: { 'application/json': { schema: userOk } } },
+    200: jsonResponse('Current session', userOk),
     401: respUnauthorized,
   },
 })
@@ -95,13 +72,10 @@ const changePasswordRoute = createRoute({
     body: { content: { 'application/json': { schema: changePasswordRequestSchema } } },
   },
   responses: {
-    200: { description: 'Password changed', content: { 'application/json': { schema: okOnly } } },
+    200: jsonResponse('Password changed', okOnly),
     400: respValidation,
     401: respUnauthorized,
-    409: {
-      description: 'Lost a concurrent change-password race',
-      content: { 'application/json': { schema: stalePasswordConflictSchema } },
-    },
+    409: jsonResponse('Lost a concurrent change-password race', stalePasswordConflictSchema),
     500: respInternal,
     503: respDbUnavailable,
   },
@@ -115,7 +89,7 @@ const updateProfileRoute = createRoute({
     body: { content: { 'application/json': { schema: updateProfileRequestSchema } } },
   },
   responses: {
-    200: { description: 'Profile updated', content: { 'application/json': { schema: userOk } } },
+    200: jsonResponse('Profile updated', userOk),
     400: respValidation,
     401: respUnauthorized,
     500: respInternal,
@@ -144,8 +118,7 @@ router.use('/me', async (c, next) => {
 
 router
   .openapi(loginRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
 
     if (!isDbReady()) return dbUnavailable(c)
 
@@ -260,8 +233,7 @@ router
     )
   })
   .openapi(changePasswordRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
 
     if (!isDbReady()) return dbUnavailable(c)
 

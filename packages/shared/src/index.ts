@@ -98,6 +98,7 @@ export {
   pricelistSectionMutationResponseSchema,
   pricelistServiceMutationResponseSchema,
   pricelistDeleteResponseSchema,
+  pricelistConflictSchema,
 } from './pricelist.js'
 export type {
   SectionInput,

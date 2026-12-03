@@ -2,19 +2,15 @@ import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi'
 import type { Context } from 'hono'
 import {
   StatusCodes,
-  dbUnavailableErrorSchema,
   hoursToMinutes,
-  internalErrorSchema,
   mergeSalaryEntries,
   monthSchema,
-  notFoundErrorSchema,
   payoutInputSchema,
   payoutSchema,
   payoutUpdateSchema,
   rateInputSchema,
   salaryEntrySchema,
   salaryRowSchema,
-  validationErrorSchema,
   workHoursInputSchema,
   workHoursNoRateSchema,
   workHoursSchema,
@@ -37,27 +33,30 @@ import {
   type PayoutPatch,
   type WorkHoursPatch,
 } from '../db/salaries.js'
+import type { Tx } from '../db/audit.js'
 import { getDb } from '../db/client.js'
 import type { NotificationRow, PayoutRow, WorkHoursRow } from '../db/schema.js'
 import { notifyMoney } from '../notifications/store.js'
 import { deliverNotifications } from '../notifications/deliver.js'
 import { baseLogger } from '../log.js'
-import { defaultValidationHook } from '../openapi.js'
-
-// Числовой path-параметр — тот же прием «формат, затем преобразование», что и в других маршрутах.
-const idParamSchema = z.object({
-  id: z
-    .string()
-    .regex(/^[1-9]\d*$/)
-    .transform((v) => Number(v)),
-})
+import {
+  defaultValidationHook,
+  jsonResponse,
+  respValidation,
+  respNotFound,
+  respDbUnavailable,
+  respInternal,
+  dbUnavailable,
+  notFound,
+  internalError,
+  assignRequestId,
+  positiveIntParam,
+  idParamSchema,
+} from '../openapi.js'
 
 const monthQuerySchema = z.object({ month: monthSchema })
 const entriesQuerySchema = z.object({
-  masterId: z
-    .string()
-    .regex(/^[1-9]\d*$/)
-    .transform((v) => Number(v)),
+  masterId: positiveIntParam,
   month: monthSchema,
 })
 
@@ -72,24 +71,12 @@ const workHoursMutationOk = z.object({ ok: z.literal(true), hours: workHoursSche
 const payoutMutationOk = z.object({ ok: z.literal(true), payout: payoutSchema })
 const deleteOk = z.object({ ok: z.literal(true) })
 
-function unavailable(c: Context) {
-  return c.json(
-    {
-      ok: false as const,
-      error: 'unavailable' as const,
-      reason: 'not_configured' as const,
-      message: 'Database not configured or migrations failed',
-    },
-    StatusCodes.SERVICE_UNAVAILABLE,
-  )
-}
-
 // not_found → 404, все остальное → 500. Доменные конфликты
 // (no_rate в POST /hours, master_not_found в PATCH /rates) задают свой статус
 // в каждом маршруте и обрабатываются прямо на месте вызова.
 function salaryErrorFallback(c: Context, err: unknown) {
   if (err instanceof SalaryError && err.code === 'not_found') {
-    return c.json({ ok: false as const, error: 'not_found' as const }, StatusCodes.NOT_FOUND)
+    return notFound(c)
   }
   baseLogger.error(
     { message: err instanceof Error ? err.message : String(err) },
@@ -112,7 +99,7 @@ function payoutErrorFallback(
   payoutId: number,
 ) {
   if (err instanceof SalaryError && err.code === 'not_found') {
-    return c.json({ ok: false as const, error: 'not_found' as const }, StatusCodes.NOT_FOUND)
+    return notFound(c)
   }
   baseLogger.error(
     {
@@ -141,26 +128,7 @@ function payoutToWire(row: PayoutRow) {
   return { ...row, createdAt: row.createdAt.toISOString() }
 }
 
-const respValidation = {
-  description: 'Validation error',
-  content: { 'application/json': { schema: validationErrorSchema } },
-}
-const respNoRate = {
-  description: 'Master has no rate set',
-  content: { 'application/json': { schema: workHoursNoRateSchema } },
-}
-const respDbUnavailable = {
-  description: 'Database unavailable',
-  content: { 'application/json': { schema: dbUnavailableErrorSchema } },
-}
-const respInternal = {
-  description: 'Internal server error',
-  content: { 'application/json': { schema: internalErrorSchema } },
-}
-const respNotFound = {
-  description: 'Not found',
-  content: { 'application/json': { schema: notFoundErrorSchema } },
-}
+const respNoRate = jsonResponse('Master has no rate set', workHoursNoRateSchema)
 
 const listSalariesRoute = createRoute({
   method: 'get',
@@ -168,10 +136,7 @@ const listSalariesRoute = createRoute({
   tags: ['salaries'],
   request: { query: monthQuerySchema },
   responses: {
-    200: {
-      description: 'Salaries for the month',
-      content: { 'application/json': { schema: salariesListOk } },
-    },
+    200: jsonResponse('Salaries for the month', salariesListOk),
     400: respValidation,
     500: respInternal,
     503: respDbUnavailable,
@@ -185,7 +150,7 @@ const setRateRoute = createRoute({
   tags: ['salaries'],
   request: { body: { content: { 'application/json': { schema: rateInputSchema } } } },
   responses: {
-    200: { description: 'Rate set', content: { 'application/json': { schema: rateMutationOk } } },
+    200: jsonResponse('Rate set', rateMutationOk),
     400: respValidation,
     404: respNotFound,
     500: respInternal,
@@ -201,10 +166,7 @@ const listEntriesRoute = createRoute({
   tags: ['salaries'],
   request: { query: entriesQuerySchema },
   responses: {
-    200: {
-      description: 'Salary entries for a master/month',
-      content: { 'application/json': { schema: salaryEntriesListOk } },
-    },
+    200: jsonResponse('Salary entries for a master/month', salaryEntriesListOk),
     400: respValidation,
     500: respInternal,
     503: respDbUnavailable,
@@ -217,10 +179,7 @@ const createWorkHoursRoute = createRoute({
   tags: ['salaries'],
   request: { body: { content: { 'application/json': { schema: workHoursInputSchema } } } },
   responses: {
-    201: {
-      description: 'Work hours added',
-      content: { 'application/json': { schema: workHoursMutationOk } },
-    },
+    201: jsonResponse('Work hours added', workHoursMutationOk),
     // Собственный 400 обработчика — это предусловие no_rate. Ошибка zod-валидации тела
     // тоже дает 400 (через defaultHook) в форме validation — то же соглашение
     // «один статус / одна схема», что в reorder у masters (invalid_order).
@@ -239,10 +198,7 @@ const updateWorkHoursRoute = createRoute({
     body: { content: { 'application/json': { schema: workHoursUpdateSchema } } },
   },
   responses: {
-    200: {
-      description: 'Work hours updated',
-      content: { 'application/json': { schema: workHoursMutationOk } },
-    },
+    200: jsonResponse('Work hours updated', workHoursMutationOk),
     400: respValidation,
     404: respNotFound,
     500: respInternal,
@@ -256,10 +212,7 @@ const deleteWorkHoursRoute = createRoute({
   tags: ['salaries'],
   request: { params: idParamSchema },
   responses: {
-    200: {
-      description: 'Work hours deleted',
-      content: { 'application/json': { schema: deleteOk } },
-    },
+    200: jsonResponse('Work hours deleted', deleteOk),
     400: respValidation,
     404: respNotFound,
     500: respInternal,
@@ -275,10 +228,7 @@ const createPayoutRoute = createRoute({
   tags: ['salaries'],
   request: { body: { content: { 'application/json': { schema: payoutInputSchema } } } },
   responses: {
-    201: {
-      description: 'Payout added',
-      content: { 'application/json': { schema: payoutMutationOk } },
-    },
+    201: jsonResponse('Payout added', payoutMutationOk),
     400: respValidation,
     404: respNotFound,
     500: respInternal,
@@ -295,10 +245,7 @@ const updatePayoutRoute = createRoute({
     body: { content: { 'application/json': { schema: payoutUpdateSchema } } },
   },
   responses: {
-    200: {
-      description: 'Payout updated',
-      content: { 'application/json': { schema: payoutMutationOk } },
-    },
+    200: jsonResponse('Payout updated', payoutMutationOk),
     400: respValidation,
     404: respNotFound,
     500: respInternal,
@@ -312,7 +259,7 @@ const deletePayoutRoute = createRoute({
   tags: ['salaries'],
   request: { params: idParamSchema },
   responses: {
-    200: { description: 'Payout deleted', content: { 'application/json': { schema: deleteOk } } },
+    200: jsonResponse('Payout deleted', deleteOk),
     400: respValidation,
     404: respNotFound,
     500: respInternal,
@@ -320,12 +267,29 @@ const deletePayoutRoute = createRoute({
   },
 })
 
+// Уведомление мастеру пишется в той же транзакции, что и изменение денег, а уходит
+// по каналам только после коммита; `event: null` — сообщать не о чем.
+async function changeMoney<T>(
+  actorId: string,
+  change: (
+    tx: Tx,
+  ) => Promise<{ row: T; masterId: number; event: Parameters<typeof notifyMoney>[3] | null }>,
+): Promise<T> {
+  let notes: NotificationRow[] = []
+  const row = await getDb().transaction(async (tx) => {
+    const { row, masterId, event } = await change(tx)
+    if (event) notes = await notifyMoney(tx, actorId, masterId, event)
+    return row
+  })
+  deliverNotifications(notes)
+  return row
+}
+
 const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   .openapi(listSalariesRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return unavailable(c)
+    if (!isDbReady()) return dbUnavailable(c)
 
     const { month } = c.req.valid('query')
     try {
@@ -336,26 +300,13 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
       )
       return c.json({ ok: true as const, month, rows }, StatusCodes.OK)
     } catch (err) {
-      baseLogger.error(
-        {
-          event: 'salaries.list.error',
-          request_id: requestId,
-          message: err instanceof Error ? err.message : String(err),
-          status: 500,
-        },
-        'Salaries query failed',
-      )
-      return c.json(
-        { ok: false as const, error: 'internal' as const },
-        StatusCodes.INTERNAL_SERVER_ERROR,
-      )
+      return internalError(c, 'Salaries query failed', 'salaries.list.error', requestId, err)
     }
   })
   .openapi(setRateRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return unavailable(c)
+    if (!isDbReady()) return dbUnavailable(c)
 
     const { masterId, hourlyRate } = c.req.valid('json')
     try {
@@ -367,16 +318,15 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
       return c.json({ ok: true as const }, StatusCodes.OK)
     } catch (err) {
       if (err instanceof SalaryError && err.code === 'master_not_found') {
-        return c.json({ ok: false as const, error: 'not_found' as const }, StatusCodes.NOT_FOUND)
+        return notFound(c)
       }
       return salaryErrorFallback(c, err)
     }
   })
   .openapi(listEntriesRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return unavailable(c)
+    if (!isDbReady()) return dbUnavailable(c)
 
     const { masterId, month } = c.req.valid('query')
     try {
@@ -412,28 +362,23 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
     }
   })
   .openapi(createWorkHoursRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return unavailable(c)
+    if (!isDbReady()) return dbUnavailable(c)
 
     const { masterId, workDate, hours, note } = c.req.valid('json')
     try {
-      const actorId = c.get('user').sub
-      let notes: NotificationRow[] = []
-      const row = await getDb().transaction(async (tx) => {
+      const row = await changeMoney(c.get('user').sub, async (tx) => {
         const created = await createWorkHours(
           { masterId, workDate, minutes: hoursToMinutes(hours), note: note ?? '' },
           tx,
         )
-        notes = await notifyMoney(tx, actorId, masterId, {
-          type: 'work_hours.changed',
-          action: 'create',
-          hours: created,
-        })
-        return created
+        return {
+          row: created,
+          masterId,
+          event: { type: 'work_hours.changed', action: 'create', hours: created },
+        }
       })
-      deliverNotifications(notes)
       baseLogger.info(
         {
           event: 'salaries.hours.create',
@@ -466,10 +411,9 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
     }
   })
   .openapi(updateWorkHoursRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return unavailable(c)
+    if (!isDbReady()) return dbUnavailable(c)
 
     const { id } = c.req.valid('param')
     const body = c.req.valid('json')
@@ -481,9 +425,7 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
     if (body.note !== undefined) patch.note = body.note
 
     try {
-      const actorId = c.get('user').sub
-      let notes: NotificationRow[] = []
-      const row = await getDb().transaction(async (tx) => {
+      const row = await changeMoney(c.get('user').sub, async (tx) => {
         const before = await getWorkHoursById(id, tx)
         const updated = await updateWorkHours(id, patch, tx)
         // Сохранение без изменений (или пустой patch) мастеру не о чем сообщать.
@@ -492,17 +434,14 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
           (before.workDate !== updated.workDate ||
             before.minutes !== updated.minutes ||
             before.note !== updated.note)
-        if (changed) {
-          notes = await notifyMoney(tx, actorId, updated.masterId, {
-            type: 'work_hours.changed',
-            action: 'update',
-            hours: updated,
-            before,
-          })
+        return {
+          row: updated,
+          masterId: updated.masterId,
+          event: changed
+            ? { type: 'work_hours.changed', action: 'update', hours: updated, before }
+            : null,
         }
-        return updated
       })
-      deliverNotifications(notes)
       baseLogger.info(
         { event: 'salaries.hours.update', request_id: requestId, work_hours_id: id, status: 200 },
         'Work hours updated',
@@ -513,24 +452,20 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
     }
   })
   .openapi(deleteWorkHoursRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return unavailable(c)
+    if (!isDbReady()) return dbUnavailable(c)
 
     const { id } = c.req.valid('param')
     try {
-      const actorId = c.get('user').sub
-      let notes: NotificationRow[] = []
-      await getDb().transaction(async (tx) => {
+      await changeMoney(c.get('user').sub, async (tx) => {
         const deleted = await deleteWorkHours(id, tx)
-        notes = await notifyMoney(tx, actorId, deleted.masterId, {
-          type: 'work_hours.changed',
-          action: 'delete',
-          hours: deleted,
-        })
+        return {
+          row: deleted,
+          masterId: deleted.masterId,
+          event: { type: 'work_hours.changed', action: 'delete', hours: deleted },
+        }
       })
-      deliverNotifications(notes)
       baseLogger.info(
         { event: 'salaries.hours.delete', request_id: requestId, work_hours_id: id, status: 200 },
         'Work hours deleted',
@@ -541,25 +476,20 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
     }
   })
   .openapi(createPayoutRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return unavailable(c)
+    if (!isDbReady()) return dbUnavailable(c)
 
     const { masterId, payoutDate, amount, note } = c.req.valid('json')
     try {
-      const actorId = c.get('user').sub
-      let notes: NotificationRow[] = []
-      const row = await getDb().transaction(async (tx) => {
+      const row = await changeMoney(c.get('user').sub, async (tx) => {
         const created = await createPayout({ masterId, payoutDate, amount, note: note ?? '' }, tx)
-        notes = await notifyMoney(tx, actorId, masterId, {
-          type: 'payout.changed',
-          action: 'create',
-          payout: created,
-        })
-        return created
+        return {
+          row: created,
+          masterId,
+          event: { type: 'payout.changed', action: 'create', payout: created },
+        }
       })
-      deliverNotifications(notes)
       baseLogger.info(
         {
           event: 'salaries.payout.create',
@@ -575,7 +505,7 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
       // Единственная доменная ошибка create — master_not_found (404); строки еще
       // нет, поэтому пометить сбой payout_id нечем.
       if (err instanceof SalaryError && err.code === 'master_not_found') {
-        return c.json({ ok: false as const, error: 'not_found' as const }, StatusCodes.NOT_FOUND)
+        return notFound(c)
       }
       baseLogger.error(
         {
@@ -594,10 +524,9 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
     }
   })
   .openapi(updatePayoutRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return unavailable(c)
+    if (!isDbReady()) return dbUnavailable(c)
 
     const { id } = c.req.valid('param')
     const body = c.req.valid('json')
@@ -608,9 +537,7 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
     if (body.note !== undefined) patch.note = body.note
 
     try {
-      const actorId = c.get('user').sub
-      let notes: NotificationRow[] = []
-      const row = await getDb().transaction(async (tx) => {
+      const row = await changeMoney(c.get('user').sub, async (tx) => {
         const before = await getPayoutById(id, tx)
         const updated = await updatePayout(id, patch, tx)
         const changed =
@@ -618,17 +545,14 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
           (before.payoutDate !== updated.payoutDate ||
             before.amount !== updated.amount ||
             before.note !== updated.note)
-        if (changed) {
-          notes = await notifyMoney(tx, actorId, updated.masterId, {
-            type: 'payout.changed',
-            action: 'update',
-            payout: updated,
-            before,
-          })
+        return {
+          row: updated,
+          masterId: updated.masterId,
+          event: changed
+            ? { type: 'payout.changed', action: 'update', payout: updated, before }
+            : null,
         }
-        return updated
       })
-      deliverNotifications(notes)
       baseLogger.info(
         { event: 'salaries.payout.update', request_id: requestId, payout_id: id, status: 200 },
         'Payout updated',
@@ -639,24 +563,20 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
     }
   })
   .openapi(deletePayoutRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return unavailable(c)
+    if (!isDbReady()) return dbUnavailable(c)
 
     const { id } = c.req.valid('param')
     try {
-      const actorId = c.get('user').sub
-      let notes: NotificationRow[] = []
-      await getDb().transaction(async (tx) => {
+      await changeMoney(c.get('user').sub, async (tx) => {
         const deleted = await deletePayout(id, tx)
-        notes = await notifyMoney(tx, actorId, deleted.masterId, {
-          type: 'payout.changed',
-          action: 'delete',
-          payout: deleted,
-        })
+        return {
+          row: deleted,
+          masterId: deleted.masterId,
+          event: { type: 'payout.changed', action: 'delete', payout: deleted },
+        }
       })
-      deliverNotifications(notes)
       baseLogger.info(
         { event: 'salaries.payout.delete', request_id: requestId, payout_id: id, status: 200 },
         'Payout deleted',

@@ -2,16 +2,14 @@ import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi'
 import type { Context } from 'hono'
 import {
   StatusCodes,
-  dbUnavailableErrorSchema,
-  internalErrorSchema,
-  notFoundErrorSchema,
+  pricelistConflictSchema,
   pricelistSectionRowSchema,
   pricelistSectionSchema,
   pricelistServiceSchema,
   sectionInputSchema,
   serviceInputSchema,
-  validationErrorSchema,
 } from '@detailing-admin/shared'
+import type { ServiceInput } from '@detailing-admin/shared'
 import { isDbReady } from '../boot.js'
 import {
   PricelistError,
@@ -24,59 +22,29 @@ import {
   updateService,
 } from '../db/pricelist.js'
 import { baseLogger } from '../log.js'
-import { defaultValidationHook } from '../openapi.js'
-
-// Числовой path-параметр. `z.coerce.number()` молча принял бы "12abc" → NaN;
-// сначала фиксируем формат регуляркой, потом преобразуем.
-const idParamSchema = z.object({
-  id: z
-    .string()
-    .regex(/^[1-9]\d*$/)
-    .transform((v) => Number(v)),
-})
-
-const pricelistConflictSchema = z.object({
-  ok: z.literal(false),
-  error: z.literal('conflict'),
-  reason: z.union([z.literal('duplicate_name'), z.literal('has_services')]),
-})
+import {
+  defaultValidationHook,
+  jsonResponse,
+  respValidation,
+  respNotFound,
+  respDbUnavailable,
+  respInternal,
+  dbUnavailable,
+  notFound,
+  internalError,
+  assignRequestId,
+  idParamSchema,
+} from '../openapi.js'
 
 const listOk = z.object({ ok: z.literal(true), sections: z.array(pricelistSectionSchema) })
 const sectionMutationOk = z.object({ ok: z.literal(true), section: pricelistSectionRowSchema })
 const serviceMutationOk = z.object({ ok: z.literal(true), service: pricelistServiceSchema })
 const deleteOk = z.object({ ok: z.literal(true) })
 
-function unavailable(c: Context) {
-  return c.json(
-    {
-      ok: false as const,
-      error: 'unavailable' as const,
-      reason: 'not_configured' as const,
-      message: 'Database not configured or migrations failed',
-    },
-    StatusCodes.SERVICE_UNAVAILABLE,
-  )
-}
-
 // Обрезка описания и нормализация пустой строки в null, которые раньше жили в
 // `.transform()` схемы. Вынесены в обработчик, чтобы orval сгенерировал из
 // wire-схемы чистый TS-тип `string | null`.
-type ServicePayload = {
-  sectionId: number
-  name: string
-  description: string | null
-  countable: boolean
-  durationMinutes: number | null
-  priceClass1Min: number
-  priceClass1Max: number | null
-  priceClass2Min: number
-  priceClass2Max: number | null
-  priceClass3Min: number
-  priceClass3Max: number | null
-  priceClass4Min: number
-  priceClass4Max: number | null
-}
-function normalizeServicePayload(input: ServicePayload): ServicePayload {
+function normalizeServicePayload(input: ServiceInput): ServiceInput {
   const desc = input.description
   let description: string | null
   if (desc === null) description = null
@@ -100,7 +68,7 @@ function normalizeServicePayload(input: ServicePayload): ServicePayload {
 function pricelistErrorResponse(c: Context, err: unknown) {
   if (err instanceof PricelistError) {
     if (err.code === 'not_found') {
-      return c.json({ ok: false as const, error: 'not_found' as const }, StatusCodes.NOT_FOUND)
+      return notFound(c)
     }
     return c.json(
       { ok: false as const, error: 'conflict' as const, reason: err.code },
@@ -117,33 +85,17 @@ function pricelistErrorResponse(c: Context, err: unknown) {
   )
 }
 
-const respValidation = {
-  description: 'Validation error',
-  content: { 'application/json': { schema: validationErrorSchema } },
-}
-const respDbUnavailable = {
-  description: 'Database unavailable',
-  content: { 'application/json': { schema: dbUnavailableErrorSchema } },
-}
-const respInternal = {
-  description: 'Internal server error',
-  content: { 'application/json': { schema: internalErrorSchema } },
-}
-const respNotFound = {
-  description: 'Not found',
-  content: { 'application/json': { schema: notFoundErrorSchema } },
-}
-const respConflict = {
-  description: 'Conflict (duplicate name or has services)',
-  content: { 'application/json': { schema: pricelistConflictSchema } },
-}
+const respConflict = jsonResponse(
+  'Conflict (duplicate name or has services)',
+  pricelistConflictSchema,
+)
 
 const listPricelistRoute = createRoute({
   method: 'get',
   path: '/',
   tags: ['pricelist'],
   responses: {
-    200: { description: 'Pricelist', content: { 'application/json': { schema: listOk } } },
+    200: jsonResponse('Pricelist', listOk),
     500: respInternal,
     503: respDbUnavailable,
   },
@@ -155,10 +107,7 @@ const createSectionRoute = createRoute({
   tags: ['pricelist'],
   request: { body: { content: { 'application/json': { schema: sectionInputSchema } } } },
   responses: {
-    201: {
-      description: 'Section created',
-      content: { 'application/json': { schema: sectionMutationOk } },
-    },
+    201: jsonResponse('Section created', sectionMutationOk),
     400: respValidation,
     404: respNotFound,
     409: respConflict,
@@ -176,10 +125,7 @@ const updateSectionRoute = createRoute({
     body: { content: { 'application/json': { schema: sectionInputSchema } } },
   },
   responses: {
-    200: {
-      description: 'Section updated',
-      content: { 'application/json': { schema: sectionMutationOk } },
-    },
+    200: jsonResponse('Section updated', sectionMutationOk),
     400: respValidation,
     404: respNotFound,
     409: respConflict,
@@ -194,7 +140,7 @@ const deleteSectionRoute = createRoute({
   tags: ['pricelist'],
   request: { params: idParamSchema },
   responses: {
-    200: { description: 'Section deleted', content: { 'application/json': { schema: deleteOk } } },
+    200: jsonResponse('Section deleted', deleteOk),
     400: respValidation,
     404: respNotFound,
     409: respConflict,
@@ -209,10 +155,7 @@ const createServiceRoute = createRoute({
   tags: ['pricelist'],
   request: { body: { content: { 'application/json': { schema: serviceInputSchema } } } },
   responses: {
-    201: {
-      description: 'Service created',
-      content: { 'application/json': { schema: serviceMutationOk } },
-    },
+    201: jsonResponse('Service created', serviceMutationOk),
     400: respValidation,
     404: respNotFound,
     409: respConflict,
@@ -230,10 +173,7 @@ const updateServiceRoute = createRoute({
     body: { content: { 'application/json': { schema: serviceInputSchema } } },
   },
   responses: {
-    200: {
-      description: 'Service updated',
-      content: { 'application/json': { schema: serviceMutationOk } },
-    },
+    200: jsonResponse('Service updated', serviceMutationOk),
     400: respValidation,
     404: respNotFound,
     409: respConflict,
@@ -248,7 +188,7 @@ const deleteServiceRoute = createRoute({
   tags: ['pricelist'],
   request: { params: idParamSchema },
   responses: {
-    200: { description: 'Service deleted', content: { 'application/json': { schema: deleteOk } } },
+    200: jsonResponse('Service deleted', deleteOk),
     400: respValidation,
     404: respNotFound,
     // Общий маппер `pricelistErrorResponse` формально может вернуть 409 для любой
@@ -262,10 +202,9 @@ const deleteServiceRoute = createRoute({
 
 const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   .openapi(listPricelistRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return unavailable(c)
+    if (!isDbReady()) return dbUnavailable(c)
 
     try {
       const sectionsWithServices = await listPricelist()
@@ -282,26 +221,13 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
       )
       return c.json({ ok: true as const, sections: sectionsWithServices }, StatusCodes.OK)
     } catch (err) {
-      baseLogger.error(
-        {
-          event: 'pricelist.list.error',
-          request_id: requestId,
-          message: err instanceof Error ? err.message : String(err),
-          status: 500,
-        },
-        'Pricelist query failed',
-      )
-      return c.json(
-        { ok: false as const, error: 'internal' as const },
-        StatusCodes.INTERNAL_SERVER_ERROR,
-      )
+      return internalError(c, 'Pricelist query failed', 'pricelist.list.error', requestId, err)
     }
   })
   .openapi(createSectionRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return unavailable(c)
+    if (!isDbReady()) return dbUnavailable(c)
 
     const { name } = c.req.valid('json')
     try {
@@ -321,10 +247,9 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
     }
   })
   .openapi(updateSectionRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return unavailable(c)
+    if (!isDbReady()) return dbUnavailable(c)
 
     const { id } = c.req.valid('param')
     const { name } = c.req.valid('json')
@@ -341,10 +266,9 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
     }
   })
   .openapi(deleteSectionRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return unavailable(c)
+    if (!isDbReady()) return dbUnavailable(c)
 
     const { id } = c.req.valid('param')
 
@@ -360,10 +284,9 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
     }
   })
   .openapi(createServiceRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return unavailable(c)
+    if (!isDbReady()) return dbUnavailable(c)
 
     const payload = normalizeServicePayload(c.req.valid('json'))
     try {
@@ -384,10 +307,9 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
     }
   })
   .openapi(updateServiceRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return unavailable(c)
+    if (!isDbReady()) return dbUnavailable(c)
 
     const { id } = c.req.valid('param')
     const payload = normalizeServicePayload(c.req.valid('json'))
@@ -410,10 +332,9 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
     }
   })
   .openapi(deleteServiceRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return unavailable(c)
+    if (!isDbReady()) return dbUnavailable(c)
 
     const { id } = c.req.valid('param')
 

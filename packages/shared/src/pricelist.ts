@@ -76,7 +76,7 @@ export function servicePriceForClass(svc: ServicePrices, carClass: CarClass): Pr
 
 // Конфликты прайс-листа бывают двух видов: дубль названия раздела и «в разделе
 // еще есть услуги» (защита удаления). У услуг бывает только вариант с дублем.
-const pricelistConflictSchema = z.object({
+export const pricelistConflictSchema = z.object({
   ok: z.literal(false),
   error: z.literal('conflict'),
   reason: z.union([z.literal('duplicate_name'), z.literal('has_services')]),

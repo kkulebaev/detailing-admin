@@ -3,15 +3,21 @@ import {
   StatusCodes,
   analyticsOverviewOkSchema,
   ddmmyyyyToIso,
-  dbUnavailableErrorSchema,
-  internalErrorSchema,
-  validationErrorSchema,
   type AnalyticsGranularity,
 } from '@detailing-admin/shared'
 import { isDbReady } from '../boot.js'
 import { getAnalyticsOverview, type RawTopClient } from '../db/analytics.js'
 import { baseLogger } from '../log.js'
-import { defaultValidationHook } from '../openapi.js'
+import {
+  defaultValidationHook,
+  jsonResponse,
+  respValidation,
+  respDbUnavailable,
+  respInternal,
+  dbUnavailable,
+  internalError,
+  assignRequestId,
+} from '../openapi.js'
 
 type Vars = { requestId: string }
 
@@ -28,22 +34,10 @@ const overviewRoute = createRoute({
   tags: ['analytics'],
   request: { query: overviewQuerySchema },
   responses: {
-    200: {
-      description: 'Analytics overview (revenue + clients)',
-      content: { 'application/json': { schema: analyticsOverviewOkSchema } },
-    },
-    400: {
-      description: 'Validation error',
-      content: { 'application/json': { schema: validationErrorSchema } },
-    },
-    500: {
-      description: 'Internal server error',
-      content: { 'application/json': { schema: internalErrorSchema } },
-    },
-    503: {
-      description: 'Database unavailable',
-      content: { 'application/json': { schema: dbUnavailableErrorSchema } },
-    },
+    200: jsonResponse('Analytics overview (revenue + clients)', analyticsOverviewOkSchema),
+    400: respValidation,
+    500: respInternal,
+    503: respDbUnavailable,
   },
 })
 
@@ -132,19 +126,10 @@ const router = new OpenAPIHono<{ Variables: Vars }>()
 router.openapi(
   overviewRoute,
   async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
 
     if (!isDbReady()) {
-      return c.json(
-        {
-          ok: false as const,
-          error: 'unavailable' as const,
-          reason: 'not_configured' as const,
-          message: 'Database not configured or migrations failed',
-        },
-        StatusCodes.SERVICE_UNAVAILABLE,
-      )
+      return dbUnavailable(c)
     }
 
     const query = c.req.valid('query')
@@ -224,18 +209,12 @@ router.openapi(
         StatusCodes.OK,
       )
     } catch (err) {
-      baseLogger.error(
-        {
-          event: 'analytics.overview.error',
-          request_id: requestId,
-          message: err instanceof Error ? err.message : String(err),
-          status: 500,
-        },
+      return internalError(
+        c,
         'Analytics overview failed',
-      )
-      return c.json(
-        { ok: false as const, error: 'internal' as const },
-        StatusCodes.INTERNAL_SERVER_ERROR,
+        'analytics.overview.error',
+        requestId,
+        err,
       )
     }
   },

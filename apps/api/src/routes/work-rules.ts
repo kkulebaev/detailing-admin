@@ -2,8 +2,6 @@ import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi'
 import type { Context } from 'hono'
 import {
   StatusCodes,
-  dbUnavailableErrorSchema,
-  internalErrorSchema,
   masterWorkRuleSchema,
   notFoundErrorSchema,
   validationErrorSchema,
@@ -12,28 +10,22 @@ import {
 import { isDbReady } from '../boot.js'
 import { WorkRuleError, listWorkRules, replaceMasterWorkRules } from '../db/work-rules.js'
 import { baseLogger } from '../log.js'
-import { defaultValidationHook } from '../openapi.js'
+import {
+  defaultValidationHook,
+  jsonResponse,
+  respDbUnavailable,
+  respInternal,
+  dbUnavailable,
+  notFound,
+  assignRequestId,
+  positiveIntParam,
+} from '../openapi.js'
 
 const masterIdParamSchema = z.object({
-  masterId: z
-    .string()
-    .regex(/^[1-9]\d*$/)
-    .transform((v) => Number(v)),
+  masterId: positiveIntParam,
 })
 
 const rulesOk = z.object({ ok: z.literal(true), rules: z.array(masterWorkRuleSchema) })
-
-function unavailable(c: Context) {
-  return c.json(
-    {
-      ok: false as const,
-      error: 'unavailable' as const,
-      reason: 'not_configured' as const,
-      message: 'Database not configured or migrations failed',
-    },
-    StatusCodes.SERVICE_UNAVAILABLE,
-  )
-}
 
 function internal(c: Context, event: string, requestId: string, err: unknown) {
   baseLogger.error(
@@ -46,24 +38,12 @@ function internal(c: Context, event: string, requestId: string, err: unknown) {
   )
 }
 
-const respDbUnavailable = {
-  description: 'Database unavailable',
-  content: { 'application/json': { schema: dbUnavailableErrorSchema } },
-}
-const respInternal = {
-  description: 'Internal server error',
-  content: { 'application/json': { schema: internalErrorSchema } },
-}
-
 const listWorkRulesRoute = createRoute({
   method: 'get',
   path: '/',
   tags: ['salaries'],
   responses: {
-    200: {
-      description: 'Work rules of every active master',
-      content: { 'application/json': { schema: rulesOk } },
-    },
+    200: jsonResponse('Work rules of every active master', rulesOk),
     500: respInternal,
     503: respDbUnavailable,
   },
@@ -78,18 +58,9 @@ const replaceWorkRulesRoute = createRoute({
     body: { content: { 'application/json': { schema: workRulesInputSchema } } },
   },
   responses: {
-    200: {
-      description: 'Work rules replaced',
-      content: { 'application/json': { schema: rulesOk } },
-    },
-    400: {
-      description: 'Validation error or an unknown section/service',
-      content: { 'application/json': { schema: validationErrorSchema } },
-    },
-    404: {
-      description: 'Master not found or archived',
-      content: { 'application/json': { schema: notFoundErrorSchema } },
-    },
+    200: jsonResponse('Work rules replaced', rulesOk),
+    400: jsonResponse('Validation error or an unknown section/service', validationErrorSchema),
+    404: jsonResponse('Master not found or archived', notFoundErrorSchema),
     500: respInternal,
     503: respDbUnavailable,
   },
@@ -97,9 +68,8 @@ const replaceWorkRulesRoute = createRoute({
 
 const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   .openapi(listWorkRulesRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
-    if (!isDbReady()) return unavailable(c)
+    const requestId = assignRequestId(c)
+    if (!isDbReady()) return dbUnavailable(c)
     try {
       const rules = await listWorkRules()
       return c.json({ ok: true as const, rules }, StatusCodes.OK)
@@ -108,9 +78,8 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
     }
   })
   .openapi(replaceWorkRulesRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
-    if (!isDbReady()) return unavailable(c)
+    const requestId = assignRequestId(c)
+    if (!isDbReady()) return dbUnavailable(c)
 
     const { masterId } = c.req.valid('param')
     const { rules } = c.req.valid('json')
@@ -129,7 +98,7 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
       return c.json({ ok: true as const, rules: saved }, StatusCodes.OK)
     } catch (err) {
       if (err instanceof WorkRuleError && err.code === 'master_not_found') {
-        return c.json({ ok: false as const, error: 'not_found' as const }, StatusCodes.NOT_FOUND)
+        return notFound(c)
       }
       if (err instanceof WorkRuleError && err.code === 'unknown_target') {
         return c.json(

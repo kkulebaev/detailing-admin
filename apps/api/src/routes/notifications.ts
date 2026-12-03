@@ -5,7 +5,6 @@ import {
   NOTIFICATIONS_PAGE_SIZE,
   StatusCodes,
   dbUnavailableErrorSchema,
-  internalErrorSchema,
   notFoundErrorSchema,
   notificationsListOkSchema,
   notificationsUnreadOkSchema,
@@ -16,11 +15,9 @@ import {
   telegramBotUnavailableErrorSchema,
   telegramLinkOkSchema,
   telegramStatusOkSchema,
-  validationErrorSchema,
 } from '@detailing-admin/shared'
 import { isDbReady } from '../boot.js'
 import type { NotificationRow } from '../db/schema.js'
-import { baseLogger } from '../log.js'
 import {
   countUnreadNotifications,
   listNotifications,
@@ -40,43 +37,25 @@ import {
   unlinkTelegram,
 } from '../notifications/telegram-link.js'
 import { getBotUsername } from '../notifications/telegram-poller.js'
-import { defaultValidationHook } from '../openapi.js'
+import {
+  defaultValidationHook,
+  jsonResponse,
+  respValidation,
+  respDbUnavailable,
+  respInternal,
+  dbUnavailable,
+  notFound,
+  internalError,
+  assignRequestId,
+  positiveIntParam,
+  idParamSchema,
+} from '../openapi.js'
 
 // Лента уведомлений любой роли (guard в server.ts только проверяет сессию). Каждый
 // запрос ограничен аккаунтом из сессии: чужие уведомления неотличимы от несуществующих.
 
-function unavailable(c: Context) {
-  return c.json(
-    {
-      ok: false as const,
-      error: 'unavailable' as const,
-      reason: 'not_configured' as const,
-      message: 'Database not configured or migrations failed',
-    },
-    StatusCodes.SERVICE_UNAVAILABLE,
-  )
-}
-
-function internal(c: Context, event: string, requestId: string, err: unknown) {
-  baseLogger.error(
-    {
-      event,
-      request_id: requestId,
-      message: err instanceof Error ? err.message : String(err),
-      status: 500,
-    },
-    'Notifications request failed',
-  )
-  return c.json(
-    { ok: false as const, error: 'internal' as const },
-    StatusCodes.INTERNAL_SERVER_ERROR,
-  )
-}
-
-const positiveInt = z
-  .string()
-  .regex(/^[1-9]\d*$/)
-  .transform((v) => Number(v))
+const internal = (c: Context, event: string, requestId: string, err: unknown) =>
+  internalError(c, 'Notifications request failed', event, requestId, err)
 
 const listQuerySchema = z.object({
   limit: z.coerce
@@ -86,25 +65,10 @@ const listQuerySchema = z.object({
     .max(NOTIFICATIONS_MAX_LIMIT)
     .default(NOTIFICATIONS_PAGE_SIZE),
   // Курсор: id последнего показанного уведомления.
-  before: positiveInt.optional(),
+  before: positiveIntParam.optional(),
 })
 
-const idParamSchema = z.object({ id: positiveInt })
-
 const actionOk = z.object({ ok: z.literal(true) })
-
-const respValidation = {
-  description: 'Validation error',
-  content: { 'application/json': { schema: validationErrorSchema } },
-}
-const respDbUnavailable = {
-  description: 'Database unavailable',
-  content: { 'application/json': { schema: dbUnavailableErrorSchema } },
-}
-const respInternal = {
-  description: 'Internal server error',
-  content: { 'application/json': { schema: internalErrorSchema } },
-}
 
 function toWire(row: NotificationRow) {
   return {
@@ -124,10 +88,7 @@ const listRoute = createRoute({
   tags: ['notifications'],
   request: { query: listQuerySchema },
   responses: {
-    200: {
-      description: 'Own notifications, newest first',
-      content: { 'application/json': { schema: notificationsListOkSchema } },
-    },
+    200: jsonResponse('Own notifications, newest first', notificationsListOkSchema),
     400: respValidation,
     500: respInternal,
     503: respDbUnavailable,
@@ -139,10 +100,7 @@ const unreadRoute = createRoute({
   path: '/unread-count',
   tags: ['notifications'],
   responses: {
-    200: {
-      description: 'Unread notifications count',
-      content: { 'application/json': { schema: notificationsUnreadOkSchema } },
-    },
+    200: jsonResponse('Unread notifications count', notificationsUnreadOkSchema),
     500: respInternal,
     503: respDbUnavailable,
   },
@@ -153,10 +111,7 @@ const readAllRoute = createRoute({
   path: '/read-all',
   tags: ['notifications'],
   responses: {
-    200: {
-      description: 'All own notifications read',
-      content: { 'application/json': { schema: actionOk } },
-    },
+    200: jsonResponse('All own notifications read', actionOk),
     500: respInternal,
     503: respDbUnavailable,
   },
@@ -168,15 +123,9 @@ const readRoute = createRoute({
   tags: ['notifications'],
   request: { params: idParamSchema },
   responses: {
-    200: {
-      description: 'Notification read',
-      content: { 'application/json': { schema: actionOk } },
-    },
+    200: jsonResponse('Notification read', actionOk),
     400: respValidation,
-    404: {
-      description: 'Notification not found',
-      content: { 'application/json': { schema: notFoundErrorSchema } },
-    },
+    404: jsonResponse('Notification not found', notFoundErrorSchema),
     500: respInternal,
     503: respDbUnavailable,
   },
@@ -188,15 +137,9 @@ const unreadMarkRoute = createRoute({
   tags: ['notifications'],
   request: { params: idParamSchema },
   responses: {
-    200: {
-      description: 'Notification marked unread',
-      content: { 'application/json': { schema: actionOk } },
-    },
+    200: jsonResponse('Notification marked unread', actionOk),
     400: respValidation,
-    404: {
-      description: 'Notification not found',
-      content: { 'application/json': { schema: notFoundErrorSchema } },
-    },
+    404: jsonResponse('Notification not found', notFoundErrorSchema),
     500: respInternal,
     503: respDbUnavailable,
   },
@@ -207,10 +150,7 @@ const pushConfigRoute = createRoute({
   path: '/push/config',
   tags: ['notifications'],
   responses: {
-    200: {
-      description: 'VAPID public key, null when push is not configured',
-      content: { 'application/json': { schema: pushConfigOkSchema } },
-    },
+    200: jsonResponse('VAPID public key, null when push is not configured', pushConfigOkSchema),
   },
 })
 
@@ -222,10 +162,7 @@ const pushSubscribeRoute = createRoute({
     body: { content: { 'application/json': { schema: pushSubscriptionInputSchema } } },
   },
   responses: {
-    200: {
-      description: 'Subscription saved for the current account',
-      content: { 'application/json': { schema: actionOk } },
-    },
+    200: jsonResponse('Subscription saved for the current account', actionOk),
     400: respValidation,
     500: respInternal,
     503: respDbUnavailable,
@@ -240,10 +177,7 @@ const pushUnsubscribeRoute = createRoute({
     body: { content: { 'application/json': { schema: pushEndpointInputSchema } } },
   },
   responses: {
-    200: {
-      description: 'Own subscription removed (no-op when absent)',
-      content: { 'application/json': { schema: actionOk } },
-    },
+    200: jsonResponse('Own subscription removed (no-op when absent)', actionOk),
     400: respValidation,
     500: respInternal,
     503: respDbUnavailable,
@@ -260,10 +194,10 @@ const pushCurrentRoute = createRoute({
     body: { content: { 'application/json': { schema: pushEndpointInputSchema } } },
   },
   responses: {
-    200: {
-      description: 'Whether this endpoint is subscribed for the current account',
-      content: { 'application/json': { schema: pushSubscriptionStatusOkSchema } },
-    },
+    200: jsonResponse(
+      'Whether this endpoint is subscribed for the current account',
+      pushSubscriptionStatusOkSchema,
+    ),
     400: respValidation,
     500: respInternal,
     503: respDbUnavailable,
@@ -275,10 +209,7 @@ const telegramStatusRoute = createRoute({
   path: '/telegram',
   tags: ['notifications'],
   responses: {
-    200: {
-      description: 'Whether Telegram is linked to the current account',
-      content: { 'application/json': { schema: telegramStatusOkSchema } },
-    },
+    200: jsonResponse('Whether Telegram is linked to the current account', telegramStatusOkSchema),
     500: respInternal,
     503: respDbUnavailable,
   },
@@ -289,10 +220,7 @@ const telegramLinkRoute = createRoute({
   path: '/telegram/link',
   tags: ['notifications'],
   responses: {
-    200: {
-      description: 'One-time deep link to the bot',
-      content: { 'application/json': { schema: telegramLinkOkSchema } },
-    },
+    200: jsonResponse('One-time deep link to the bot', telegramLinkOkSchema),
     500: respInternal,
     503: {
       description: 'Database or bot unavailable',
@@ -310,10 +238,7 @@ const telegramUnlinkRoute = createRoute({
   path: '/telegram',
   tags: ['notifications'],
   responses: {
-    200: {
-      description: 'Telegram unlinked (no-op when not linked)',
-      content: { 'application/json': { schema: actionOk } },
-    },
+    200: jsonResponse('Telegram unlinked (no-op when not linked)', actionOk),
     500: respInternal,
     503: respDbUnavailable,
   },
@@ -329,9 +254,8 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
     c.json({ ok: true as const, publicKey: pushPublicKey() }, StatusCodes.OK),
   )
   .openapi(pushSubscribeRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
-    if (!isDbReady()) return unavailable(c)
+    const requestId = assignRequestId(c)
+    if (!isDbReady()) return dbUnavailable(c)
     const { endpoint, keys } = c.req.valid('json')
     const user = c.get('user')
     try {
@@ -351,9 +275,8 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
     }
   })
   .openapi(pushUnsubscribeRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
-    if (!isDbReady()) return unavailable(c)
+    const requestId = assignRequestId(c)
+    if (!isDbReady()) return dbUnavailable(c)
     const { endpoint } = c.req.valid('json')
     try {
       await deletePushSubscription(c.get('user').sub, endpoint)
@@ -363,9 +286,8 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
     }
   })
   .openapi(pushCurrentRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
-    if (!isDbReady()) return unavailable(c)
+    const requestId = assignRequestId(c)
+    if (!isDbReady()) return dbUnavailable(c)
     const { endpoint } = c.req.valid('json')
     try {
       const subscribed = await hasPushSubscription(c.get('user').sub, endpoint)
@@ -375,9 +297,8 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
     }
   })
   .openapi(telegramStatusRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
-    if (!isDbReady()) return unavailable(c)
+    const requestId = assignRequestId(c)
+    if (!isDbReady()) return dbUnavailable(c)
     try {
       const connected = await isTelegramConnected(c.get('user').sub)
       return c.json(
@@ -389,9 +310,8 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
     }
   })
   .openapi(telegramLinkRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
-    if (!isDbReady()) return unavailable(c)
+    const requestId = assignRequestId(c)
+    if (!isDbReady()) return dbUnavailable(c)
     const username = getBotUsername()
     if (username === null) {
       return c.json(
@@ -410,9 +330,8 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
     }
   })
   .openapi(telegramUnlinkRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
-    if (!isDbReady()) return unavailable(c)
+    const requestId = assignRequestId(c)
+    if (!isDbReady()) return dbUnavailable(c)
     try {
       await unlinkTelegram(c.get('user').sub)
       return c.json({ ok: true as const }, StatusCodes.OK)
@@ -421,9 +340,8 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
     }
   })
   .openapi(listRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
-    if (!isDbReady()) return unavailable(c)
+    const requestId = assignRequestId(c)
+    if (!isDbReady()) return dbUnavailable(c)
 
     const { limit, before } = c.req.valid('query')
     const userId = c.get('user').sub
@@ -446,9 +364,8 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
     }
   })
   .openapi(unreadRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
-    if (!isDbReady()) return unavailable(c)
+    const requestId = assignRequestId(c)
+    if (!isDbReady()) return dbUnavailable(c)
     try {
       const unreadCount = await countUnreadNotifications(c.get('user').sub)
       return c.json({ ok: true as const, unreadCount }, StatusCodes.OK)
@@ -457,9 +374,8 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
     }
   })
   .openapi(readAllRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
-    if (!isDbReady()) return unavailable(c)
+    const requestId = assignRequestId(c)
+    if (!isDbReady()) return dbUnavailable(c)
     try {
       await markAllNotificationsRead(c.get('user').sub)
       return c.json({ ok: true as const }, StatusCodes.OK)
@@ -468,14 +384,13 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
     }
   })
   .openapi(readRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
-    if (!isDbReady()) return unavailable(c)
+    const requestId = assignRequestId(c)
+    if (!isDbReady()) return dbUnavailable(c)
     const { id } = c.req.valid('param')
     try {
       const found = await markNotificationRead(c.get('user').sub, id)
       if (!found) {
-        return c.json({ ok: false as const, error: 'not_found' as const }, StatusCodes.NOT_FOUND)
+        return notFound(c)
       }
       return c.json({ ok: true as const }, StatusCodes.OK)
     } catch (err) {
@@ -483,14 +398,13 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
     }
   })
   .openapi(unreadMarkRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
-    if (!isDbReady()) return unavailable(c)
+    const requestId = assignRequestId(c)
+    if (!isDbReady()) return dbUnavailable(c)
     const { id } = c.req.valid('param')
     try {
       const found = await markNotificationUnread(c.get('user').sub, id)
       if (!found) {
-        return c.json({ ok: false as const, error: 'not_found' as const }, StatusCodes.NOT_FOUND)
+        return notFound(c)
       }
       return c.json({ ok: true as const }, StatusCodes.OK)
     } catch (err) {

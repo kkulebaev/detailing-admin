@@ -3,18 +3,14 @@ import type { Context } from 'hono'
 import {
   StatusCodes,
   computeSalary,
-  dbUnavailableErrorSchema,
   hoursToMinutes,
-  internalErrorSchema,
   isInSelfEditWindow,
   mergeSalaryEntries,
   monthSchema,
   mySalaryOkSchema,
-  notFoundErrorSchema,
   selfEditWindow,
   selfWorkHoursErrorSchema,
   selfWorkHoursInputSchema,
-  validationErrorSchema,
   workHoursSchema,
   workHoursUpdateSchema,
 } from '@detailing-admin/shared'
@@ -32,34 +28,27 @@ import {
 } from '../db/salaries.js'
 import type { Master, WorkHoursRow } from '../db/schema.js'
 import { baseLogger } from '../log.js'
-import { defaultValidationHook } from '../openapi.js'
+import {
+  defaultValidationHook,
+  jsonResponse,
+  respValidation,
+  respNotFound,
+  respDbUnavailable,
+  respInternal,
+  dbUnavailable,
+  notFound,
+  internalError,
+  assignRequestId,
+  idParamSchema,
+} from '../openapi.js'
 import { shopToday } from '../shop-date.js'
 
 // «Мои часы»: вошедший аккаунт работает только с привязанным к нему мастером
 // (masters.userId) и ни с чем больше. Мастер определяется на каждый запрос по `sub`
 // из сессии и никогда не берется от клиента.
 
-const idParamSchema = z.object({
-  id: z
-    .string()
-    .regex(/^[1-9]\d*$/)
-    .transform((v) => Number(v)),
-})
-
 const workHoursMutationOk = z.object({ ok: z.literal(true), hours: workHoursSchema })
 const deleteOk = z.object({ ok: z.literal(true) })
-
-function unavailable(c: Context) {
-  return c.json(
-    {
-      ok: false as const,
-      error: 'unavailable' as const,
-      reason: 'not_configured' as const,
-      message: 'Database not configured or migrations failed',
-    },
-    StatusCodes.SERVICE_UNAVAILABLE,
-  )
-}
 
 function selfError(c: Context, reason: 'no_rate' | 'not_linked' | 'outside_window') {
   return c.json(
@@ -68,25 +57,8 @@ function selfError(c: Context, reason: 'no_rate' | 'not_linked' | 'outside_windo
   )
 }
 
-function notFound(c: Context) {
-  return c.json({ ok: false as const, error: 'not_found' as const }, StatusCodes.NOT_FOUND)
-}
-
-function internal(c: Context, event: string, requestId: string, err: unknown) {
-  baseLogger.error(
-    {
-      event,
-      request_id: requestId,
-      message: err instanceof Error ? err.message : String(err),
-      status: 500,
-    },
-    'Own work hours request failed',
-  )
-  return c.json(
-    { ok: false as const, error: 'internal' as const },
-    StatusCodes.INTERNAL_SERVER_ERROR,
-  )
-}
+const internal = (c: Context, event: string, requestId: string, err: unknown) =>
+  internalError(c, 'Own work hours request failed', event, requestId, err)
 
 function toWire<T extends { createdAt: Date }>(row: T) {
   return { ...row, createdAt: row.createdAt.toISOString() }
@@ -99,26 +71,10 @@ async function ownRecord(master: Master, id: number): Promise<WorkHoursRow | und
   return row && row.masterId === master.id ? row : undefined
 }
 
-const respValidation = {
-  description: 'Validation error',
-  content: { 'application/json': { schema: validationErrorSchema } },
-}
-const respSelfError = {
-  description: 'No rate, account not linked to a master, or day outside the edit window',
-  content: { 'application/json': { schema: selfWorkHoursErrorSchema } },
-}
-const respNotFound = {
-  description: 'Not found',
-  content: { 'application/json': { schema: notFoundErrorSchema } },
-}
-const respDbUnavailable = {
-  description: 'Database unavailable',
-  content: { 'application/json': { schema: dbUnavailableErrorSchema } },
-}
-const respInternal = {
-  description: 'Internal server error',
-  content: { 'application/json': { schema: internalErrorSchema } },
-}
+const respSelfError = jsonResponse(
+  'No rate, account not linked to a master, or day outside the edit window',
+  selfWorkHoursErrorSchema,
+)
 
 const getSalaryRoute = createRoute({
   method: 'get',
@@ -126,10 +82,7 @@ const getSalaryRoute = createRoute({
   tags: ['me'],
   request: { query: z.object({ month: monthSchema }) },
   responses: {
-    200: {
-      description: 'Own hours and pay for the month',
-      content: { 'application/json': { schema: mySalaryOkSchema } },
-    },
+    200: jsonResponse('Own hours and pay for the month', mySalaryOkSchema),
     400: respValidation,
     500: respInternal,
     503: respDbUnavailable,
@@ -142,10 +95,7 @@ const createHoursRoute = createRoute({
   tags: ['me'],
   request: { body: { content: { 'application/json': { schema: selfWorkHoursInputSchema } } } },
   responses: {
-    201: {
-      description: 'Work hours added',
-      content: { 'application/json': { schema: workHoursMutationOk } },
-    },
+    201: jsonResponse('Work hours added', workHoursMutationOk),
     // Ошибка zod-валидации тела — тоже 400, в форме с issues.
     400: respSelfError,
     500: respInternal,
@@ -162,10 +112,7 @@ const updateHoursRoute = createRoute({
     body: { content: { 'application/json': { schema: workHoursUpdateSchema } } },
   },
   responses: {
-    200: {
-      description: 'Work hours updated',
-      content: { 'application/json': { schema: workHoursMutationOk } },
-    },
+    200: jsonResponse('Work hours updated', workHoursMutationOk),
     400: respSelfError,
     404: respNotFound,
     500: respInternal,
@@ -179,10 +126,7 @@ const deleteHoursRoute = createRoute({
   tags: ['me'],
   request: { params: idParamSchema },
   responses: {
-    200: {
-      description: 'Work hours deleted',
-      content: { 'application/json': { schema: deleteOk } },
-    },
+    200: jsonResponse('Work hours deleted', deleteOk),
     400: respSelfError,
     404: respNotFound,
     500: respInternal,
@@ -192,10 +136,9 @@ const deleteHoursRoute = createRoute({
 
 const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   .openapi(getSalaryRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return unavailable(c)
+    if (!isDbReady()) return dbUnavailable(c)
 
     const { month } = c.req.valid('query')
     const window = selfEditWindow(shopToday())
@@ -255,10 +198,9 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
     }
   })
   .openapi(createHoursRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return unavailable(c)
+    if (!isDbReady()) return dbUnavailable(c)
 
     const input = c.req.valid('json')
     if (!isInSelfEditWindow(input.workDate, shopToday())) return selfError(c, 'outside_window')
@@ -289,10 +231,9 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
     }
   })
   .openapi(updateHoursRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return unavailable(c)
+    if (!isDbReady()) return dbUnavailable(c)
 
     const { id } = c.req.valid('param')
     const input = c.req.valid('json')
@@ -331,10 +272,9 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
     }
   })
   .openapi(deleteHoursRoute, async (c) => {
-    const requestId = crypto.randomUUID()
-    c.header('X-Request-Id', requestId)
+    const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return unavailable(c)
+    if (!isDbReady()) return dbUnavailable(c)
 
     const { id } = c.req.valid('param')
     try {
