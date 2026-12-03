@@ -6,7 +6,6 @@ import {
   type RouterHistory,
 } from 'vue-router'
 import type { Role } from '@detailing-admin/shared'
-import BookingForm from '@/components/BookingForm.vue'
 import { homeRouteFor } from '@/lib/home-route'
 import { useAuthStore } from '@/stores/auth'
 
@@ -33,7 +32,7 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/',
     name: 'booking',
-    component: BookingForm,
+    component: () => import('@/components/BookingForm.vue'),
     meta: { title: 'Запись клиента', requiresAuth: true, roles: ['admin', 'booker'] },
   },
   {
