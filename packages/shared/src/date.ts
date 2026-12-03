@@ -34,3 +34,10 @@ export function ddmmyyyyToIso(s: string): string {
   const [dd, mm, yyyy] = s.split('.')
   return `${yyyy}-${mm}-${dd}`
 }
+
+// Арифметика в UTC над значением «только дата»: никакой переход на летнее время
+// не сдвинет его через границу дня.
+export function shiftIsoDate(iso: string, days: number): string {
+  const [y, m, d] = iso.split('-').map(Number)
+  return new Date(Date.UTC(y!, m! - 1, d! + days)).toISOString().slice(0, 10)
+}

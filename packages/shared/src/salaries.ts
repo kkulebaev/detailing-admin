@@ -5,6 +5,7 @@ import {
   notFoundErrorSchema,
   validationErrorSchema,
 } from './api.js'
+import { shiftIsoDate } from './date.js'
 
 // Строгая календарная дата ISO (YYYY-MM-DD). Regex фиксирует форму; refine
 // отсекает невозможные даты (напр. 2026-02-31): прогоняет через Date туда и обратно
@@ -270,13 +271,6 @@ export const myWorkHoursDeleteResponseSchema = z.union([
 // Насколько далеко назад сотрудник может трогать свои часы, включая сегодня. Более
 // ранние дни относятся к месяцу, который админ, возможно, уже выплатил.
 export const SELF_EDIT_WINDOW_DAYS = 7
-
-// Арифметика в UTC над значением «только дата»: никакой переход на летнее время
-// не сдвинет его через границу дня.
-function shiftIsoDate(iso: string, days: number): string {
-  const [y, m, d] = iso.split('-').map(Number)
-  return new Date(Date.UTC(y!, m! - 1, d! + days)).toISOString().slice(0, 10)
-}
 
 export function selfEditWindow(today: string): { from: string; to: string } {
   return { from: shiftIsoDate(today, -(SELF_EDIT_WINDOW_DAYS - 1)), to: today }

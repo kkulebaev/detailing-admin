@@ -1,5 +1,10 @@
 import { and, asc, eq, gte, inArray, lte } from 'drizzle-orm'
-import { minutesToTime, timeToMinutes, type StudioDay } from '@detailing-admin/shared'
+import {
+  datesOnClosedDays,
+  minutesToTime,
+  timeToMinutes,
+  type StudioDay,
+} from '@detailing-admin/shared'
 import type { Tx } from './audit.js'
 import { getDb, type Db } from './client.js'
 import { studioClosedDays, studioHours } from './schema.js'
@@ -38,13 +43,28 @@ export async function listClosedDays(from: string, to: string): Promise<string[]
 }
 
 // Какие из `dates` — разовые выходные; для проверки рабочих дней внутри транзакции.
-export async function closedDatesAmong(db: Db | Tx, dates: readonly string[]): Promise<string[]> {
+async function closedDatesAmong(db: Db | Tx, dates: readonly string[]): Promise<string[]> {
   if (dates.length === 0) return []
   const rows = await db
     .select({ date: studioClosedDays.date })
     .from(studioClosedDays)
     .where(inArray(studioClosedDays.date, [...new Set(dates)]))
   return rows.map((r) => r.date)
+}
+
+// Рабочие дни из `days`, выпавшие на выходные студии: по режиму и по разовым выходным.
+export async function closedWorkingDates(
+  db: Db | Tx,
+  days: readonly { date: string; working: boolean }[],
+): Promise<string[]> {
+  return datesOnClosedDays(
+    await getStudioHours(db),
+    days,
+    await closedDatesAmong(
+      db,
+      days.filter((d) => d.working).map((d) => d.date),
+    ),
+  )
 }
 
 // Идемпотентно: уже добавленные дни диапазона пропускаются. Отмеченные в эти дни

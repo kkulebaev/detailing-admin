@@ -1,6 +1,5 @@
 import { and, asc, eq, gte, inArray, lte, or, sql } from 'drizzle-orm'
 import {
-  datesOnClosedDays,
   isoDaysBetween,
   type MasterDayBookings,
   type MasterSchedule,
@@ -9,7 +8,7 @@ import {
 import type { Tx } from './audit.js'
 import { getDb, type Db } from './client.js'
 import { bookingMasters, bookings, masterSchedule, masters } from './schema.js'
-import { closedDatesAmong, getStudioHours } from './studio-hours.js'
+import { closedWorkingDates } from './studio-hours.js'
 
 export class ScheduleError extends Error {
   constructor(
@@ -140,14 +139,7 @@ export async function applyScheduleDays(
   if (found.length !== ids.length) throw new ScheduleError('not_found')
 
   // Снять день можно всегда: так убирают отметки, оставшиеся с прежнего режима.
-  const closed = datesOnClosedDays(
-    await getStudioHours(tx),
-    days,
-    await closedDatesAmong(
-      tx,
-      days.filter((d) => d.working).map((d) => d.date),
-    ),
-  )
+  const closed = await closedWorkingDates(tx, days)
   if (closed.length > 0) throw new ScheduleError('studio_closed', [...new Set(closed)])
 
   const working = days.filter((d) => d.working)

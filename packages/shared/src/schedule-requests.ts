@@ -5,6 +5,7 @@ import {
   notFoundErrorSchema,
   validationErrorSchema,
 } from './api.js'
+import { shiftIsoDate } from './date.js'
 import { isoDateSchema } from './salaries.js'
 import { studioClosedErrorSchema } from './studio-hours.js'
 
@@ -120,11 +121,6 @@ export const scheduleRequestActionResponseSchema = z.union([
   dbUnavailableErrorSchema,
   internalErrorSchema,
 ])
-
-function shiftIsoDate(iso: string, days: number): string {
-  const [y, m, d] = iso.split('-').map(Number)
-  return new Date(Date.UTC(y!, m! - 1, d! + days)).toISOString().slice(0, 10)
-}
 
 // Прошлое просить можно — так мастер поправляет дни, которые отработал не по
 // графику; решение все равно за админом. Ограничен только горизонт вперед.
