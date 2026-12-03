@@ -17,16 +17,18 @@ function parseUpdatedRow(updatedRange: string): number {
 // Ленивая инициализация: не декодируем учетные данные при загрузке модуля (облегчает тесты).
 let _client: ReturnType<typeof google.sheets> | null = null
 
+// `GoogleAuth({ credentials })` и `fromJSON` в google-auth-library 11 устарели и пишут
+// console.warn на каждом старте; для ключа сервисного аккаунта рекомендован JWT.
+export function serviceAccountAuth(scopes: string[]): InstanceType<typeof google.auth.JWT> {
+  const raw = Buffer.from(env.GOOGLE_SERVICE_ACCOUNT_JSON_B64, 'base64').toString('utf-8')
+  const { client_email: email, private_key: key }: { client_email: string; private_key: string } =
+    JSON.parse(raw)
+  return new google.auth.JWT({ email, key, scopes })
+}
+
 function getClient(): ReturnType<typeof google.sheets> {
   if (!_client) {
-    const raw = Buffer.from(env.GOOGLE_SERVICE_ACCOUNT_JSON_B64, 'base64').toString('utf-8')
-    // GoogleAuth.credentials принимает обычный JSON-объект; мы не перестраиваем его
-    // перед передачей, так что дефолтный `any` из `JSON.parse` здесь как раз подходит.
-    const credentials: Record<string, unknown> = JSON.parse(raw)
-    const auth = new google.auth.GoogleAuth({
-      credentials,
-      scopes: ['https://www.googleapis.com/auth/spreadsheets'],
-    })
+    const auth = serviceAccountAuth(['https://www.googleapis.com/auth/spreadsheets'])
     _client = google.sheets({ version: 'v4', auth })
   }
   return _client
