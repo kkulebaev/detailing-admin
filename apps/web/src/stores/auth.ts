@@ -1,4 +1,4 @@
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { defineStore } from 'pinia'
 import {
   canEditBookings as roleCanEditBookings,
@@ -17,12 +17,16 @@ import {
   type UpdateProfileResult,
 } from '@/lib/auth-api'
 import { detachPushSubscription, syncPushSubscription } from '@/lib/push'
+import { setSentryUser } from '@/lib/sentry'
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<UserPublic | null>(null)
   // False, пока не завершится первый `fetchMe()`, — guard роутера по нему
   // запрашивает сессию ровно один раз за загрузку приложения, а не на каждой навигации.
   const ready = ref(false)
+
+  // sync: ошибка, брошенная сразу после входа или выхода, должна уйти уже с новым пользователем.
+  watch(user, setSentryUser, { flush: 'sync' })
 
   const role = computed<Role | null>(() => user.value?.role ?? null)
   const isAdmin = computed(() => user.value?.role === 'admin')

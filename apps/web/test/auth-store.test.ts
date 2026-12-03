@@ -21,6 +21,11 @@ vi.mock('@/lib/push', () => ({
   detachPushSubscription: () => push.detach(),
 }))
 
+const sentry = vi.hoisted(() => ({ setUser: vi.fn() }))
+vi.mock('@/lib/sentry', () => ({
+  setSentryUser: (user: UserPublic | null) => sentry.setUser(user),
+}))
+
 import { useAuthStore } from '@/stores/auth'
 
 function adminUser(): UserPublic {
@@ -34,6 +39,7 @@ beforeEach(() => {
   meMock.mockReset()
   push.sync.mockReset().mockResolvedValue(undefined)
   push.detach.mockReset().mockResolvedValue(undefined)
+  sentry.setUser.mockReset()
 })
 
 describe('стор auth', () => {
@@ -137,5 +143,15 @@ describe('стор auth', () => {
     expect(store.user).toBeNull()
     expect(store.ready).toBe(true)
     expect(logoutMock).not.toHaveBeenCalled()
+  })
+
+  it('передает пользователя в Sentry при входе и сбрасывает при выходе', async () => {
+    meMock.mockResolvedValue({ ok: true, user: adminUser() })
+    logoutMock.mockResolvedValue({ ok: true })
+    const store = useAuthStore()
+    await store.fetchMe()
+    expect(sentry.setUser).toHaveBeenLastCalledWith(adminUser())
+    await store.logout()
+    expect(sentry.setUser).toHaveBeenLastCalledWith(null)
   })
 })

@@ -1,5 +1,6 @@
 import type { App } from 'vue'
 import * as Sentry from '@sentry/vue'
+import type { UserPublic } from '@detailing-admin/shared'
 
 // В query лежат фильтры и поиск списков (`/bookings?search=+7…`), то есть телефоны и
 // имена клиентов: в Sentry уходит только путь.
@@ -16,6 +17,12 @@ function stripBreadcrumbUrls(breadcrumb: Sentry.Breadcrumb): Sentry.Breadcrumb {
     if (typeof next[key] === 'string') next[key] = stripQuery(next[key])
   }
   return { ...breadcrumb, data: next }
+}
+
+// Только логин и роль сотрудника: имя и прочее в событие не нужны, а без DSN SDK не
+// инициализирован и вызов ничего не делает.
+export function setSentryUser(user: UserPublic | null) {
+  Sentry.setUser(user ? { username: user.login, role: user.role } : null)
 }
 
 export function initSentry(app: App) {

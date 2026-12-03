@@ -1,4 +1,5 @@
 import type { Context, MiddlewareHandler } from 'hono'
+import * as Sentry from '@sentry/hono/node'
 import { StatusCodes, canCreateBookings, canEditBookings, type Role } from '@detailing-admin/shared'
 import { getAuthToken } from './cookie.js'
 import { verifyToken, type AuthSession } from './jwt.js'
@@ -27,6 +28,9 @@ export const requireAuth: MiddlewareHandler = async (c, next) => {
   const claims = await verifyToken(token)
   if (!claims) return unauthorized(c)
   c.set('user', claims)
+  // Пишется в isolation scope, который HTTP-интеграция Sentry заводит на каждый запрос,
+  // так что пользователь не перетекает в ошибки чужих запросов.
+  Sentry.setUser({ id: claims.sub, username: claims.login, role: claims.role })
   await next()
 }
 
