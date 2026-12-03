@@ -30,7 +30,7 @@ const triggerText = computed(() => {
   const [first, ...rest] = model.value
   if (first === undefined) return 'Все'
   const name = props.optionLabel(first)
-  return rest.length ? `${name} +${rest.length}` : name
+  return rest.length > 0 ? `${name} +${rest.length}` : name
 })
 
 function toggle(value: T) {

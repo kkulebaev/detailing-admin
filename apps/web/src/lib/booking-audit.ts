@@ -83,7 +83,7 @@ export function auditActor(entry: Pick<BookingAuditEntry, 'actorName' | 'actorLo
 // Пустое значение показываем прочерком: «'' → Выдана» на экране выглядит как опечатка.
 export function formatAuditValue(field: string, value: AuditValue): string {
   if (value === null || value === '') return '—'
-  if (Array.isArray(value)) return value.length ? value.join(', ') : '—'
+  if (Array.isArray(value)) return value.length > 0 ? value.join(', ') : '—'
   if (typeof value === 'number')
     return field === 'amount' ? `${formatAmount(value)} ₽` : String(value)
   if (ISO_DATE.test(value)) return isoToDdmmyyyy(value)

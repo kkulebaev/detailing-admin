@@ -366,7 +366,7 @@ useQueryParam('master', masterFilter, {
           .filter(Boolean),
       ),
     ]
-    return names.length ? names : undefined
+    return names.length > 0 ? names : undefined
   },
   serialize: (v) => v.join(','),
   defaultValue: () => [],
@@ -375,7 +375,7 @@ useQueryParam('readiness', readinessFilter, {
   parse: (raw) => {
     if (raw === READINESS_FILTER_ALL_PARAM) return []
     const list = readinessFilterFromParam(raw)
-    return list.length ? list : undefined
+    return list.length > 0 ? list : undefined
   },
   serialize: (v) => readinessFilterToParam(v) || READINESS_FILTER_ALL_PARAM,
   defaultValue: () => [...DEFAULT_READINESS_FILTER],
@@ -516,9 +516,9 @@ const filtersSheetOpen = ref(false)
 // собственной кнопке и в счетчике был бы шумом.
 const activeFilterCount = computed(() => {
   let n = 0
-  if (masterFilter.value.length) n += 1
+  if (masterFilter.value.length > 0) n += 1
   // Набор по умолчанию пользователь не выбирал, а «Все статусы» ничего не прячет.
-  if (readinessFilter.value.length && !isDefaultReadiness.value) n += 1
+  if (readinessFilter.value.length > 0 && !isDefaultReadiness.value) n += 1
   if (searchInput.value.trim()) n += 1
   return n
 })

@@ -99,18 +99,18 @@ export function useCarSuggestions(query: () => string, onPick: (car: string) => 
   function onKeydown(e: KeyboardEvent) {
     const list = filtered.value
     if (e.key === 'ArrowDown') {
-      if (!open.value && list.length) open.value = true
-      if (!list.length) return
+      if (!open.value && list.length > 0) open.value = true
+      if (list.length === 0) return
       e.preventDefault()
       activeIndex.value = (activeIndex.value + 1) % list.length
       scrollActiveIntoView()
     } else if (e.key === 'ArrowUp') {
-      if (!list.length) return
+      if (list.length === 0) return
       e.preventDefault()
       activeIndex.value = (activeIndex.value - 1 + list.length) % list.length
       scrollActiveIntoView()
     } else if (e.key === 'Enter') {
-      if (!open.value || !list.length) return
+      if (!open.value || list.length === 0) return
       e.preventDefault()
       const picked = list[activeIndex.value]
       if (picked) select(picked)

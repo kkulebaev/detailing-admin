@@ -901,11 +901,11 @@ export async function listBookings(
   // Предусловие: сначала дать маркеру отмены (сейчас это "Отмена", засунутая в
   // `responsible`) свое поле/статус, иначе проверка только по мастерам его отклонит.
   const masterNames = [...new Set((p.master ?? []).map((n) => n.trim()).filter(Boolean))]
-  if (masterNames.length) {
+  if (masterNames.length > 0) {
     const masterIds = [...(await resolveMasterIds(masterNames)).values()]
     const snapshotMatch = arrayOverlaps(bookings.master, masterNames)
     conds.push(
-      masterIds.length
+      masterIds.length > 0
         ? or(
             sql`EXISTS (SELECT 1 FROM ${bookingMasters} WHERE ${bookingMasters.bookingId} = ${bookings.id} AND ${inArray(bookingMasters.masterId, masterIds)})`,
             snapshotMatch,
@@ -937,7 +937,7 @@ export async function listBookings(
     )
   }
 
-  const where = conds.length ? and(...conds) : undefined
+  const where = conds.length > 0 ? and(...conds) : undefined
   const dir = p.sort === 'asc' ? asc : desc
 
   const items = await db
