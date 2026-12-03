@@ -108,7 +108,6 @@ vi.mock('@pinia/colada', () => ({
 
 vi.mock('@vueuse/core', async () => {
   const actual = await vi.importActual<typeof import('@vueuse/core')>('@vueuse/core')
-  const { ref } = await vi.importActual<typeof import('vue')>('vue')
   return { ...actual, useMediaQuery: () => state.wide }
 })
 

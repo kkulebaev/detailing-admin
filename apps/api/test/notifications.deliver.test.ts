@@ -43,8 +43,6 @@ interface Call {
   values?: unknown
 }
 
-type Fail = Error | undefined
-
 // Фейк query builder с отметками каналов в памяти: INSERT … ON CONFLICT DO NOTHING
 // отдает только еще не занятые пары «уведомление, канал», DELETE их снимает. Так повтор
 // sweeper'а видит то же, что увидел бы настоящий Postgres.

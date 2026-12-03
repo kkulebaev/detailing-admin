@@ -7,10 +7,6 @@ import {
   workHoursDeleteResponseSchema,
   payoutMutationResponseSchema,
   payoutDeleteResponseSchema,
-  type SalaryRow,
-  type WorkHours,
-  type Payout,
-  type SalaryEntry,
 } from '@detailing-admin/shared'
 import { unwrap } from './api-client'
 import {

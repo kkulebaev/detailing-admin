@@ -16,7 +16,7 @@ export function maskTimeText(raw: string): string {
 
 function capitalizeWords(raw: string): string {
   return raw.replace(
-    /(^|[\s\-])(\p{L})/gu,
+    /(^|[\s-])(\p{L})/gu,
     (_m, sep: string, ch: string) => sep + ch.toLocaleUpperCase('ru'),
   )
 }

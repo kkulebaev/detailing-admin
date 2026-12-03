@@ -32,7 +32,7 @@ export function createApp(instrument?: (app: OpenAPIHono) => void) {
   // Собирается императивно, а не цепочкой, чтобы тип OpenAPIHono пережил
   // `.notFound()` (в цепочке он расширяется до обычного Hono, который теряет
   // `.doc()`). Веб-клиент генерирует orval по OpenAPI-документу, а не
-  // `hc<AppType>`, так что вывод AppType из цепочки здесь не важен.
+  // `hc<…>` из типа приложения, так что вывод типа из цепочки здесь не важен.
   const app = new OpenAPIHono()
   instrument?.(app)
 
@@ -137,5 +137,3 @@ export function createApp(instrument?: (app: OpenAPIHono) => void) {
 
   return app
 }
-
-type AppType = ReturnType<typeof createApp>

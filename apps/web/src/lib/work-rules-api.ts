@@ -2,7 +2,6 @@ import { z } from 'zod'
 import {
   workRulesListResponseSchema,
   workRulesMutationResponseSchema,
-  type MasterWorkRule,
   type WorkRule,
 } from '@detailing-admin/shared'
 import { unwrap } from './api-client'

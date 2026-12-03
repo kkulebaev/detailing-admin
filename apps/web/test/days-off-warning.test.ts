@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
-import type { Master, ScheduleQuery } from '@detailing-admin/shared'
+import type { Master } from '@detailing-admin/shared'
 
 const requested = vi.hoisted(() => ({ range: null as { value: unknown } | null }))
 
@@ -48,7 +48,7 @@ describe('useDaysOffWarning', () => {
   it('называет мастеров и их выходные дни, включая незаполненный график', () => {
     const warning = useDaysOffWarning(ref('2026-11-16'), ref('2026-11-17'), ref(['Иван', 'Петр']))
     expect(warning.value).toEqual(['Иван — 17.11', 'Петр — 16.11, 17.11'])
-    expect((requested.range?.value as ScheduleQuery).from).toBe('2026-11-01')
+    expect(requested.range?.value).toMatchObject({ from: '2026-11-01' })
   })
 
   it('молчит, если мастер работает', () => {
