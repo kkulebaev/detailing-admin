@@ -74,6 +74,7 @@ function toggle(option: string) {
           role="checkbox"
           :aria-checked="isSelected(option)"
           :aria-disabled="isOptionDisabled(option)"
+          :tabindex="isOptionDisabled(option) ? -1 : 0"
           :class="
             cn(
               'flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground',
@@ -81,6 +82,8 @@ function toggle(option: string) {
             )
           "
           @click="toggle(option)"
+          @keydown.space.prevent="toggle(option)"
+          @keydown.enter.prevent="toggle(option)"
         >
           <Checkbox
             :model-value="isSelected(option)"
