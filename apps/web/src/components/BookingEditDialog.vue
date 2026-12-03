@@ -145,7 +145,7 @@ const responsibleOptions = computed(() => {
 
 const currentAmount = computed(() => {
   const digits = amountDigits(amountRaw.value)
-  return digits === '' ? null : parseInt(digits, 10)
+  return digits === '' ? null : Number.parseInt(digits, 10)
 })
 
 // Сумма по выбранным услугам за вычетом сохраненной скидки; null, если считать не из чего.
@@ -329,7 +329,7 @@ async function submit() {
     service: lines ? formatServiceCell(lines) : service.value.trim(),
     services: lines,
     note: note.value,
-    amount: digits === '' ? '' : parseInt(digits, 10),
+    amount: digits === '' ? '' : Number.parseInt(digits, 10),
     readiness: readiness.value === READINESS_NONE ? '' : readiness.value,
     master: master.value,
     responsible: responsible.value ?? '',

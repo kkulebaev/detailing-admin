@@ -2,11 +2,12 @@ export function parseDdmmyyyy(s: string): Date {
   const parts = s.split('.')
   if (parts.length !== 3) throw new Error('Invalid DD.MM.YYYY: ' + s)
 
-  const d = parseInt(parts[0]!, 10)
-  const m = parseInt(parts[1]!, 10)
-  const y = parseInt(parts[2]!, 10)
+  const d = Number.parseInt(parts[0]!, 10)
+  const m = Number.parseInt(parts[1]!, 10)
+  const y = Number.parseInt(parts[2]!, 10)
 
-  if (isNaN(d) || isNaN(m) || isNaN(y)) throw new Error('Invalid DD.MM.YYYY: ' + s)
+  if (Number.isNaN(d) || Number.isNaN(m) || Number.isNaN(y))
+    throw new Error('Invalid DD.MM.YYYY: ' + s)
 
   const date = new Date(Date.UTC(y, m - 1, d))
 

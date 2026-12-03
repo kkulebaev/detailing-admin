@@ -17,7 +17,7 @@ export function useDiscount(baseAmount: Ref<number>) {
   const amount = computed(() => {
     const digits = raw.value.replace(/\D/g, '')
     if (digits === '') return 0
-    const n = parseInt(digits, 10)
+    const n = Number.parseInt(digits, 10)
     if (unit.value === 'pct') return Math.round((baseAmount.value * Math.min(n, 100)) / 100)
     return Math.min(n, baseAmount.value)
   })
@@ -29,7 +29,7 @@ export function useDiscount(baseAmount: Ref<number>) {
     if (!(target instanceof HTMLInputElement)) return
     if (unit.value === 'pct') {
       let digits = target.value.replace(/\D/g, '').slice(0, 3)
-      if (digits !== '' && parseInt(digits, 10) > 100) digits = '100'
+      if (digits !== '' && Number.parseInt(digits, 10) > 100) digits = '100'
       writeMasked(target, digits)
       raw.value = digits
       return
@@ -48,7 +48,7 @@ export function useDiscount(baseAmount: Ref<number>) {
     const digits = raw.value.replace(/\D/g, '')
     if (digits === '') return
     raw.value =
-      next === 'pct' ? String(Math.min(parseInt(digits, 10), 100)) : groupThousands(digits)
+      next === 'pct' ? String(Math.min(Number.parseInt(digits, 10), 100)) : groupThousands(digits)
   }
 
   // Рубли, вычисленные из процентной скидки, намеренно не пишутся: сохраняется только
@@ -56,7 +56,7 @@ export function useDiscount(baseAmount: Ref<number>) {
   function noteLine(): string {
     if (!hasDiscount.value) return ''
     if (unit.value === 'pct') {
-      const pct = Math.min(parseInt(raw.value.replace(/\D/g, '') || '0', 10), 100)
+      const pct = Math.min(Number.parseInt(raw.value.replace(/\D/g, '') || '0', 10), 100)
       return `Скидка ${pct}%`
     }
     return `Скидка ${formatAmount(amount.value)} ₽`

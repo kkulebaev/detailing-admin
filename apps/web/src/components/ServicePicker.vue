@@ -124,7 +124,7 @@ function decQty(id: number) {
 // Сумма строки (цена за единицу × количество) для выбранной услуги — из нее
 // строятся и подсказка «N × цена = сумма», и эмитимый итог.
 function lineTotal(id: number): number {
-  const unit = parseInt(priceDigits(rawPrices.value[id] ?? ''), 10) || 0
+  const unit = Number.parseInt(priceDigits(rawPrices.value[id] ?? ''), 10) || 0
   return unit * qtyFor(id)
 }
 
@@ -176,7 +176,7 @@ interface DetachedLine {
 const detachedLines = ref<DetachedLine[]>([])
 
 function detachedTotal(line: DetachedLine): number {
-  return (parseInt(priceDigits(line.rawPrice), 10) || 0) * line.quantity
+  return (Number.parseInt(priceDigits(line.rawPrice), 10) || 0) * line.quantity
 }
 
 function updateDetached(key: number, patch: Partial<DetachedLine>) {
@@ -368,7 +368,7 @@ const selectedBreakdown = computed<ServiceBreakdownRow[]>(() =>
           serviceId: null,
           section: group.section,
           name: row.name,
-          price: digits === '' ? 0 : parseInt(digits, 10),
+          price: digits === '' ? 0 : Number.parseInt(digits, 10),
           quantity: row.line.quantity,
         }
       }
@@ -377,7 +377,7 @@ const selectedBreakdown = computed<ServiceBreakdownRow[]>(() =>
         serviceId: row.id,
         section: group.section,
         name: row.name,
-        price: digits === '' ? 0 : parseInt(digits, 10),
+        price: digits === '' ? 0 : Number.parseInt(digits, 10),
         quantity: qtyFor(row.id),
       }
     }),

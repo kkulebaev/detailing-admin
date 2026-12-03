@@ -15,7 +15,7 @@ export function useBookingAmount(setField: (value: number | '') => void) {
 
   const baseAmount = computed(() => {
     const digits = amountDigits(amountRaw.value)
-    return digits === '' ? 0 : parseInt(digits, 10)
+    return digits === '' ? 0 : Number.parseInt(digits, 10)
   })
 
   // Разница со знаком между «Сумма» и итогом по услугам (текущая − итог).
@@ -52,7 +52,7 @@ export function useBookingAmount(setField: (value: number | '') => void) {
     const { value, caret } = maskThousands(target.value, caretPos)
     if (writeMasked(target, value, caret)) amountRaw.value = value
     const digits = amountDigits(value)
-    setField(digits === '' ? '' : parseInt(digits, 10))
+    setField(digits === '' ? '' : Number.parseInt(digits, 10))
   }
 
   function addAmount(delta: number) {
@@ -76,7 +76,7 @@ export function useBookingAmount(setField: (value: number | '') => void) {
   function restore(raw: string) {
     amountRaw.value = raw
     const digits = amountDigits(raw)
-    if (digits) setField(parseInt(digits, 10))
+    if (digits) setField(Number.parseInt(digits, 10))
   }
 
   function reset() {
