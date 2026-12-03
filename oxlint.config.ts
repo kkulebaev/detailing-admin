@@ -21,7 +21,7 @@ export default defineConfig({
   jsPlugins: ['oxlint-plugin-vize'],
   categories: { correctness: 'error', suspicious: 'error' },
   // incremental: иначе мост молча отбрасывает vize-правила вне активного пресета,
-  // а сверх essential здесь включены еще три.
+  // а сверх happy-path здесь включены еще три.
   settings: { vize: { preset: 'incremental' } },
   ignorePatterns: [
     '**/dist/**',
@@ -78,8 +78,13 @@ export default defineConfig({
         'vue/valid-define-options': 'error',
         'vue/valid-define-props': 'error',
         'vue/valid-next-tick': 'error',
-        ...vizeConfigs.essential,
-        // Сверх essential: замены eslint-правил, которые были в старом конфиге.
+        ...vizeConfigs.happyPath,
+        // SPA без SSR: браузерные глобалы в setup допустимы.
+        'vize/ssr/no-browser-globals-in-ssr': 'off',
+        // `props.x` явно показывает реактивный источник, а деструктурированный проп,
+        // переданный в composable или watch без геттера, молча теряет реактивность.
+        'vize/script/define-props-destructuring': 'off',
+        // Сверх happy-path: замены eslint-правил, которые были в старом конфиге.
         'vize/vue/html-button-has-type': 'error',
         'vize/vue/require-component-registration': 'error',
         'vize/vue/no-undefined-refs': 'error',

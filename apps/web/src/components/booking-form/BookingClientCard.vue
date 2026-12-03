@@ -230,6 +230,7 @@ function onLicensePlateInput(e: Event) {
                 role="listbox"
                 class="absolute inset-x-0 top-full z-30 mt-1 max-h-72 overflow-auto rounded-md border bg-popover py-1 text-popover-foreground shadow-md"
               >
+                <!-- eslint-disable-next-line a11y/interactive-supports-focus, a11y/mouse-events-have-key-events -- combobox: фокус остается в поле, опции выбираются стрелками через aria-selected -->
                 <li
                   v-for="(car, i) in filteredCars"
                   :key="car"

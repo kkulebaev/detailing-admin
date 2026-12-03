@@ -152,6 +152,7 @@ function runAction() {
     :data-swiped="swiped ? 'true' : undefined"
   >
     <!-- Только для пальца и мыши; клавиатура и скринридер идут через кнопку ниже. -->
+    <!-- eslint-disable-next-line a11y/no-aria-hidden-on-focusable -- дубль кнопки ниже, скрыт от скринридера намеренно -->
     <button
       ref="action"
       type="button"

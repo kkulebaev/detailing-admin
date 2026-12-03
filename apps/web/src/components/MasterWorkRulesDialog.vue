@@ -264,6 +264,7 @@ async function submit() {
           </div>
 
           <div v-if="d.kind === 'fixed'" class="grid w-full grid-cols-4 gap-2">
+            <!-- eslint-disable-next-line a11y/label-has-for -- оборачивает <Input>, правило не знает, что внутри input -->
             <label v-for="(label, ci) in CLASS_LABELS" :key="label" class="grid gap-1 text-center">
               <span class="text-xs text-muted-foreground">{{ label }} класс</span>
               <Input
