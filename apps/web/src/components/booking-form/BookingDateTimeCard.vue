@@ -82,11 +82,11 @@ const CHIP_CLASS =
           @select="onDateFromSelect"
         />
         <Input
+          v-model="timeValue"
           type="text"
           inputmode="numeric"
           class="h-11 w-24"
           placeholder="ЧЧ:ММ"
-          v-model="timeValue"
           :aria-invalid="!!shownError('time')"
           @input="onTimeTextInput"
         />
@@ -127,11 +127,11 @@ const CHIP_CLASS =
                   @select="onDateToSelect"
                 />
                 <Input
+                  v-model="timeToValue"
                   type="text"
                   inputmode="numeric"
                   class="h-11 w-24"
                   placeholder="ЧЧ:ММ"
-                  v-model="timeToValue"
                   :aria-invalid="!!shownError('timeTo')"
                   @input="onTimeToTextInput"
                 />

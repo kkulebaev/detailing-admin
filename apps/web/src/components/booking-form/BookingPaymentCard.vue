@@ -39,11 +39,11 @@ const shownError = useShownErrors()
     <CardContent class="px-4">
       <Label class="mb-2 block">Сумма, ₽</Label>
       <Input
+        v-model="amountRaw"
         type="text"
         inputmode="numeric"
         class="h-11 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
         placeholder="0"
-        v-model="amountRaw"
         :aria-invalid="!!shownError('amount')"
         @input="onAmountInput"
       />

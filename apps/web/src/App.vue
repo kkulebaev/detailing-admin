@@ -13,7 +13,7 @@ const isPublic = computed(() => route.meta.public === true)
 
 <template>
   <ConfigProvider :scroll-body="false">
-    <Toaster position="top-center" richColors />
+    <Toaster position="top-center" rich-colors />
     <AppLayout v-if="!isPublic">
       <RouterView />
     </AppLayout>

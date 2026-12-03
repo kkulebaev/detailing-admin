@@ -109,8 +109,8 @@ const onSubmit = handleSubmit(async (values) => {
           <PasswordInput
             id="confirm-password"
             :key="inputsGeneration"
-            autocomplete="new-password"
             v-model="confirmPassword"
+            autocomplete="new-password"
           />
           <p v-if="confirmError" class="text-sm font-medium text-destructive">{{ confirmError }}</p>
         </div>

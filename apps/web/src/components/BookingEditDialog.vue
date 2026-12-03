@@ -429,12 +429,12 @@ async function submit() {
               </PopoverContent>
             </Popover>
             <Input
+              v-model="timeValue"
               type="text"
               inputmode="numeric"
               class="w-24"
               placeholder="ЧЧ:ММ"
               :disabled="submitting"
-              v-model="timeValue"
               @input="onTimeInput"
             />
           </div>
@@ -475,12 +475,12 @@ async function submit() {
               </PopoverContent>
             </Popover>
             <Input
+              v-model="timeToValue"
               type="text"
               inputmode="numeric"
               class="w-24"
               placeholder="ЧЧ:ММ"
               :disabled="submitting"
-              v-model="timeToValue"
               @input="onTimeToInput"
             />
             <Button
@@ -640,11 +640,11 @@ async function submit() {
           <Label for="booking-amount">Сумма, ₽</Label>
           <Input
             id="booking-amount"
+            v-model="amountRaw"
             type="text"
             inputmode="numeric"
             placeholder="0"
             :disabled="submitting"
-            v-model="amountRaw"
             @input="onAmountInput"
           />
           <p

@@ -478,8 +478,8 @@ if (import.meta.env.DEV) {
           size="sm"
           class="text-muted-foreground"
           :disabled="isSubmitting"
-          @click="clearForm"
           aria-label="Очистить форму"
+          @click="clearForm"
         >
           Очистить
         </Button>

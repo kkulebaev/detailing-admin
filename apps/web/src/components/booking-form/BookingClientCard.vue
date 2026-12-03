@@ -273,13 +273,13 @@ function onLicensePlateInput(e: Event) {
             <span class="text-muted-foreground font-normal">(необязательно)</span>
           </Label>
           <Input
+            v-model="plate"
             type="text"
             class="h-11"
             placeholder="А123АА777"
             maxlength="9"
             autocomplete="off"
             autocapitalize="characters"
-            v-model="plate"
             @input="onLicensePlateInput"
           />
         </div>

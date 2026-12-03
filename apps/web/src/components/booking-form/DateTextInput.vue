@@ -14,11 +14,11 @@ const emit = defineEmits<{ input: [e: Event]; select: [date: DateValue | undefin
 <template>
   <div class="relative flex-1">
     <Input
+      v-model="text"
       type="text"
       inputmode="numeric"
       class="h-11 pr-10"
       placeholder="ДД.ММ.ГГГГ"
-      v-model="text"
       :aria-invalid="invalid"
       @input="emit('input', $event)"
     />
