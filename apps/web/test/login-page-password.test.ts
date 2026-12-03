@@ -7,7 +7,7 @@ vi.mock('vue-router', () => ({
   useRoute: () => ({ query: {} }),
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
 }))
-vi.mock('../src/router', () => ({ homeRouteFor: () => '/' }))
+vi.mock('../src/lib/home-route', () => ({ homeRouteFor: () => '/' }))
 vi.mock('../src/stores/auth', () => ({
   useAuthStore: () => ({ login: vi.fn() }),
 }))

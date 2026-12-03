@@ -5,8 +5,9 @@ import {
   type RouteRecordRaw,
   type RouterHistory,
 } from 'vue-router'
-import { canCreateBookings, type Role } from '@detailing-admin/shared'
+import type { Role } from '@detailing-admin/shared'
 import BookingForm from '@/components/BookingForm.vue'
+import { homeRouteFor } from '@/lib/home-route'
 import { useAuthStore } from '@/stores/auth'
 
 const APP_NAME = 'Dazzle Detailing'
@@ -20,10 +21,6 @@ declare module 'vue-router' {
     requiresAuth?: boolean
     roles?: Role[]
   }
-}
-
-export function homeRouteFor(role: Role): { name: string } {
-  return canCreateBookings(role) ? { name: 'booking' } : { name: 'employee' }
 }
 
 export const routes: RouteRecordRaw[] = [
