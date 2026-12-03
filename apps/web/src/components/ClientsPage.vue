@@ -437,64 +437,65 @@ const {
               <ReuseEmptyBody />
             </Empty>
           </TableEmpty>
-          <TableRow
-            v-else
-            v-for="(row, idx) in data"
-            :key="row.id"
-            class="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-            tabindex="0"
-            role="button"
-            :aria-label="`Открыть карточку клиента ${row.name || formatPhone(row.phone)}`"
-            @click="openDetail(row.id)"
-            @keydown.enter="openDetail(row.id)"
-            @keydown.space.prevent="openDetail(row.id)"
-          >
-            <TableCell class="px-4 text-muted-foreground tabular-nums">
-              {{ offset + idx + 1 }}
-            </TableCell>
-            <TableCell class="px-4">{{ row.name || '—' }}</TableCell>
-            <TableCell class="px-4 tabular-nums">
-              <button
-                type="button"
-                class="rounded px-1 py-0.5 text-left whitespace-nowrap hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                :title="`Скопировать ${formatPhone(row.phone)}`"
-                @click.stop="copyPhone(row.phone)"
-              >
-                {{ formatPhone(row.phone) }}
-              </button>
-            </TableCell>
-            <TableCell class="px-4 tabular-nums text-muted-foreground">
-              {{ formatCreatedAt(row.createdAt) }}
-            </TableCell>
-            <TableCell class="px-4">
-              <span v-if="row.cars.length === 0" class="text-muted-foreground">—</span>
-              <span v-else-if="row.cars.length === 1" class="truncate block">
-                {{ formatCar(row.cars[0]!) }}
-              </span>
-              <Popover v-else>
-                <PopoverTrigger as-child>
-                  <button
-                    type="button"
-                    class="inline-flex max-w-full items-center gap-1 rounded px-1 py-0.5 hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    @click.stop
-                  >
-                    <span class="truncate">{{ formatCar(row.cars[0]!) }}</span>
-                    <span class="shrink-0 text-muted-foreground">+{{ row.cars.length - 1 }}</span>
-                  </button>
-                </PopoverTrigger>
-                <PopoverContent class="w-64 p-2" align="start">
-                  <ul class="space-y-1 text-sm">
-                    <li v-for="car in row.cars" :key="car.id">{{ formatCar(car) }}</li>
-                  </ul>
-                </PopoverContent>
-              </Popover>
-            </TableCell>
-            <TableCell class="px-4 text-right">
-              <div class="inline-flex gap-1">
-                <ReuseRowActions :row="row" />
-              </div>
-            </TableCell>
-          </TableRow>
+          <template v-else>
+            <TableRow
+              v-for="(row, idx) in data"
+              :key="row.id"
+              class="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              tabindex="0"
+              role="button"
+              :aria-label="`Открыть карточку клиента ${row.name || formatPhone(row.phone)}`"
+              @click="openDetail(row.id)"
+              @keydown.enter="openDetail(row.id)"
+              @keydown.space.prevent="openDetail(row.id)"
+            >
+              <TableCell class="px-4 text-muted-foreground tabular-nums">
+                {{ offset + idx + 1 }}
+              </TableCell>
+              <TableCell class="px-4">{{ row.name || '—' }}</TableCell>
+              <TableCell class="px-4 tabular-nums">
+                <button
+                  type="button"
+                  class="rounded px-1 py-0.5 text-left whitespace-nowrap hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  :title="`Скопировать ${formatPhone(row.phone)}`"
+                  @click.stop="copyPhone(row.phone)"
+                >
+                  {{ formatPhone(row.phone) }}
+                </button>
+              </TableCell>
+              <TableCell class="px-4 tabular-nums text-muted-foreground">
+                {{ formatCreatedAt(row.createdAt) }}
+              </TableCell>
+              <TableCell class="px-4">
+                <span v-if="row.cars.length === 0" class="text-muted-foreground">—</span>
+                <span v-else-if="row.cars.length === 1" class="truncate block">
+                  {{ formatCar(row.cars[0]!) }}
+                </span>
+                <Popover v-else>
+                  <PopoverTrigger as-child>
+                    <button
+                      type="button"
+                      class="inline-flex max-w-full items-center gap-1 rounded px-1 py-0.5 hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      @click.stop
+                    >
+                      <span class="truncate">{{ formatCar(row.cars[0]!) }}</span>
+                      <span class="shrink-0 text-muted-foreground">+{{ row.cars.length - 1 }}</span>
+                    </button>
+                  </PopoverTrigger>
+                  <PopoverContent class="w-64 p-2" align="start">
+                    <ul class="space-y-1 text-sm">
+                      <li v-for="car in row.cars" :key="car.id">{{ formatCar(car) }}</li>
+                    </ul>
+                  </PopoverContent>
+                </Popover>
+              </TableCell>
+              <TableCell class="px-4 text-right">
+                <div class="inline-flex gap-1">
+                  <ReuseRowActions :row="row" />
+                </div>
+              </TableCell>
+            </TableRow>
+          </template>
         </TableBody>
       </Table>
 
@@ -541,41 +542,42 @@ const {
              поэтому копирование живет в самой карточке клиента, а список машин
              просто перечислен и обрезан по ширине. Кнопки правки и удаления
              остаются: в карточке клиента их нет. -->
-        <div
-          v-else
-          v-for="row in data"
-          :key="row.id"
-          class="flex cursor-pointer items-center gap-3 border-b border-border px-3 py-2.5 last:border-b-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-          tabindex="0"
-          role="button"
-          :aria-label="`Открыть карточку клиента ${row.name || formatPhone(row.phone)}`"
-          @click="openDetail(row.id)"
-          @keydown.enter="openDetail(row.id)"
-          @keydown.space.prevent="openDetail(row.id)"
-        >
-          <!-- Заголовок — имя, а у безымянного клиента телефон: строка «—» на
+        <template v-else>
+          <div
+            v-for="row in data"
+            :key="row.id"
+            class="flex cursor-pointer items-center gap-3 border-b border-border px-3 py-2.5 last:border-b-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            tabindex="0"
+            role="button"
+            :aria-label="`Открыть карточку клиента ${row.name || formatPhone(row.phone)}`"
+            @click="openDetail(row.id)"
+            @keydown.enter="openDetail(row.id)"
+            @keydown.space.prevent="openDetail(row.id)"
+          >
+            <!-- Заголовок — имя, а у безымянного клиента телефон: строка «—» на
                месте имени выглядела как пустая карточка. Поэтому телефон
                повторяется ниже только тогда, когда имя есть. -->
-          <div class="min-w-0 flex-1">
-            <div class="flex items-baseline gap-2">
-              <span class="truncate font-medium" :class="{ 'tabular-nums': !row.name }">
-                {{ row.name || formatPhone(row.phone) }}
-              </span>
-              <span class="ml-auto shrink-0 text-xs tabular-nums text-muted-foreground">
-                {{ formatCreatedAt(row.createdAt) }}
-              </span>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-baseline gap-2">
+                <span class="truncate font-medium" :class="{ 'tabular-nums': !row.name }">
+                  {{ row.name || formatPhone(row.phone) }}
+                </span>
+                <span class="ml-auto shrink-0 text-xs tabular-nums text-muted-foreground">
+                  {{ formatCreatedAt(row.createdAt) }}
+                </span>
+              </div>
+              <div v-if="row.name" class="text-sm tabular-nums text-muted-foreground">
+                {{ formatPhone(row.phone) }}
+              </div>
+              <div v-if="row.cars.length > 0" class="truncate text-xs text-muted-foreground">
+                {{ row.cars.map(formatCar).join(', ') }}
+              </div>
             </div>
-            <div v-if="row.name" class="text-sm tabular-nums text-muted-foreground">
-              {{ formatPhone(row.phone) }}
-            </div>
-            <div v-if="row.cars.length > 0" class="truncate text-xs text-muted-foreground">
-              {{ row.cars.map(formatCar).join(', ') }}
+            <div class="inline-flex shrink-0">
+              <ReuseRowActions :row="row" />
             </div>
           </div>
-          <div class="inline-flex shrink-0">
-            <ReuseRowActions :row="row" />
-          </div>
-        </div>
+        </template>
       </div>
 
       <TablePagination

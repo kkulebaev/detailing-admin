@@ -304,84 +304,88 @@ const {
             <TableEmpty v-else-if="sections.length === 0" :colspan="8">
               Прайс-лист пуст.
             </TableEmpty>
-            <template v-else v-for="section in sections" :key="section.id">
-              <TableRow class="bg-muted/30 hover:bg-muted/30">
-                <TableHead
-                  scope="colgroup"
-                  colspan="8"
-                  class="px-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
-                >
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <span>{{ section.name }}</span>
-                    <div class="flex items-center gap-1">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        class="h-7"
-                        @click="openCreateService(section.id)"
-                      >
-                        <Plus class="size-3.5" /> Услуга
-                      </Button>
-                      <ReuseSectionActions :section="section" />
-                    </div>
-                  </div>
-                </TableHead>
-              </TableRow>
-              <TableRow v-for="svc in section.services" :key="svc.id" class="align-top">
-                <TableCell class="px-4 font-medium whitespace-normal">
-                  {{ svc.name }}
-                  <Badge
-                    v-if="svc.countable"
-                    variant="secondary"
-                    class="ml-1.5 align-middle font-normal tabular-nums"
-                    title="Можно указать количество в записи"
+            <template v-else>
+              <template v-for="section in sections" :key="section.id">
+                <TableRow class="bg-muted/30 hover:bg-muted/30">
+                  <TableHead
+                    scope="colgroup"
+                    colspan="8"
+                    class="px-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
                   >
-                    ×N
-                  </Badge>
-                </TableCell>
-                <TableCell
-                  v-for="c in CLASS_COLUMNS"
-                  :key="c"
-                  class="px-4 text-right tabular-nums whitespace-nowrap"
-                >
-                  {{ formatClassPrice(svc, c) }}
-                </TableCell>
-                <TableCell
-                  class="px-4 text-right tabular-nums whitespace-nowrap"
-                  :class="{ 'text-muted-foreground': svc.durationMinutes === null }"
-                >
-                  {{
-                    svc.durationMinutes === null ? '—' : formatServiceDuration(svc.durationMinutes)
-                  }}
-                </TableCell>
-                <TableCell class="px-4 text-xs text-muted-foreground whitespace-pre-line">
-                  <span class="hidden md:inline">{{ svc.description || '' }}</span>
-                  <div class="flex justify-center md:hidden">
-                    <Popover v-if="svc.description">
-                      <PopoverTrigger as-child>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <span>{{ section.name }}</span>
+                      <div class="flex items-center gap-1">
                         <Button
-                          variant="outline"
-                          size="icon-sm"
-                          :aria-label="`Примечание к услуге ${svc.name}`"
+                          variant="ghost"
+                          size="sm"
+                          class="h-7"
+                          @click="openCreateService(section.id)"
                         >
-                          <Info class="size-4" />
+                          <Plus class="size-3.5" /> Услуга
                         </Button>
-                      </PopoverTrigger>
-                      <PopoverContent
-                        align="center"
-                        class="w-64 text-xs text-muted-foreground whitespace-pre-line"
-                      >
-                        {{ svc.description }}
-                      </PopoverContent>
-                    </Popover>
-                  </div>
-                </TableCell>
-                <TableCell class="px-4 text-right">
-                  <div class="inline-flex gap-1">
-                    <ReuseServiceActions :svc="svc" />
-                  </div>
-                </TableCell>
-              </TableRow>
+                        <ReuseSectionActions :section="section" />
+                      </div>
+                    </div>
+                  </TableHead>
+                </TableRow>
+                <TableRow v-for="svc in section.services" :key="svc.id" class="align-top">
+                  <TableCell class="px-4 font-medium whitespace-normal">
+                    {{ svc.name }}
+                    <Badge
+                      v-if="svc.countable"
+                      variant="secondary"
+                      class="ml-1.5 align-middle font-normal tabular-nums"
+                      title="Можно указать количество в записи"
+                    >
+                      ×N
+                    </Badge>
+                  </TableCell>
+                  <TableCell
+                    v-for="c in CLASS_COLUMNS"
+                    :key="c"
+                    class="px-4 text-right tabular-nums whitespace-nowrap"
+                  >
+                    {{ formatClassPrice(svc, c) }}
+                  </TableCell>
+                  <TableCell
+                    class="px-4 text-right tabular-nums whitespace-nowrap"
+                    :class="{ 'text-muted-foreground': svc.durationMinutes === null }"
+                  >
+                    {{
+                      svc.durationMinutes === null
+                        ? '—'
+                        : formatServiceDuration(svc.durationMinutes)
+                    }}
+                  </TableCell>
+                  <TableCell class="px-4 text-xs text-muted-foreground whitespace-pre-line">
+                    <span class="hidden md:inline">{{ svc.description || '' }}</span>
+                    <div class="flex justify-center md:hidden">
+                      <Popover v-if="svc.description">
+                        <PopoverTrigger as-child>
+                          <Button
+                            variant="outline"
+                            size="icon-sm"
+                            :aria-label="`Примечание к услуге ${svc.name}`"
+                          >
+                            <Info class="size-4" />
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent
+                          align="center"
+                          class="w-64 text-xs text-muted-foreground whitespace-pre-line"
+                        >
+                          {{ svc.description }}
+                        </PopoverContent>
+                      </Popover>
+                    </div>
+                  </TableCell>
+                  <TableCell class="px-4 text-right">
+                    <div class="inline-flex gap-1">
+                      <ReuseServiceActions :svc="svc" />
+                    </div>
+                  </TableCell>
+                </TableRow>
+              </template>
             </template>
           </TableBody>
         </Table>
@@ -409,116 +413,117 @@ const {
           Прайс-лист пуст.
         </p>
 
-        <div
-          v-else
-          v-for="section in sections"
-          :key="section.id"
-          class="border-b border-border last:border-b-0"
-        >
-          <div class="flex items-center gap-1 bg-muted/50 py-1.5 pr-1 pl-2">
-            <button
-              type="button"
-              class="flex min-w-0 flex-1 items-center gap-2 py-1 text-left"
-              :aria-expanded="openSections.has(section.id)"
-              @click="toggleSection(section.id)"
-            >
-              <ChevronRight
-                class="size-4 shrink-0 text-muted-foreground transition-transform"
-                :class="{ 'rotate-90': openSections.has(section.id) }"
-              />
-              <span
-                class="min-w-0 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+        <template v-else>
+          <div
+            v-for="section in sections"
+            :key="section.id"
+            class="border-b border-border last:border-b-0"
+          >
+            <div class="flex items-center gap-1 bg-muted/50 py-1.5 pr-1 pl-2">
+              <button
+                type="button"
+                class="flex min-w-0 flex-1 items-center gap-2 py-1 text-left"
+                :aria-expanded="openSections.has(section.id)"
+                @click="toggleSection(section.id)"
               >
-                {{ section.name }}
-              </span>
-              <span class="shrink-0 text-xs text-muted-foreground tabular-nums">
-                {{ section.services.length }}
-              </span>
-            </button>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              :aria-label="`Добавить услугу в раздел ${section.name}`"
-              @click="openCreateService(section.id)"
-            >
-              <Plus class="size-3.5" />
-            </Button>
-            <ReuseSectionActions :section="section" />
-          </div>
-
-          <template v-if="openSections.has(section.id)">
-            <p
-              v-if="section.services.length === 0"
-              class="border-t border-border px-3 py-3 text-sm text-muted-foreground"
-            >
-              В разделе нет услуг
-            </p>
-            <div
-              v-for="svc in section.services"
-              :key="svc.id"
-              class="border-t border-border px-3 py-2.5"
-            >
-              <div class="flex items-start gap-1">
-                <div class="min-w-0 flex-1 pt-1 font-medium">
-                  {{ svc.name }}
-                  <Badge
-                    v-if="svc.countable"
-                    variant="secondary"
-                    class="ml-1.5 align-middle font-normal tabular-nums"
-                    title="Можно указать количество в записи"
-                  >
-                    ×N
-                  </Badge>
-                </div>
-                <div class="inline-flex shrink-0">
-                  <Popover v-if="svc.description">
-                    <PopoverTrigger as-child>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        :aria-label="`Примечание к услуге ${svc.name}`"
-                      >
-                        <Info class="size-3.5" />
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent
-                      align="end"
-                      class="w-72 text-xs text-muted-foreground whitespace-pre-line"
-                    >
-                      {{ svc.description }}
-                    </PopoverContent>
-                  </Popover>
-                  <ReuseServiceActions :svc="svc" />
-                </div>
-              </div>
-
-              <!-- Одна цена на все классы занимает строку целиком, две и больше
-                   встают в две колонки. -->
-              <div
-                class="mt-1 grid gap-x-4"
-                :class="priceGroups(svc).length === 1 ? 'grid-cols-1' : 'grid-cols-2'"
-              >
-                <div
-                  v-for="group in priceGroups(svc)"
-                  :key="group.label"
-                  class="flex items-baseline justify-between gap-2 text-sm"
+                <ChevronRight
+                  class="size-4 shrink-0 text-muted-foreground transition-transform"
+                  :class="{ 'rotate-90': openSections.has(section.id) }"
+                />
+                <span
+                  class="min-w-0 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
                 >
-                  <span class="text-xs text-muted-foreground">{{ group.label }}</span>
-                  <span class="tabular-nums">{{ group.price }}</span>
-                </div>
-              </div>
-              <p
-                v-if="svc.durationMinutes !== null"
-                class="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums"
+                  {{ section.name }}
+                </span>
+                <span class="shrink-0 text-xs text-muted-foreground tabular-nums">
+                  {{ section.services.length }}
+                </span>
+              </button>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                :aria-label="`Добавить услугу в раздел ${section.name}`"
+                @click="openCreateService(section.id)"
               >
-                <Clock class="size-3.5" aria-hidden="true" />
-                <span class="sr-only">Время работ:</span>
-                {{ formatServiceDuration(svc.durationMinutes) }}
-                <template v-if="svc.countable">на единицу</template>
-              </p>
+                <Plus class="size-3.5" />
+              </Button>
+              <ReuseSectionActions :section="section" />
             </div>
-          </template>
-        </div>
+
+            <template v-if="openSections.has(section.id)">
+              <p
+                v-if="section.services.length === 0"
+                class="border-t border-border px-3 py-3 text-sm text-muted-foreground"
+              >
+                В разделе нет услуг
+              </p>
+              <div
+                v-for="svc in section.services"
+                :key="svc.id"
+                class="border-t border-border px-3 py-2.5"
+              >
+                <div class="flex items-start gap-1">
+                  <div class="min-w-0 flex-1 pt-1 font-medium">
+                    {{ svc.name }}
+                    <Badge
+                      v-if="svc.countable"
+                      variant="secondary"
+                      class="ml-1.5 align-middle font-normal tabular-nums"
+                      title="Можно указать количество в записи"
+                    >
+                      ×N
+                    </Badge>
+                  </div>
+                  <div class="inline-flex shrink-0">
+                    <Popover v-if="svc.description">
+                      <PopoverTrigger as-child>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          :aria-label="`Примечание к услуге ${svc.name}`"
+                        >
+                          <Info class="size-3.5" />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent
+                        align="end"
+                        class="w-72 text-xs text-muted-foreground whitespace-pre-line"
+                      >
+                        {{ svc.description }}
+                      </PopoverContent>
+                    </Popover>
+                    <ReuseServiceActions :svc="svc" />
+                  </div>
+                </div>
+
+                <!-- Одна цена на все классы занимает строку целиком, две и больше
+                   встают в две колонки. -->
+                <div
+                  class="mt-1 grid gap-x-4"
+                  :class="priceGroups(svc).length === 1 ? 'grid-cols-1' : 'grid-cols-2'"
+                >
+                  <div
+                    v-for="group in priceGroups(svc)"
+                    :key="group.label"
+                    class="flex items-baseline justify-between gap-2 text-sm"
+                  >
+                    <span class="text-xs text-muted-foreground">{{ group.label }}</span>
+                    <span class="tabular-nums">{{ group.price }}</span>
+                  </div>
+                </div>
+                <p
+                  v-if="svc.durationMinutes !== null"
+                  class="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums"
+                >
+                  <Clock class="size-3.5" aria-hidden="true" />
+                  <span class="sr-only">Время работ:</span>
+                  {{ formatServiceDuration(svc.durationMinutes) }}
+                  <template v-if="svc.countable">на единицу</template>
+                </p>
+              </div>
+            </template>
+          </div>
+        </template>
       </div>
     </div>
 

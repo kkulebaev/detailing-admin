@@ -1073,118 +1073,119 @@ function formatCreatedAt(iso: string): string {
               </TableCell>
             </TableRow>
           </template>
-          <TableRow
-            v-else
-            v-for="(row, index) in items"
-            :key="row.id"
-            :class="readinessRowClass(row.readiness)"
-          >
-            <!-- Сквозной номер по хронологии, консистентный между страницами
-                   (учитывает offset): у самой ранней записи 1 при любой сортировке. -->
-            <TableCell
-              class="px-4 align-top text-right tabular-nums text-muted-foreground"
-              :title="createdTitle(row)"
+          <template v-else>
+            <TableRow
+              v-for="(row, index) in items"
+              :key="row.id"
+              :class="readinessRowClass(row.readiness)"
             >
-              {{ sort === 'desc' ? total - offset - index : offset + index + 1 }}
-            </TableCell>
-            <TableCell class="px-4 align-top tabular-nums whitespace-normal">
-              {{ formatDateCell(row) }}
-            </TableCell>
-            <TableCell class="px-4 align-top tabular-nums">
-              {{ formatTimeCell(row) }}
-            </TableCell>
-            <TableCell class="px-4 align-top whitespace-normal">{{ row.name || '—' }}</TableCell>
-            <TableCell class="px-4 align-top tabular-nums">
-              {{ row.phone ? formatPhone(row.phone) : '—' }}
-            </TableCell>
-            <TableCell class="px-4 align-top whitespace-normal">{{ row.car || '—' }}</TableCell>
-            <TableCell class="px-4 align-top">
-              <!-- `service` разделен переводами строк (строка на секцию
+              <!-- Сквозной номер по хронологии, консистентный между страницами
+                   (учитывает offset): у самой ранней записи 1 при любой сортировке. -->
+              <TableCell
+                class="px-4 align-top text-right tabular-nums text-muted-foreground"
+                :title="createdTitle(row)"
+              >
+                {{ sort === 'desc' ? total - offset - index : offset + index + 1 }}
+              </TableCell>
+              <TableCell class="px-4 align-top tabular-nums whitespace-normal">
+                {{ formatDateCell(row) }}
+              </TableCell>
+              <TableCell class="px-4 align-top tabular-nums">
+                {{ formatTimeCell(row) }}
+              </TableCell>
+              <TableCell class="px-4 align-top whitespace-normal">{{ row.name || '—' }}</TableCell>
+              <TableCell class="px-4 align-top tabular-nums">
+                {{ row.phone ? formatPhone(row.phone) : '—' }}
+              </TableCell>
+              <TableCell class="px-4 align-top whitespace-normal">{{ row.car || '—' }}</TableCell>
+              <TableCell class="px-4 align-top">
+                <!-- `service` разделен переводами строк (строка на секцию
                      прайса); выводим его вертикальным списком, чтобы колонка
                      оставалась узкой, а не тянулась одной широкой строкой. -->
-              <span class="block max-w-56 whitespace-pre-line leading-snug" :title="row.service">
-                {{ row.service || '—' }}
-              </span>
-            </TableCell>
-            <TableCell
-              v-if="canSeeAmounts"
-              class="px-4 align-top text-right whitespace-nowrap tabular-nums"
-            >
-              <!-- Пунктирное подчеркивание сигналит, что у суммы есть формула,
+                <span class="block max-w-56 whitespace-pre-line leading-snug" :title="row.service">
+                  {{ row.service || '—' }}
+                </span>
+              </TableCell>
+              <TableCell
+                v-if="canSeeAmounts"
+                class="px-4 align-top text-right whitespace-nowrap tabular-nums"
+              >
+                <!-- Пунктирное подчеркивание сигналит, что у суммы есть формула,
                      показываемая тултипом при наведении. -->
-              <span
-                :class="
-                  row.amountFormula
-                    ? 'underline decoration-dotted decoration-muted-foreground/60 underline-offset-4'
-                    : ''
-                "
-                :title="row.amountFormula ?? ''"
-              >
-                {{ row.amount != null ? formatAmount(row.amount) : '—' }}
-              </span>
-            </TableCell>
-            <TableCell v-if="canEdit" class="px-4 align-top">
-              <Select
-                :model-value="readinessSelectValue(row)"
-                :disabled="savingReadiness[row.id]"
-                @update:model-value="(v) => onReadinessChange(row, String(v))"
-              >
-                <SelectTrigger size="sm" class="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem :value="READINESS_NONE">—</SelectItem>
-                  <SelectItem v-for="r in READINESS" :key="r" :value="r">{{ r }}</SelectItem>
-                </SelectContent>
-              </Select>
-            </TableCell>
-            <TableCell v-else class="px-4 align-top">
-              {{ row.readiness || '—' }}
-            </TableCell>
-            <TableCell class="px-4 align-top whitespace-normal">{{
-              row.master.length ? row.master.join(', ') : '—'
-            }}</TableCell>
-            <TableCell class="px-4 align-top whitespace-normal">
-              {{ row.responsible || '—' }}
-            </TableCell>
-            <TableCell class="px-4 align-top whitespace-normal text-muted-foreground">
-              {{ row.note || '—' }}
-            </TableCell>
-            <TableCell v-if="canEdit" class="px-4 align-top text-right">
-              <!-- На телефоне кнопки крупнее и дальше друг от друга: по иконкам 32 px
+                <span
+                  :class="
+                    row.amountFormula
+                      ? 'underline decoration-dotted decoration-muted-foreground/60 underline-offset-4'
+                      : ''
+                  "
+                  :title="row.amountFormula ?? ''"
+                >
+                  {{ row.amount != null ? formatAmount(row.amount) : '—' }}
+                </span>
+              </TableCell>
+              <TableCell v-if="canEdit" class="px-4 align-top">
+                <Select
+                  :model-value="readinessSelectValue(row)"
+                  :disabled="savingReadiness[row.id]"
+                  @update:model-value="(v) => onReadinessChange(row, String(v))"
+                >
+                  <SelectTrigger size="sm" class="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem :value="READINESS_NONE">—</SelectItem>
+                    <SelectItem v-for="r in READINESS" :key="r" :value="r">{{ r }}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </TableCell>
+              <TableCell v-else class="px-4 align-top">
+                {{ row.readiness || '—' }}
+              </TableCell>
+              <TableCell class="px-4 align-top whitespace-normal">{{
+                row.master.length ? row.master.join(', ') : '—'
+              }}</TableCell>
+              <TableCell class="px-4 align-top whitespace-normal">
+                {{ row.responsible || '—' }}
+              </TableCell>
+              <TableCell class="px-4 align-top whitespace-normal text-muted-foreground">
+                {{ row.note || '—' }}
+              </TableCell>
+              <TableCell v-if="canEdit" class="px-4 align-top text-right">
+                <!-- На телефоне кнопки крупнее и дальше друг от друга: по иконкам 32 px
                    рядом легко попасть в «Удалить» вместо «Изменить». -->
-              <div class="inline-flex gap-2 sm:gap-1">
-                <Button
-                  v-if="isAdmin"
-                  variant="ghost"
-                  size="icon-sm"
-                  class="size-10 sm:size-8"
-                  :aria-label="`История изменений записи ${row.name || row.phone}`"
-                  @click="openDetails(row, { history: true })"
-                >
-                  <History class="size-3.5" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  class="size-10 sm:size-8"
-                  :aria-label="`Редактировать запись ${row.name || row.phone}`"
-                  @click="openEdit(row)"
-                >
-                  <Pencil class="size-3.5" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  class="size-10 sm:size-8"
-                  :aria-label="`Удалить запись ${row.name || row.phone}`"
-                  @click="askDelete(row)"
-                >
-                  <Trash2 class="size-3.5" />
-                </Button>
-              </div>
-            </TableCell>
-          </TableRow>
+                <div class="inline-flex gap-2 sm:gap-1">
+                  <Button
+                    v-if="isAdmin"
+                    variant="ghost"
+                    size="icon-sm"
+                    class="size-10 sm:size-8"
+                    :aria-label="`История изменений записи ${row.name || row.phone}`"
+                    @click="openDetails(row, { history: true })"
+                  >
+                    <History class="size-3.5" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    class="size-10 sm:size-8"
+                    :aria-label="`Редактировать запись ${row.name || row.phone}`"
+                    @click="openEdit(row)"
+                  >
+                    <Pencil class="size-3.5" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    class="size-10 sm:size-8"
+                    :aria-label="`Удалить запись ${row.name || row.phone}`"
+                    @click="askDelete(row)"
+                  >
+                    <Trash2 class="size-3.5" />
+                  </Button>
+                </div>
+              </TableCell>
+            </TableRow>
+          </template>
         </TableBody>
       </Table>
 

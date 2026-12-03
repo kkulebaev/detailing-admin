@@ -207,79 +207,80 @@ const {
           Список мастеров пуст.
         </p>
 
-        <div
-          v-else
-          v-for="(master, idx) in rows"
-          :key="master.id"
-          class="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-4 py-3 last:border-b-0"
-        >
-          <div class="flex min-w-0 flex-1 flex-col">
-            <span class="truncate font-medium">{{ master.name }}</span>
-            <span
-              v-if="rulesOf(master).length > 0"
-              class="text-xs break-words text-muted-foreground"
-              data-testid="work-rules-summary"
-            >
-              {{ rulesSummary(master) }}
-            </span>
-          </div>
-
-          <Badge
-            v-if="master.canBeResponsible"
-            variant="secondary"
-            class="gap-1"
-            title="Ответственный"
+        <template v-else>
+          <div
+            v-for="(master, idx) in rows"
+            :key="master.id"
+            class="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-4 py-3 last:border-b-0"
           >
-            <ShieldCheck class="size-3.5" />
-            <span class="hidden sm:inline">Ответственный</span>
-          </Badge>
+            <div class="flex min-w-0 flex-1 flex-col">
+              <span class="truncate font-medium">{{ master.name }}</span>
+              <span
+                v-if="rulesOf(master).length > 0"
+                class="text-xs break-words text-muted-foreground"
+                data-testid="work-rules-summary"
+              >
+                {{ rulesSummary(master) }}
+              </span>
+            </div>
 
-          <div class="ml-auto inline-flex items-center gap-1">
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              :disabled="idx === 0 || reordering"
-              :aria-label="`Поднять ${master.name}`"
-              @click="move(idx, -1)"
+            <Badge
+              v-if="master.canBeResponsible"
+              variant="secondary"
+              class="gap-1"
+              title="Ответственный"
             >
-              <ChevronUp class="size-3.5" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              :disabled="idx === rows.length - 1 || reordering"
-              :aria-label="`Опустить ${master.name}`"
-              @click="move(idx, 1)"
-            >
-              <ChevronDown class="size-3.5" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              :aria-label="`Виды работ ${master.name}`"
-              title="Виды работ и оплата"
-              @click="openRules(master)"
-            >
-              <Wrench class="size-3.5" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              :aria-label="`Редактировать ${master.name}`"
-              @click="openEdit(master)"
-            >
-              <Pencil class="size-3.5" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              :aria-label="`Удалить ${master.name}`"
-              @click="askDelete(master)"
-            >
-              <Trash2 class="size-3.5" />
-            </Button>
+              <ShieldCheck class="size-3.5" />
+              <span class="hidden sm:inline">Ответственный</span>
+            </Badge>
+
+            <div class="ml-auto inline-flex items-center gap-1">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                :disabled="idx === 0 || reordering"
+                :aria-label="`Поднять ${master.name}`"
+                @click="move(idx, -1)"
+              >
+                <ChevronUp class="size-3.5" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                :disabled="idx === rows.length - 1 || reordering"
+                :aria-label="`Опустить ${master.name}`"
+                @click="move(idx, 1)"
+              >
+                <ChevronDown class="size-3.5" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                :aria-label="`Виды работ ${master.name}`"
+                title="Виды работ и оплата"
+                @click="openRules(master)"
+              >
+                <Wrench class="size-3.5" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                :aria-label="`Редактировать ${master.name}`"
+                @click="openEdit(master)"
+              >
+                <Pencil class="size-3.5" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                :aria-label="`Удалить ${master.name}`"
+                @click="askDelete(master)"
+              >
+                <Trash2 class="size-3.5" />
+              </Button>
+            </div>
           </div>
-        </div>
+        </template>
       </div>
     </div>
 

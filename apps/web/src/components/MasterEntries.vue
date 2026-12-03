@@ -88,58 +88,59 @@ function formatDateShort(iso: string): string {
       </div>
     </div>
 
-    <div
-      v-else
-      v-for="entry in entries"
-      :key="`${entry.kind}-${entry.id}`"
-      class="flex items-start gap-2 bg-muted py-2 pr-2 pl-4"
-    >
-      <div class="min-w-0 flex-1 border-l-2 border-muted-foreground/30 pl-3">
-        <div class="text-sm tabular-nums">{{ formatDateShort(salaryEntryDate(entry)) }}</div>
-        <div class="text-xs text-muted-foreground tabular-nums">
-          <template v-if="entry.kind === 'hours'">
-            {{ formatHours(entry.minutes) }} ч × {{ formatAmount(entry.rateSnapshot) }} ₽
-          </template>
-          <template v-else>разовая</template>
-        </div>
-        <div v-if="entry.note" class="text-xs text-muted-foreground">{{ entry.note }}</div>
-      </div>
-
-      <span
-        class="shrink-0 pt-0.5 text-sm tabular-nums"
-        :class="{ 'text-destructive': entry.kind === 'payout' && entry.amount < 0 }"
+    <template v-else>
+      <div
+        v-for="entry in entries"
+        :key="`${entry.kind}-${entry.id}`"
+        class="flex items-start gap-2 bg-muted py-2 pr-2 pl-4"
       >
-        {{
-          entry.kind === 'hours'
-            ? formatEntryAmount(entry.minutes, entry.rateSnapshot)
-            : formatSigned(entry.amount)
-        }}
-        ₽
-      </span>
+        <div class="min-w-0 flex-1 border-l-2 border-muted-foreground/30 pl-3">
+          <div class="text-sm tabular-nums">{{ formatDateShort(salaryEntryDate(entry)) }}</div>
+          <div class="text-xs text-muted-foreground tabular-nums">
+            <template v-if="entry.kind === 'hours'">
+              {{ formatHours(entry.minutes) }} ч × {{ formatAmount(entry.rateSnapshot) }} ₽
+            </template>
+            <template v-else>разовая</template>
+          </div>
+          <div v-if="entry.note" class="text-xs text-muted-foreground">{{ entry.note }}</div>
+        </div>
 
-      <div class="inline-flex shrink-0">
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          :aria-label="`${
-            entry.kind === 'hours' ? 'Редактировать запись' : 'Редактировать выплату'
-          } за ${formatDate(salaryEntryDate(entry))}`"
-          @click="emit('edit', entry)"
+        <span
+          class="shrink-0 pt-0.5 text-sm tabular-nums"
+          :class="{ 'text-destructive': entry.kind === 'payout' && entry.amount < 0 }"
         >
-          <Pencil class="size-3.5" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          :aria-label="`${
-            entry.kind === 'hours' ? 'Удалить запись' : 'Удалить выплату'
-          } за ${formatDate(salaryEntryDate(entry))}`"
-          @click="emit('delete', entry)"
-        >
-          <Trash2 class="size-3.5" />
-        </Button>
+          {{
+            entry.kind === 'hours'
+              ? formatEntryAmount(entry.minutes, entry.rateSnapshot)
+              : formatSigned(entry.amount)
+          }}
+          ₽
+        </span>
+
+        <div class="inline-flex shrink-0">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            :aria-label="`${
+              entry.kind === 'hours' ? 'Редактировать запись' : 'Редактировать выплату'
+            } за ${formatDate(salaryEntryDate(entry))}`"
+            @click="emit('edit', entry)"
+          >
+            <Pencil class="size-3.5" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            :aria-label="`${
+              entry.kind === 'hours' ? 'Удалить запись' : 'Удалить выплату'
+            } за ${formatDate(salaryEntryDate(entry))}`"
+            @click="emit('delete', entry)"
+          >
+            <Trash2 class="size-3.5" />
+          </Button>
+        </div>
       </div>
-    </div>
+    </template>
   </template>
 
   <!-- ── Таблица: подстроки под строкой мастера ───────────────────────────── -->
@@ -173,63 +174,64 @@ function formatDateShort(iso: string): string {
 
     <!-- Id уникальны внутри своей таблицы, но не между двумя — префикс вида
          сохраняет ключ уникальным, когда у часов и выплаты совпал id. -->
-    <TableRow
-      v-else
-      v-for="entry in entries"
-      :key="`${entry.kind}-${entry.id}`"
-      class="bg-muted hover:bg-muted/70"
-    >
-      <TableCell class="py-2 pr-4 pl-6 align-middle whitespace-normal">
-        <div class="border-l-2 border-muted-foreground/30 pl-4">
-          <div class="tabular-nums">{{ formatDate(salaryEntryDate(entry)) }}</div>
-          <div v-if="entry.note" class="text-xs text-muted-foreground">{{ entry.note }}</div>
-        </div>
-      </TableCell>
-      <TableCell class="px-4 py-2 text-right align-middle tabular-nums text-muted-foreground">
-        {{ entry.kind === 'hours' ? formatAmount(entry.rateSnapshot) : '—' }}
-      </TableCell>
-      <TableCell class="px-4 py-2 text-right align-middle tabular-nums">
-        {{ entry.kind === 'hours' ? formatHours(entry.minutes) : '—' }}
-      </TableCell>
-      <TableCell class="px-4 py-2 text-right align-middle tabular-nums text-muted-foreground">
-        {{ entry.kind === 'hours' ? formatEntryAmount(entry.minutes, entry.rateSnapshot) : '—' }}
-      </TableCell>
-      <TableCell
-        class="px-4 py-2 text-right align-middle tabular-nums"
-        :class="{
-          'text-muted-foreground': entry.kind === 'hours',
-          'text-destructive': entry.kind === 'payout' && entry.amount < 0,
-        }"
+    <template v-else>
+      <TableRow
+        v-for="entry in entries"
+        :key="`${entry.kind}-${entry.id}`"
+        class="bg-muted hover:bg-muted/70"
       >
-        {{ entry.kind === 'payout' ? formatSigned(entry.amount) : '—' }}
-      </TableCell>
-      <TableCell class="px-4 py-2 text-right align-middle text-muted-foreground">—</TableCell>
-      <TableCell class="px-4 py-2 text-right align-middle">
-        <div class="inline-flex gap-1">
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            :title="entry.kind === 'hours' ? 'Редактировать запись' : 'Редактировать выплату'"
-            :aria-label="`${
-              entry.kind === 'hours' ? 'Редактировать запись' : 'Редактировать выплату'
-            } за ${formatDate(salaryEntryDate(entry))}`"
-            @click="emit('edit', entry)"
-          >
-            <Pencil class="size-3.5" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            :title="entry.kind === 'hours' ? 'Удалить запись' : 'Удалить выплату'"
-            :aria-label="`${
-              entry.kind === 'hours' ? 'Удалить запись' : 'Удалить выплату'
-            } за ${formatDate(salaryEntryDate(entry))}`"
-            @click="emit('delete', entry)"
-          >
-            <Trash2 class="size-3.5" />
-          </Button>
-        </div>
-      </TableCell>
-    </TableRow>
+        <TableCell class="py-2 pr-4 pl-6 align-middle whitespace-normal">
+          <div class="border-l-2 border-muted-foreground/30 pl-4">
+            <div class="tabular-nums">{{ formatDate(salaryEntryDate(entry)) }}</div>
+            <div v-if="entry.note" class="text-xs text-muted-foreground">{{ entry.note }}</div>
+          </div>
+        </TableCell>
+        <TableCell class="px-4 py-2 text-right align-middle tabular-nums text-muted-foreground">
+          {{ entry.kind === 'hours' ? formatAmount(entry.rateSnapshot) : '—' }}
+        </TableCell>
+        <TableCell class="px-4 py-2 text-right align-middle tabular-nums">
+          {{ entry.kind === 'hours' ? formatHours(entry.minutes) : '—' }}
+        </TableCell>
+        <TableCell class="px-4 py-2 text-right align-middle tabular-nums text-muted-foreground">
+          {{ entry.kind === 'hours' ? formatEntryAmount(entry.minutes, entry.rateSnapshot) : '—' }}
+        </TableCell>
+        <TableCell
+          class="px-4 py-2 text-right align-middle tabular-nums"
+          :class="{
+            'text-muted-foreground': entry.kind === 'hours',
+            'text-destructive': entry.kind === 'payout' && entry.amount < 0,
+          }"
+        >
+          {{ entry.kind === 'payout' ? formatSigned(entry.amount) : '—' }}
+        </TableCell>
+        <TableCell class="px-4 py-2 text-right align-middle text-muted-foreground">—</TableCell>
+        <TableCell class="px-4 py-2 text-right align-middle">
+          <div class="inline-flex gap-1">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              :title="entry.kind === 'hours' ? 'Редактировать запись' : 'Редактировать выплату'"
+              :aria-label="`${
+                entry.kind === 'hours' ? 'Редактировать запись' : 'Редактировать выплату'
+              } за ${formatDate(salaryEntryDate(entry))}`"
+              @click="emit('edit', entry)"
+            >
+              <Pencil class="size-3.5" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              :title="entry.kind === 'hours' ? 'Удалить запись' : 'Удалить выплату'"
+              :aria-label="`${
+                entry.kind === 'hours' ? 'Удалить запись' : 'Удалить выплату'
+              } за ${formatDate(salaryEntryDate(entry))}`"
+              @click="emit('delete', entry)"
+            >
+              <Trash2 class="size-3.5" />
+            </Button>
+          </div>
+        </TableCell>
+      </TableRow>
+    </template>
   </template>
 </template>

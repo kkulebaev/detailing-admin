@@ -700,20 +700,22 @@ const topRows = computed<AnalyticsTopClient[]>(() => clients.value?.topBySum ?? 
                 </TableHeader>
                 <TableBody>
                   <TableEmpty v-if="!topRows.length" :colspan="4">Нет данных за период</TableEmpty>
-                  <TableRow v-for="row in topRows" v-else :key="row.clientId">
-                    <TableCell class="max-w-32 px-2 whitespace-normal sm:max-w-56 sm:px-4">
-                      {{ row.name || '—' }}
-                    </TableCell>
-                    <TableCell class="px-2 tabular-nums sm:px-4">{{
-                      formatPhone(row.phone)
-                    }}</TableCell>
-                    <TableCell class="px-2 text-right tabular-nums sm:px-4">
-                      {{ formatAmount(row.sum) }}
-                    </TableCell>
-                    <TableCell class="px-2 text-right tabular-nums sm:px-4">{{
-                      row.visits
-                    }}</TableCell>
-                  </TableRow>
+                  <template v-else>
+                    <TableRow v-for="row in topRows" :key="row.clientId">
+                      <TableCell class="max-w-32 px-2 whitespace-normal sm:max-w-56 sm:px-4">
+                        {{ row.name || '—' }}
+                      </TableCell>
+                      <TableCell class="px-2 tabular-nums sm:px-4">{{
+                        formatPhone(row.phone)
+                      }}</TableCell>
+                      <TableCell class="px-2 text-right tabular-nums sm:px-4">
+                        {{ formatAmount(row.sum) }}
+                      </TableCell>
+                      <TableCell class="px-2 text-right tabular-nums sm:px-4">{{
+                        row.visits
+                      }}</TableCell>
+                    </TableRow>
+                  </template>
                 </TableBody>
               </Table>
             </div>
