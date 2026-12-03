@@ -263,7 +263,7 @@ curl https://<detailing-api>/healthz
 ```bash
 pnpm test        # vitest во всех пакетах (Sheets и Telegram замоканы)
 pnpm typecheck   # tsrs во всех пакетах, .vue — через Vize
-pnpm lint        # eslint
+pnpm lint        # oxlint
 pnpm deadcode    # fallow: неиспользуемые файлы, экспорты, зависимости, циклы импортов
 pnpm health      # fallow: сложность кода, падает при оценке ниже 85
 pnpm dupes       # fallow: дублирование кода, падает при доле дублей выше 2%

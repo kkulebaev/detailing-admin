@@ -19,7 +19,7 @@ pnpm dev          # web (5173) + api (3000); Vite proxies /api to localhost:3000
 pnpm build        # tsrs + vite (web), tsdown (api)
 pnpm test         # vitest in all packages
 pnpm typecheck    # tsrs --noEmit (a bare `tsrs -p tsconfig.json` in apps/web checks nothing — root tsconfig only has references)
-pnpm lint         # eslint, whole workspace
+pnpm lint         # oxlint (+ oxlint-plugin-vize for templates), whole workspace
 pnpm fmt          # oxfmt rewrite (fmt:check only reports)
 pnpm deadcode     # fallow: unused files/exports/deps, cycles
 pnpm health       # fallow: fails below score 85

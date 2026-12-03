@@ -9,6 +9,6 @@
 // Colada отдает их через `state.error` / `asyncStatus === 'error'`).
 export async function unwrap<T>(call: () => Promise<{ data: unknown }>): Promise<T> {
   const { data } = await call()
-  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
+  // oxlint-disable-next-line typescript/consistent-type-assertions
   return data as T
 }

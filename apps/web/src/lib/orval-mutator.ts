@@ -56,6 +56,6 @@ export async function orvalFetch<T extends OrvalEnvelope<unknown>>(
   const body = bodylessStatuses.includes(res.status) ? null : await res.text()
   const data: unknown = body ? JSON.parse(body) : {}
   const envelope: OrvalEnvelope<unknown> = { data, status: res.status, headers: res.headers }
-  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
+  // oxlint-disable-next-line typescript/consistent-type-assertions
   return envelope as T
 }
