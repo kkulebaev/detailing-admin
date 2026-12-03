@@ -17,7 +17,7 @@ import { defineConfig } from 'oxlint'
 import { configs as vizeConfigs } from 'oxlint-plugin-vize'
 
 export default defineConfig({
-  plugins: ['typescript', 'import', 'vue', 'vitest'],
+  plugins: ['typescript', 'import', 'vue', 'vitest', 'unicorn'],
   jsPlugins: ['oxlint-plugin-vize'],
   categories: { correctness: 'error', suspicious: 'error' },
   // incremental: иначе мост молча отбрасывает vize-правила вне активного пресета,
@@ -36,6 +36,23 @@ export default defineConfig({
   rules: {
     'typescript/consistent-type-assertions': ['error', { assertionStyle: 'never' }],
     'import/first': 'error',
+    eqeqeq: ['error', 'always', { null: 'ignore' }],
+    'no-console': 'error',
+    'no-param-reassign': 'error',
+    'typescript/no-explicit-any': 'error',
+    'unicorn/prefer-number-properties': 'error',
+    'unicorn/explicit-length-check': 'error',
+    // Сортировка на месте в computed молча мутирует реактивный источник.
+    'unicorn/no-array-sort': 'error',
+    'unicorn/no-useless-spread': 'error',
+    'unicorn/prefer-set-has': 'error',
+    // Плагин unicorn подключен ради правил выше; его правила из категорий по умолчанию
+    // здесь не нужны: фабрики во вложенных функциях и thenable-фейки в тестах намеренные,
+    // а postMessage в sw.js — это Client.postMessage без targetOrigin.
+    'unicorn/consistent-function-scoping': 'off',
+    'unicorn/no-thenable': 'off',
+    'unicorn/no-array-reverse': 'off',
+    'unicorn/require-post-message-target-origin': 'off',
     // Одноименная переменная во вложенном скоупе здесь почти всегда намеренная: `row`
     // из транзакции наружу, параметры `it.each`, `resolve` у thenable-фейков.
     'no-shadow': 'off',
@@ -78,6 +95,8 @@ export default defineConfig({
         'vue/valid-define-options': 'error',
         'vue/valid-define-props': 'error',
         'vue/valid-next-tick': 'error',
+        'vue/define-props-declaration': 'error',
+        'vue/define-emits-declaration': 'error',
         ...vizeConfigs.happyPath,
         // SPA без SSR: браузерные глобалы в setup допустимы.
         'vize/ssr/no-browser-globals-in-ssr': 'off',
