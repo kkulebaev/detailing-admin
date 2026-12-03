@@ -1,15 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
-vi.mock('../src/env.js', () => ({
+vi.mock('../src/env.js', async () => ({
   env: {
     PORT: 3000,
     SPREADSHEET_ID: 'test-sheet-id',
     SHEET_NAME: 'Запись 2026',
     GOOGLE_SERVICE_ACCOUNT_JSON_B64: Buffer.from('{}').toString('base64'),
-    JWT_SECRET: 'test-jwt-secret-at-least-32-chars-long',
-    AUTH_COOKIE_SECURE: false,
-    AUTH_COOKIE_SAMESITE: 'lax',
-    AUTH_TOKEN_TTL_SECONDS: 86400,
+    ...(await import('./auth-env.js')).AUTH_ENV,
     WEB_ORIGIN: 'http://localhost:5173',
     LOG_LEVEL: 'silent',
   },
