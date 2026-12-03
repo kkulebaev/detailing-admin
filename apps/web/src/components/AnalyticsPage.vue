@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref, shallowRef, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { Calendar as CalendarIcon, Minus, TrendingDown, TrendingUp } from '@lucide/vue'
 import type { DateRange, DateValue } from 'reka-ui'
 import { CalendarDate, getLocalTimeZone, parseDate, today } from '@internationalized/date'
@@ -15,6 +15,7 @@ import { formatPhone } from '@/lib/phone'
 import { buildMonthOptions, MONTH_NAMES } from '@/lib/month-options'
 import { useAnalyticsOverviewQuery } from '@/lib/queries'
 import { dayRangeParam, enumParam, useQueryParam } from '@/composables/use-query-param'
+import { useDelayedSkeleton } from '@/composables/use-delayed-skeleton'
 import type { GetApiAnalyticsOverviewParams } from '@/lib/analytics-api'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -191,19 +192,7 @@ const { data: queryData, error: queryError, asyncStatus } = useAnalyticsOverview
 // в этот момент false.
 const loading = computed(() => asyncStatus.value === 'loading' && queryData.value === undefined)
 
-// Показываем скелетон с задержкой, чтобы он не мелькал при быстрой загрузке.
-const showSkeleton = ref(false)
-let skeletonTimer: ReturnType<typeof setTimeout> | undefined
-watch(
-  loading,
-  (isLoading) => {
-    clearTimeout(skeletonTimer)
-    if (isLoading) skeletonTimer = setTimeout(() => (showSkeleton.value = true), 200)
-    else showSkeleton.value = false
-  },
-  { immediate: true },
-)
-onUnmounted(() => clearTimeout(skeletonTimer))
+const showSkeleton = useDelayedSkeleton(loading)
 
 const error = computed<string | null>(() => {
   if (queryError.value) return 'Сетевая ошибка при загрузке аналитики'

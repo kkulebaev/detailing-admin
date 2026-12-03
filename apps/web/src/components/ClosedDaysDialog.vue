@@ -15,6 +15,7 @@ import { MONTH_NAMES } from '@/lib/month-options'
 import { CLOSED_DAYS_KEY, useClosedDaysQuery } from '@/lib/queries'
 import { addClosedDays, removeClosedDay } from '@/lib/schedule-api'
 import { dayLabel } from '@/lib/schedule-format'
+import WeekdayHeader from '@/components/WeekdayHeader.vue'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -252,16 +253,7 @@ function removeLabel(g: DayGroup): string {
               <ChevronRight class="size-4" />
             </Button>
           </div>
-          <div class="mb-2 grid grid-cols-7 gap-1">
-            <div
-              v-for="(w, i) in WEEKDAY_SHORT"
-              :key="w"
-              class="text-center text-xs"
-              :class="isClosedWeekday(i) ? 'text-destructive/80' : 'text-muted-foreground'"
-            >
-              {{ w }}
-            </div>
-          </div>
+          <WeekdayHeader :is-closed-weekday="isClosedWeekday" />
           <div class="grid grid-cols-7 gap-1">
             <div v-for="b in leadingBlanks" :key="`blank-${b}`" />
             <button

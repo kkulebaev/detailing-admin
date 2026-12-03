@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { ChevronDown, ChevronUp, Pencil, Plus, ShieldCheck, Trash2, Wrench } from '@lucide/vue'
 import { toast } from 'vue-sonner'
+import { useDeleteConfirm } from '@/composables/use-delete-confirm'
 import {
   deleteMaster as apiDeleteMaster,
   reorderMasters as apiReorderMasters,
@@ -20,15 +21,7 @@ import { describeTarget, formatPay, sortByPricelist } from '@/lib/work-rules'
 import MasterFormDialog from './MasterFormDialog.vue'
 import MasterWorkRulesDialog from './MasterWorkRulesDialog.vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+import ConfirmDeleteDialog from '@/components/ConfirmDeleteDialog.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -113,11 +106,6 @@ function openRules(master: Master) {
   rulesDialogOpen.value = true
 }
 
-const deleteDialogOpen = ref(false)
-const deleteTarget = ref<Master | null>(null)
-const deleting = ref(false)
-const deleteError = ref<string | null>(null)
-
 const reordering = ref(false)
 
 function openCreate() {
@@ -156,45 +144,32 @@ async function move(index: number, dir: -1 | 1) {
   }
 }
 
-function askDelete(master: Master) {
-  deleteTarget.value = master
-  deleteError.value = null
-  deleteDialogOpen.value = true
-}
-
-function onDeleteDialogOpenChange(v: boolean) {
-  deleteDialogOpen.value = v
-}
-
-async function confirmDelete() {
-  const target = deleteTarget.value
-  if (!target || deleting.value) return
-  deleteError.value = null
-  deleting.value = true
-  try {
+const {
+  open: deleteDialogOpen,
+  target: deleteTarget,
+  deleting,
+  error: deleteError,
+  ask: askDelete,
+  onOpenChange: onDeleteDialogOpenChange,
+  confirm: confirmDelete,
+} = useDeleteConfirm<Master>({
+  remove: async (target) => {
     const result = await apiDeleteMaster(target.id)
     if (result.ok) {
       toast.success('Мастер удален')
-      deleteDialogOpen.value = false
-      await invalidateMasters()
-      return
+      return null
     }
     if (result.error === 'not_found') {
       // Уже удалено — пользователь этого и хотел; закрываем и обновляем.
       toast.error('Мастер уже удален')
-      deleteDialogOpen.value = false
-      await invalidateMasters()
-      return
+      return null
     }
     // Настоящая ошибка — оставляем диалог открытым и показываем причину в нем.
-    deleteError.value =
-      result.error === 'unavailable' ? result.message : 'Не удалось удалить мастера'
-  } catch {
-    deleteError.value = 'Не удалось удалить мастера'
-  } finally {
-    deleting.value = false
-  }
-}
+    return result.error === 'unavailable' ? result.message : 'Не удалось удалить мастера'
+  },
+  refresh: invalidateMasters,
+  failure: 'Не удалось удалить мастера',
+})
 </script>
 
 <template>
@@ -319,29 +294,18 @@ async function confirmDelete() {
       @saved="invalidateWorkRules"
     />
 
-    <AlertDialog :open="deleteDialogOpen" @update:open="onDeleteDialogOpenChange">
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Удалить мастера?</AlertDialogTitle>
-          <AlertDialogDescription>
-            <template v-if="deleteTarget">
-              Мастер «{{ deleteTarget.name }}» пропадет из списков, а его записи и зарплата
-              сохранятся. Вернуть мастера можно только через базу данных
-            </template>
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <p v-if="deleteError" class="text-sm text-destructive">{{ deleteError }}</p>
-        <AlertDialogFooter>
-          <AlertDialogCancel :disabled="deleting">Отмена</AlertDialogCancel>
-          <!-- Обычный Button (не AlertDialogAction), чтобы диалог оставался открытым,
-               пока запрос не завершится. Намеренно НЕ disabled: на отключенной кнопке
-               в фокусе focus scope из reka-ui закрывается с задержкой ~1 с — от
-               двойной отправки защищает guard повторного входа в confirmDelete. -->
-          <Button @click="confirmDelete">
-            {{ deleting ? 'Удаление…' : 'Удалить' }}
-          </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmDeleteDialog
+      :open="deleteDialogOpen"
+      title="Удалить мастера?"
+      :deleting="deleting"
+      :error="deleteError"
+      @update:open="onDeleteDialogOpenChange"
+      @confirm="confirmDelete"
+    >
+      <template v-if="deleteTarget">
+        Мастер «{{ deleteTarget.name }}» пропадет из списков, а его записи и зарплата сохранятся.
+        Вернуть мастера можно только через базу данных
+      </template>
+    </ConfirmDeleteDialog>
   </div>
 </template>

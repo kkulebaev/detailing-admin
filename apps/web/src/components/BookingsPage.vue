@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onUnmounted, ref, shallowRef, watch, watchEffect } from 'vue'
+import { computed, nextTick, ref, shallowRef, watch, watchEffect } from 'vue'
 import {
   ArrowDown,
   ArrowUp,
@@ -8,7 +8,6 @@ import {
   History,
   Inbox,
   Pencil,
-  Search,
   ArchiveRestore,
   SearchX,
   SlidersHorizontal,
@@ -49,6 +48,9 @@ import {
 import { resolveMasterOptions } from '@/lib/master-options'
 import { useAuthStore } from '@/stores/auth'
 import { useOffsetPagination } from '@/composables/use-offset-pagination'
+import { useDeleteConfirm } from '@/composables/use-delete-confirm'
+import { useDebouncedSearch } from '@/composables/use-debounced-search'
+import { useDelayedSkeleton } from '@/composables/use-delayed-skeleton'
 import {
   isIsoDay,
   isIsoMonth,
@@ -65,15 +67,8 @@ import ReadinessPicker from './ReadinessPicker.vue'
 import FilterMultiSelect from './FilterMultiSelect.vue'
 import BookingEditDialog from './BookingEditDialog.vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+import ConfirmDeleteDialog from '@/components/ConfirmDeleteDialog.vue'
+import SearchInput from '@/components/SearchInput.vue'
 import { Button } from '@/components/ui/button'
 import TablePagination from './TablePagination.vue'
 import {
@@ -86,7 +81,6 @@ import {
 } from '@/components/ui/empty'
 import { Calendar } from '@/components/ui/calendar'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import {
@@ -267,11 +261,6 @@ async function onDetailsDelete(row: BookingRow) {
   askDelete(row)
 }
 
-const deleteDialogOpen = ref(false)
-const deleteTarget = ref<BookingRow | null>(null)
-const deleting = ref(false)
-const deleteError = ref<string | null>(null)
-
 function openEdit(row: BookingRow) {
   editTarget.value = row
   editDialogOpen.value = true
@@ -281,45 +270,32 @@ async function onEditSaved() {
   await invalidateBookings()
 }
 
-function askDelete(row: BookingRow) {
-  deleteTarget.value = row
-  deleteError.value = null
-  deleteDialogOpen.value = true
-}
-
-function onDeleteDialogOpenChange(v: boolean) {
-  deleteDialogOpen.value = v
-}
-
-async function confirmDelete() {
-  const target = deleteTarget.value
-  if (!target || deleting.value) return
-  deleteError.value = null
-  deleting.value = true
-  try {
+const {
+  open: deleteDialogOpen,
+  target: deleteTarget,
+  deleting,
+  error: deleteError,
+  ask: askDelete,
+  onOpenChange: onDeleteDialogOpenChange,
+  confirm: confirmDelete,
+} = useDeleteConfirm<BookingRow>({
+  remove: async (target) => {
     const result = await deleteBooking(target.id)
     if (result.ok) {
       toast.success('Запись удалена')
-      deleteDialogOpen.value = false
-      await invalidateBookings()
-      return
+      return null
     }
     if (result.error === 'not_found') {
       // Записи уже нет — пользователь этого и хотел; закрываем и обновляем.
       toast.error('Запись уже удалена')
-      deleteDialogOpen.value = false
-      await invalidateBookings()
-      return
+      return null
     }
     // Настоящая ошибка — оставляем диалог открытым и показываем причину в нем.
-    deleteError.value =
-      result.error === 'unavailable' ? result.message : 'Не удалось удалить запись'
-  } catch {
-    deleteError.value = 'Не удалось удалить запись'
-  } finally {
-    deleting.value = false
-  }
-}
+    return result.error === 'unavailable' ? result.message : 'Не удалось удалить запись'
+  },
+  refresh: invalidateBookings,
+  failure: 'Не удалось удалить запись',
+})
 
 // ── Состояние фильтров ────────────────────────────────────────────────────────
 // Период — одно из четырех: месяц целиком (текущий по умолчанию), с сегодняшнего
@@ -334,17 +310,12 @@ const periodPlaceholder = shallowRef<DateValue>(todayCal)
 const currentMonthKey = monthKeyOf(todayCal)
 const masterFilter = ref<string[]>([])
 const readinessFilter = ref<(Readiness | '')[]>([...DEFAULT_READINESS_FILTER])
-const searchInput = ref('')
-// Ручной debounce (вместо refDebounced), чтобы `resetFilters` мог сбросить его
-// синхронно — иначе запрос еще 300 мс держит устаревший поисковый запрос после
-// сброса, и таблица мелькает пустым состоянием до загрузки настоящих строк.
-const searchDebounced = ref('')
-let searchTimer: ReturnType<typeof setTimeout> | undefined
-watch(searchInput, (v) => {
-  clearTimeout(searchTimer)
-  searchTimer = setTimeout(() => (searchDebounced.value = v), 300)
-})
-onUnmounted(() => clearTimeout(searchTimer))
+const {
+  input: searchInput,
+  debounced: searchDebounced,
+  applied: search,
+  setNow: setSearchNow,
+} = useDebouncedSearch()
 
 const { limit: LIMIT, offset, page, resetToFirstPage, keepWithin } = useOffsetPagination()
 
@@ -382,14 +353,6 @@ const periodParam: QueryParamOptions<string> = {
   serialize: (v) => v,
   defaultValue: () => currentMonthKey,
 }
-const search = computed({
-  get: () => searchDebounced.value,
-  set: (v: string) => {
-    clearTimeout(searchTimer)
-    searchInput.value = v
-    searchDebounced.value = v
-  },
-})
 useQueryParam('period', period, periodParam)
 // Имена не сверяются со списком мастеров: он грузится позже адреса, а архивный
 // мастер из старой ссылки должен остаться в фильтре.
@@ -509,20 +472,7 @@ keepWithin(total)
 // прежние строки (placeholderData в useBookingsQuery), поэтому `loading` тогда false.
 const loading = computed(() => asyncStatus.value === 'loading' && queryData.value === undefined)
 
-// Показываем скелетон с задержкой, чтобы он не мелькал при быстрой первой загрузке, —
-// только если начальная загрузка действительно медленная (>200 мс).
-const showSkeleton = ref(false)
-let skeletonTimer: ReturnType<typeof setTimeout> | undefined
-watch(
-  loading,
-  (isLoading) => {
-    clearTimeout(skeletonTimer)
-    if (isLoading) skeletonTimer = setTimeout(() => (showSkeleton.value = true), 200)
-    else showSkeleton.value = false
-  },
-  { immediate: true },
-)
-onUnmounted(() => clearTimeout(skeletonTimer))
+const showSkeleton = useDelayedSkeleton(loading)
 
 const error = computed<string | null>(() => {
   if (queryError.value) return 'Сетевая ошибка при загрузке записей'
@@ -609,11 +559,9 @@ function resetFilters() {
   dayCal.value = undefined
   masterFilter.value = []
   readinessFilter.value = []
-  searchInput.value = ''
   // Сбрасываем debounce, чтобы запрос убрал поисковую строку в этом же тике, а не
   // через 300 мс, — так пустое состояние не мелькает при сбросе.
-  clearTimeout(searchTimer)
-  searchDebounced.value = ''
+  setSearchNow('')
 }
 
 // Режимы взаимоисключающи: каждый выбор гасит остальные. Повторный клик по дню
@@ -798,24 +746,7 @@ function formatCreatedAt(iso: string): string {
       </DefineFilters>
 
       <DefineSearch>
-        <div class="relative">
-          <Search class="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            v-model="searchInput"
-            type="search"
-            class="h-9 pl-9 pr-9 [&::-webkit-search-cancel-button]:appearance-none"
-            placeholder="Машина, имя или телефон"
-          />
-          <button
-            v-if="searchInput"
-            type="button"
-            aria-label="Очистить поиск"
-            class="absolute right-2 top-1/2 -translate-y-1/2 rounded-sm p-1 text-muted-foreground transition-colors hover:text-foreground"
-            @click="searchInput = ''"
-          >
-            <X class="size-4" />
-          </button>
-        </div>
+        <SearchInput v-model="searchInput" placeholder="Машина, имя или телефон" />
       </DefineSearch>
 
       <!-- Подпись повторяет шапку полной таблицы («Дата»), чтобы стрелку не приняли
@@ -1283,30 +1214,19 @@ function formatCreatedAt(iso: string): string {
 
     <BookingEditDialog v-model:open="editDialogOpen" :booking="editTarget" @saved="onEditSaved" />
 
-    <AlertDialog :open="deleteDialogOpen" @update:open="onDeleteDialogOpenChange">
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Удалить запись?</AlertDialogTitle>
-          <AlertDialogDescription>
-            <template v-if="deleteTarget">
-              Запись «{{ deleteTarget.name || deleteTarget.phone }}» на
-              {{ formatDateCell(deleteTarget) }} будет удалена.
-              {{ isAdmin ? 'Вернуть ее можно из «Удаленных»' : 'Вернуть ее сможет администратор' }}
-            </template>
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <p v-if="deleteError" class="text-sm text-destructive">{{ deleteError }}</p>
-        <AlertDialogFooter>
-          <AlertDialogCancel :disabled="deleting">Отмена</AlertDialogCancel>
-          <!-- Обычный Button (не AlertDialogAction), чтобы диалог оставался открытым, пока
-               запрос не завершится. Намеренно НЕ disabled: у disabled кнопки в фокусе
-               focus scope из reka-ui задерживает закрытие на ~1 с — вместо этого двойную
-               отправку предотвращает защита от повторного входа в confirmDelete. -->
-          <Button @click="confirmDelete">
-            {{ deleting ? 'Удаление…' : 'Удалить' }}
-          </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmDeleteDialog
+      :open="deleteDialogOpen"
+      title="Удалить запись?"
+      :deleting="deleting"
+      :error="deleteError"
+      @update:open="onDeleteDialogOpenChange"
+      @confirm="confirmDelete"
+    >
+      <template v-if="deleteTarget">
+        Запись «{{ deleteTarget.name || deleteTarget.phone }}» на
+        {{ formatDateCell(deleteTarget) }} будет удалена.
+        {{ isAdmin ? 'Вернуть ее можно из «Удаленных»' : 'Вернуть ее сможет администратор' }}
+      </template>
+    </ConfirmDeleteDialog>
   </div>
 </template>

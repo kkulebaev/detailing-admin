@@ -18,6 +18,14 @@ export function isoToDdmmyyyy(iso: string): string {
   return `${d}.${m}.${y}`
 }
 
+// Date собирается из частей (локальная полночь), чтобы день не съезжал через
+// границу UTC, как было бы с `new Date(iso)`.
+export function formatIsoDate(iso: string, options: Intl.DateTimeFormatOptions): string {
+  const [y, m, d] = iso.split('-').map(Number)
+  if (!y || !m || !d) return iso
+  return new Date(y, m - 1, d).toLocaleDateString('ru-RU', options)
+}
+
 export function calToIso(d: DateValue): string {
   const mm = String(d.month).padStart(2, '0')
   const dd = String(d.day).padStart(2, '0')

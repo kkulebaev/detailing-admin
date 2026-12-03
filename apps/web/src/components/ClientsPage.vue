@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useClipboard, useMediaQuery } from '@vueuse/core'
+import { createReusableTemplate, useClipboard, useMediaQuery } from '@vueuse/core'
 import {
   ChevronDown,
   ChevronsUpDown,
@@ -10,7 +10,6 @@ import {
   Inbox,
   Pencil,
   Plus,
-  Search,
   SearchX,
   Trash2,
   X,
@@ -27,6 +26,9 @@ import { downloadFile, exportFilename } from '@/lib/download'
 import { formatPhone } from '@/lib/phone'
 import { useClientsQuery, useInvalidateClients } from '@/lib/queries'
 import { useOffsetPagination } from '@/composables/use-offset-pagination'
+import { useDeleteConfirm } from '@/composables/use-delete-confirm'
+import { useDebouncedSearch } from '@/composables/use-debounced-search'
+import { useDelayedSkeleton } from '@/composables/use-delayed-skeleton'
 import {
   enumParam,
   pageParam,
@@ -37,15 +39,8 @@ import {
 import ClientFormDialog from './ClientFormDialog.vue'
 import ClientDetailDialog from './ClientDetailDialog.vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+import ConfirmDeleteDialog from '@/components/ConfirmDeleteDialog.vue'
+import SearchInput from '@/components/SearchInput.vue'
 import { Button } from '@/components/ui/button'
 import TablePagination from './TablePagination.vue'
 import {
@@ -56,7 +51,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@/components/ui/empty'
-import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -75,18 +69,17 @@ const COLUMN_COUNT = 6
 // показывается карточкой. Данные, фильтры и диалоги у раскладок общие.
 const isWideScreen = useMediaQuery('(min-width: 640px)')
 
+// Таблица и карточки показывают одно и то же пустое состояние и кнопки строки.
+const [DefineEmptyBody, ReuseEmptyBody] = createReusableTemplate()
+const [DefineRowActions, ReuseRowActions] = createReusableTemplate<{ row: Client }>()
+
 // ── Состояние фильтров / сортировки / пагинации ─────────────────────────────
-const searchInput = ref('')
-// Ручной debounce (вместо refDebounced), чтобы `resetFilters` мог сбросить его
-// синхронно — иначе запрос еще 300 мс держит устаревший поисковый запрос после
-// сброса, и таблица мелькает пустым состоянием до загрузки настоящих строк.
-const searchDebounced = ref('')
-let searchTimer: ReturnType<typeof setTimeout> | undefined
-watch(searchInput, (v) => {
-  clearTimeout(searchTimer)
-  searchTimer = setTimeout(() => (searchDebounced.value = v), 300)
-})
-onUnmounted(() => clearTimeout(searchTimer))
+const {
+  input: searchInput,
+  debounced: searchDebounced,
+  applied: search,
+  setNow: setSearchNow,
+} = useDebouncedSearch()
 
 type SortColumn = 'name' | 'phone' | 'createdAt'
 const sort = ref<SortColumn>('name')
@@ -106,14 +99,6 @@ const { limit: LIMIT, offset, page, resetToFirstPage, keepWithin } = useOffsetPa
 // Карточка клиента — тот же экземпляр страницы на /clients/:id, поэтому параметры
 // списка принадлежат обоим маршрутам и переносятся в адрес карточки.
 const LIST_ROUTES = ['clients', 'client-detail']
-const search = computed({
-  get: () => searchDebounced.value,
-  set: (v: string) => {
-    clearTimeout(searchTimer)
-    searchInput.value = v
-    searchDebounced.value = v
-  },
-})
 useQueryParam('q', search, { ...textParam(), routes: LIST_ROUTES })
 useQueryParam('sort', sort, {
   ...enumParam(['name', 'phone', 'createdAt'], 'name'),
@@ -174,20 +159,7 @@ keepWithin(total)
 // прежние строки (placeholderData в useClientsQuery), поэтому `loading` тогда false.
 const loading = computed(() => asyncStatus.value === 'loading' && queryData.value === undefined)
 
-// Показываем скелетон с задержкой, чтобы он не мелькал при быстрой первой загрузке, —
-// только если начальная загрузка действительно медленная (>200 мс).
-const showSkeleton = ref(false)
-let skeletonTimer: ReturnType<typeof setTimeout> | undefined
-watch(
-  loading,
-  (isLoading) => {
-    clearTimeout(skeletonTimer)
-    if (isLoading) skeletonTimer = setTimeout(() => (showSkeleton.value = true), 200)
-    else showSkeleton.value = false
-  },
-  { immediate: true },
-)
-onUnmounted(() => clearTimeout(skeletonTimer))
+const showSkeleton = useDelayedSkeleton(loading)
 
 const error = computed<string | null>(() => {
   if (queryError.value) return 'Сетевая ошибка при загрузке клиентов'
@@ -231,11 +203,9 @@ const isEmpty = computed(
 const hasActiveFilters = computed(() => searchInput.value.trim() !== '')
 
 function resetFilters() {
-  searchInput.value = ''
   // Сбрасываем debounce, чтобы запрос убрал поисковую строку в этом же тике, а не
   // через 300 мс, — так пустое состояние не мелькает при сбросе.
-  clearTimeout(searchTimer)
-  searchDebounced.value = ''
+  setSearchNow('')
 }
 
 // ── Экспорт CSV ─────────────────────────────────────────────────────────────
@@ -256,11 +226,6 @@ async function onExport() {
 // ── Действия со строкой / диалоги ───────────────────────────────────────────
 const dialogOpen = ref(false)
 const editing = ref<Client | null>(null)
-
-const deleteDialogOpen = ref(false)
-const deleteTarget = ref<Client | null>(null)
-const deleting = ref(false)
-const deleteError = ref<string | null>(null)
 
 const { copy, isSupported: clipboardSupported } = useClipboard({ legacy: true })
 
@@ -300,56 +265,83 @@ function openEdit(client: Client) {
   dialogOpen.value = true
 }
 
-function askDelete(client: Client) {
-  deleteTarget.value = client
-  deleteError.value = null
-  deleteDialogOpen.value = true
-}
-
-function onDeleteDialogOpenChange(v: boolean) {
-  deleteDialogOpen.value = v
-}
-
-async function confirmDelete() {
-  const target = deleteTarget.value
-  if (!target || deleting.value) return
-  deleteError.value = null
-  deleting.value = true
-  try {
+const {
+  open: deleteDialogOpen,
+  target: deleteTarget,
+  deleting,
+  error: deleteError,
+  ask: askDelete,
+  onOpenChange: onDeleteDialogOpenChange,
+  confirm: confirmDelete,
+} = useDeleteConfirm<Client>({
+  remove: async (target) => {
     const result = await apiDeleteClient(target.id)
     if (result.ok) {
       toast.success('Клиент удален')
-      deleteDialogOpen.value = false
-      await invalidateClients()
-      return
+      return null
     }
     if (result.error === 'not_found') {
       // Клиента уже нет — пользователь этого и хотел; закрываем и обновляем.
       toast.error('Клиент уже удален')
-      deleteDialogOpen.value = false
-      await invalidateClients()
-      return
+      return null
     }
     // Настоящая ошибка — оставляем диалог открытым и показываем причину в нем.
     if (result.error === 'conflict') {
-      deleteError.value =
-        'У клиента есть записи. Сначала удалите или перенесите его записи, затем удалите клиента.'
-    } else {
-      deleteError.value =
-        result.error === 'unavailable' ? result.message : 'Не удалось удалить клиента'
+      return 'У клиента есть записи. Сначала удалите или перенесите его записи, затем удалите клиента.'
     }
-  } catch {
-    deleteError.value = 'Не удалось удалить клиента'
-  } finally {
-    deleting.value = false
-  }
-}
+    return result.error === 'unavailable' ? result.message : 'Не удалось удалить клиента'
+  },
+  refresh: invalidateClients,
+  failure: 'Не удалось удалить клиента',
+})
 </script>
 
 <template>
   <!-- Мобильный: обычный поток страницы (строк влезает мало — пусть прокручивается вся страница).
        md+: flex-колонка фиксированной высоты, чтобы прокручивались только строки внутри. -->
   <div class="text-foreground p-2 sm:p-8 md:flex md:h-svh md:flex-col">
+    <DefineEmptyBody>
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <component :is="hasActiveFilters ? SearchX : Inbox" />
+        </EmptyMedia>
+        <EmptyTitle>
+          {{ hasActiveFilters ? 'Ничего не найдено' : 'Пока нет клиентов' }}
+        </EmptyTitle>
+        <EmptyDescription>
+          {{
+            hasActiveFilters
+              ? 'Попробуйте изменить условия или сбросить фильтры'
+              : 'Клиенты появятся здесь после первой записи'
+          }}
+        </EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent v-if="hasActiveFilters">
+        <Button variant="outline" size="sm" class="gap-1" @click="resetFilters">
+          <X class="size-4" /> Сбросить фильтры
+        </Button>
+      </EmptyContent>
+    </DefineEmptyBody>
+
+    <DefineRowActions v-slot="{ row }">
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        :aria-label="`Редактировать клиента ${row.name || row.phone}`"
+        @click.stop="openEdit(row)"
+      >
+        <Pencil class="size-3.5" />
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        :aria-label="`Удалить клиента ${row.name || row.phone}`"
+        @click.stop="askDelete(row)"
+      >
+        <Trash2 class="size-3.5" />
+      </Button>
+    </DefineRowActions>
+
     <div class="md:flex md:min-h-0 md:flex-1 md:flex-col">
       <header class="mb-6 shrink-0">
         <h1 class="text-2xl font-semibold">Клиенты</h1>
@@ -359,24 +351,7 @@ async function confirmDelete() {
       <div class="mb-4 shrink-0 flex flex-wrap items-end gap-3">
         <div class="flex flex-1 flex-col gap-1">
           <span class="text-xs text-muted-foreground">Поиск</span>
-          <div class="relative">
-            <Search class="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              v-model="searchInput"
-              type="search"
-              class="h-9 pl-9 pr-9 [&::-webkit-search-cancel-button]:appearance-none"
-              placeholder="Машина, имя или телефон"
-            />
-            <button
-              v-if="searchInput"
-              type="button"
-              aria-label="Очистить поиск"
-              class="absolute right-2 top-1/2 -translate-y-1/2 rounded-sm p-1 text-muted-foreground transition-colors hover:text-foreground"
-              @click="searchInput = ''"
-            >
-              <X class="size-4" />
-            </button>
-          </div>
+          <SearchInput v-model="searchInput" placeholder="Машина, имя или телефон" />
         </div>
 
         <!-- Кнопки сброса в панели нет намеренно (в отличие от «Записей», где
@@ -459,26 +434,7 @@ async function confirmDelete() {
           </template>
           <TableEmpty v-else-if="isEmpty" :colspan="COLUMN_COUNT" class="whitespace-normal">
             <Empty class="gap-4 p-0">
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <component :is="hasActiveFilters ? SearchX : Inbox" />
-                </EmptyMedia>
-                <EmptyTitle>
-                  {{ hasActiveFilters ? 'Ничего не найдено' : 'Пока нет клиентов' }}
-                </EmptyTitle>
-                <EmptyDescription>
-                  {{
-                    hasActiveFilters
-                      ? 'Попробуйте изменить условия или сбросить фильтры'
-                      : 'Клиенты появятся здесь после первой записи'
-                  }}
-                </EmptyDescription>
-              </EmptyHeader>
-              <EmptyContent v-if="hasActiveFilters">
-                <Button variant="outline" size="sm" class="gap-1" @click="resetFilters">
-                  <X class="size-4" /> Сбросить фильтры
-                </Button>
-              </EmptyContent>
+              <ReuseEmptyBody />
             </Empty>
           </TableEmpty>
           <TableRow
@@ -535,22 +491,7 @@ async function confirmDelete() {
             </TableCell>
             <TableCell class="px-4 text-right">
               <div class="inline-flex gap-1">
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  :aria-label="`Редактировать клиента ${row.name || row.phone}`"
-                  @click.stop="openEdit(row)"
-                >
-                  <Pencil class="size-3.5" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  :aria-label="`Удалить клиента ${row.name || row.phone}`"
-                  @click.stop="askDelete(row)"
-                >
-                  <Trash2 class="size-3.5" />
-                </Button>
+                <ReuseRowActions :row="row" />
               </div>
             </TableCell>
           </TableRow>
@@ -592,26 +533,7 @@ async function confirmDelete() {
         </template>
 
         <Empty v-else-if="isEmpty" class="gap-4 p-6 md:p-6">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <component :is="hasActiveFilters ? SearchX : Inbox" />
-            </EmptyMedia>
-            <EmptyTitle>
-              {{ hasActiveFilters ? 'Ничего не найдено' : 'Пока нет клиентов' }}
-            </EmptyTitle>
-            <EmptyDescription>
-              {{
-                hasActiveFilters
-                  ? 'Попробуйте изменить условия или сбросить фильтры'
-                  : 'Клиенты появятся здесь после первой записи'
-              }}
-            </EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent v-if="hasActiveFilters">
-            <Button variant="outline" size="sm" class="gap-1" @click="resetFilters">
-              <X class="size-4" /> Сбросить фильтры
-            </Button>
-          </EmptyContent>
+          <ReuseEmptyBody />
         </Empty>
 
         <!-- Вся карточка — одна тап-зона: на тач вложенные цели (копирование
@@ -651,22 +573,7 @@ async function confirmDelete() {
             </div>
           </div>
           <div class="inline-flex shrink-0">
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              :aria-label="`Редактировать клиента ${row.name || row.phone}`"
-              @click.stop="openEdit(row)"
-            >
-              <Pencil class="size-3.5" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              :aria-label="`Удалить клиента ${row.name || row.phone}`"
-              @click.stop="askDelete(row)"
-            >
-              <Trash2 class="size-3.5" />
-            </Button>
+            <ReuseRowActions :row="row" />
           </div>
         </div>
       </div>
@@ -684,29 +591,18 @@ async function confirmDelete() {
 
     <ClientDetailDialog :open="detailOpen" :client-id="detailId" />
 
-    <AlertDialog :open="deleteDialogOpen" @update:open="onDeleteDialogOpenChange">
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Удалить клиента?</AlertDialogTitle>
-          <AlertDialogDescription>
-            <template v-if="deleteTarget">
-              Клиент «{{ deleteTarget.name || formatPhone(deleteTarget.phone) }}» будет удален.
-              Действие нельзя отменить
-            </template>
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <p v-if="deleteError" class="text-sm text-destructive">{{ deleteError }}</p>
-        <AlertDialogFooter>
-          <AlertDialogCancel :disabled="deleting">Отмена</AlertDialogCancel>
-          <!-- Обычный Button (не AlertDialogAction), чтобы диалог оставался открытым, пока
-               запрос не завершится. Намеренно НЕ disabled: у disabled кнопки в фокусе
-               focus scope из reka-ui задерживает закрытие на ~1 с — вместо этого двойную
-               отправку предотвращает защита от повторного входа в confirmDelete. -->
-          <Button @click="confirmDelete">
-            {{ deleting ? 'Удаление…' : 'Удалить' }}
-          </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmDeleteDialog
+      :open="deleteDialogOpen"
+      title="Удалить клиента?"
+      :deleting="deleting"
+      :error="deleteError"
+      @update:open="onDeleteDialogOpenChange"
+      @confirm="confirmDelete"
+    >
+      <template v-if="deleteTarget">
+        Клиент «{{ deleteTarget.name || formatPhone(deleteTarget.phone) }}» будет удален. Действие
+        нельзя отменить
+      </template>
+    </ConfirmDeleteDialog>
   </div>
 </template>

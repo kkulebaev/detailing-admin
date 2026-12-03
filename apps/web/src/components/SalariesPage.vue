@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { ChevronRight, ClockPlus, Coins, Inbox, Pencil } from '@lucide/vue'
 import { toast } from 'vue-sonner'
 import { useMediaQuery } from '@vueuse/core'
 import {
-  minutesToHours,
   salaryEntryDate,
   type Payout,
   type SalaryEntry,
@@ -15,30 +14,20 @@ import { deletePayout, deleteWorkHours } from '@/lib/salaries-api'
 import { useSalariesQuery, useInvalidateSalaries, useInvalidateSalaryEntries } from '@/lib/queries'
 import { buildMonthOptions, currentMonthKey, formatMonthAccusative } from '@/lib/month-options'
 import { monthParam, useQueryParam } from '@/composables/use-query-param'
+import { useDeleteConfirm } from '@/composables/use-delete-confirm'
+import { useDelayedSkeleton } from '@/composables/use-delayed-skeleton'
 import { formatAmount, formatSigned } from '@/lib/money'
+import { formatIsoDate } from '@/lib/date'
+import { formatHours } from '@/lib/salary-format'
 import MasterEntries from './MasterEntries.vue'
 import PayoutFormDialog from './PayoutFormDialog.vue'
 import RateFormDialog from './RateFormDialog.vue'
 import WorkHoursFormDialog from './WorkHoursFormDialog.vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+import ConfirmDeleteDialog from '@/components/ConfirmDeleteDialog.vue'
+import MonthSelect from '@/components/MonthSelect.vue'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table,
@@ -83,18 +72,7 @@ const monthTotal = computed(() => rows.value.reduce((acc, r) => acc + r.total, 0
 // остаются на экране (placeholderData в useSalariesQuery), и `loading` тогда false.
 const loading = computed(() => asyncStatus.value === 'loading' && queryData.value === undefined)
 
-const showSkeleton = ref(false)
-let skeletonTimer: ReturnType<typeof setTimeout> | undefined
-watch(
-  loading,
-  (isLoading) => {
-    clearTimeout(skeletonTimer)
-    if (isLoading) skeletonTimer = setTimeout(() => (showSkeleton.value = true), 200)
-    else showSkeleton.value = false
-  },
-  { immediate: true },
-)
-onUnmounted(() => clearTimeout(skeletonTimer))
+const showSkeleton = useDelayedSkeleton(loading)
 
 const isEmpty = computed(
   () =>
@@ -113,20 +91,9 @@ const error = computed<string | null>(() => {
 })
 
 // ── Форматирование ────────────────────────────────────────────────────────────
-// Минуты → короткая подпись часов ("7,5", "8"), с десятичной запятой ru-RU.
-function formatHours(minutes: number): string {
-  return minutesToHours(minutes).toLocaleString('ru-RU', { maximumFractionDigits: 2 })
-}
-
-// "2026-01-22" → "22 января 2026 г." Date на локальную полночь не дает дню съехать из-за UTC.
+// "2026-01-22" → "22 января 2026 г."
 function formatDate(iso: string): string {
-  const [y, m, d] = iso.split('-').map(Number)
-  if (!y || !m || !d) return iso
-  return new Date(y, m - 1, d).toLocaleDateString('ru-RU', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
+  return formatIsoDate(iso, { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
 // ── Диалог ставки ──────────────────────────────────────────────────────────────
@@ -263,39 +230,32 @@ function openEditEntry(entry: SalaryEntry) {
 }
 
 // ── Удаление записи ────────────────────────────────────────────────────────────
-const deleteDialogOpen = ref(false)
-const deleteTarget = ref<SalaryEntry | null>(null)
-const deleting = ref(false)
-const deleteError = ref<string | null>(null)
-
-function askDelete(entry: SalaryEntry) {
-  deleteTarget.value = entry
-  deleteError.value = null
-  deleteDialogOpen.value = true
-}
-
-async function confirmDelete() {
-  const target = deleteTarget.value
-  if (!target || deleting.value) return
-  const isPayout = target.kind === 'payout'
-  const noun = isPayout ? 'выплату' : 'запись'
-  deleteError.value = null
-  deleting.value = true
-  try {
+const {
+  open: deleteDialogOpen,
+  target: deleteTarget,
+  deleting,
+  error: deleteError,
+  ask: askDelete,
+  onOpenChange: onDeleteDialogOpenChange,
+  confirm: confirmDelete,
+} = useDeleteConfirm<SalaryEntry>({
+  remove: async (target) => {
+    const isPayout = target.kind === 'payout'
     const result = isPayout ? await deletePayout(target.id) : await deleteWorkHours(target.id)
     if (result.ok || result.error === 'not_found') {
       toast.success(`${isPayout ? 'Выплата' : 'Запись'} ${result.ok ? 'удалена' : 'уже удалена'}`)
-      deleteDialogOpen.value = false
-      await Promise.all([invalidateSalaries(), invalidateSalaryEntries()])
-      return
+      return null
     }
-    deleteError.value =
-      result.error === 'unavailable' ? result.message : `Не удалось удалить ${noun}`
-  } catch {
-    deleteError.value = `Не удалось удалить ${noun}`
-  } finally {
-    deleting.value = false
-  }
+    return result.error === 'unavailable'
+      ? result.message
+      : `Не удалось удалить ${entryNoun(target)}`
+  },
+  refresh: () => Promise.all([invalidateSalaries(), invalidateSalaryEntries()]),
+  failure: (target) => `Не удалось удалить ${entryNoun(target)}`,
+})
+
+function entryNoun(entry: SalaryEntry): string {
+  return entry.kind === 'payout' ? 'выплату' : 'запись'
 }
 </script>
 
@@ -327,19 +287,7 @@ async function confirmDelete() {
       <div class="mb-4 shrink-0 flex flex-wrap items-end gap-3">
         <!-- На узком экране селектор занимает строку целиком, а кнопки делят
              следующую пополам: фиксированная w-44 оставляла полстроки пустой. -->
-        <div class="flex w-full flex-col gap-1 sm:w-auto">
-          <span class="text-xs text-muted-foreground">Месяц</span>
-          <Select v-model="month">
-            <SelectTrigger size="sm" class="w-full sm:w-44">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem v-for="mo in monthOptions" :key="mo.value" :value="mo.value">
-                {{ mo.label }}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+        <MonthSelect v-model="month" :options="monthOptions" />
 
         <div class="ml-auto flex w-full items-end gap-2 sm:w-auto">
           <Button
@@ -684,28 +632,19 @@ async function confirmDelete() {
       @saved="onPayoutSaved"
     />
 
-    <AlertDialog :open="deleteDialogOpen" @update:open="(v) => (deleteDialogOpen = v)">
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>
-            {{ deleteTarget?.kind === 'payout' ? 'Удалить выплату?' : 'Удалить запись?' }}
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            <template v-if="deleteTarget">
-              {{ deleteTarget.kind === 'payout' ? 'Выплата' : 'Запись' }} за
-              {{ formatDate(salaryEntryDate(deleteTarget)) }} будет удалена. Итоги пересчитаются.
-              Действие нельзя отменить
-            </template>
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <p v-if="deleteError" class="text-sm text-destructive">{{ deleteError }}</p>
-        <AlertDialogFooter>
-          <AlertDialogCancel :disabled="deleting">Отмена</AlertDialogCancel>
-          <Button @click="confirmDelete">
-            {{ deleting ? 'Удаление…' : 'Удалить' }}
-          </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmDeleteDialog
+      :open="deleteDialogOpen"
+      :title="deleteTarget?.kind === 'payout' ? 'Удалить выплату?' : 'Удалить запись?'"
+      :deleting="deleting"
+      :error="deleteError"
+      @update:open="onDeleteDialogOpenChange"
+      @confirm="confirmDelete"
+    >
+      <template v-if="deleteTarget">
+        {{ deleteTarget.kind === 'payout' ? 'Выплата' : 'Запись' }} за
+        {{ formatDate(salaryEntryDate(deleteTarget)) }} будет удалена. Итоги пересчитаются. Действие
+        нельзя отменить
+      </template>
+    </ConfirmDeleteDialog>
   </div>
 </template>

@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Inbox, Pencil, Trash2 } from '@lucide/vue'
-import { minutesToHours, salaryEntryDate, type SalaryEntry } from '@detailing-admin/shared'
+import { salaryEntryDate, type SalaryEntry } from '@detailing-admin/shared'
 import { useSalaryEntriesQuery } from '@/lib/queries'
 import { formatAmount, formatSigned } from '@/lib/money'
+import { formatIsoDate } from '@/lib/date'
+import { formatEntryAmount, formatHours } from '@/lib/salary-format'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { TableCell, TableRow } from '@/components/ui/table'
@@ -50,39 +52,15 @@ const error = computed<string | null>(() => {
   return 'Не удалось загрузить записи'
 })
 
-function formatHours(minutes: number): string {
-  return minutesToHours(minutes).toLocaleString('ru-RU', { maximumFractionDigits: 2 })
-}
-
-// Сколько стоит эта запись: минуты × ставка / 60, намеренно БЕЗ округления по
-// строке. Итог месяца округляется один раз (salaryFromMinutesRateSum), поэтому
-// при округлении каждой строки сумма строк разошлась бы с «За часы» мастера.
-// Дробь видна только в одном случае — четверть часа при нечетной ставке;
-// ru-RU выводит ее через запятую.
-function formatEntryAmount(minutes: number, rate: number): string {
-  return ((minutes * rate) / 60).toLocaleString('ru-RU', { maximumFractionDigits: 2 })
-}
-// "2026-01-22" → "22 января 2026 г." Date собирается из частей (локальная полночь),
-// чтобы день не съезжал через границу UTC, как было бы с `new Date(iso)`.
+// "2026-01-22" → "22 января 2026 г."
 function formatDate(iso: string): string {
-  const [y, m, d] = iso.split('-').map(Number)
-  if (!y || !m || !d) return iso
-  return new Date(y, m - 1, d).toLocaleDateString('ru-RU', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
+  return formatIsoDate(iso, { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
 // Месяц и год выбраны селектором наверху, поэтому в карточке от даты нужен
 // только день: «11 сент.» оставляет место сумме и кнопкам в одной строке.
 function formatDateShort(iso: string): string {
-  const [y, m, d] = iso.split('-').map(Number)
-  if (!y || !m || !d) return iso
-  return new Date(y, m - 1, d).toLocaleDateString('ru-RU', {
-    day: 'numeric',
-    month: 'short',
-  })
+  return formatIsoDate(iso, { day: 'numeric', month: 'short' })
 }
 </script>
 

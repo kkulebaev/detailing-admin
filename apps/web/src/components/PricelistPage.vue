@@ -2,7 +2,8 @@
 import { computed, ref } from 'vue'
 import { ChevronRight, Clock, Info, Pencil, Plus, Trash2 } from '@lucide/vue'
 import { toast } from 'vue-sonner'
-import { useMediaQuery } from '@vueuse/core'
+import { useDeleteConfirm } from '@/composables/use-delete-confirm'
+import { createReusableTemplate, useMediaQuery } from '@vueuse/core'
 import {
   deleteSection as apiDeleteSection,
   deleteService as apiDeleteService,
@@ -16,15 +17,7 @@ import { useInvalidatePricelist, usePricelistQuery } from '@/lib/queries'
 import SectionFormDialog from './SectionFormDialog.vue'
 import ServiceFormDialog from './ServiceFormDialog.vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+import ConfirmDeleteDialog from '@/components/ConfirmDeleteDialog.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -68,14 +61,17 @@ const serviceDialogOpen = ref(false)
 const serviceEditing = ref<PricelistService | null>(null)
 const serviceDefaultSectionId = ref<number | null>(null)
 
+// Таблица и мобильный список показывают одни и те же кнопки раздела и услуги.
+const [DefineSectionActions, ReuseSectionActions] = createReusableTemplate<{
+  section: PricelistSection
+}>()
+const [DefineServiceActions, ReuseServiceActions] = createReusableTemplate<{
+  svc: PricelistService
+}>()
+
 type DeleteTarget =
   | { kind: 'section'; id: number; name: string }
   | { kind: 'service'; id: number; name: string }
-
-const deleteDialogOpen = ref(false)
-const deleteTarget = ref<DeleteTarget | null>(null)
-const deleting = ref(false)
-const deleteError = ref<string | null>(null)
 
 const totalServices = computed(() => sections.value.reduce((acc, s) => acc + s.services.length, 0))
 
@@ -158,32 +154,23 @@ function openEditService(svc: PricelistService) {
 }
 
 function askDeleteSection(section: PricelistSection) {
-  deleteTarget.value = { kind: 'section', id: section.id, name: section.name }
-  deleteError.value = null
-  deleteDialogOpen.value = true
+  askDelete({ kind: 'section', id: section.id, name: section.name })
 }
 
 function askDeleteService(svc: PricelistService) {
-  deleteTarget.value = { kind: 'service', id: svc.id, name: svc.name }
-  deleteError.value = null
-  deleteDialogOpen.value = true
+  askDelete({ kind: 'service', id: svc.id, name: svc.name })
 }
 
-function onDeleteDialogOpenChange(v: boolean) {
-  // Не очищаем deleteTarget здесь — AlertDialogAction из Reka синхронно
-  // эмитит update:open(false) вместе со своим @click, и порядок не
-  // гарантирован; очистка здесь может обнулить цель до того, как ее
-  // прочитает confirmDelete. Закрытый диалог скрыт, так что устаревшая
-  // цель ничему не мешает до следующего ask*().
-  deleteDialogOpen.value = v
-}
-
-async function confirmDelete() {
-  const target = deleteTarget.value
-  if (!target || deleting.value) return
-  deleteError.value = null
-  deleting.value = true
-  try {
+const {
+  open: deleteDialogOpen,
+  target: deleteTarget,
+  deleting,
+  error: deleteError,
+  ask: askDelete,
+  onOpenChange: onDeleteDialogOpenChange,
+  confirm: confirmDelete,
+} = useDeleteConfirm<DeleteTarget>({
+  remove: async (target) => {
     const result =
       target.kind === 'section'
         ? await apiDeleteSection(target.id)
@@ -191,37 +178,66 @@ async function confirmDelete() {
 
     if (result.ok) {
       toast.success(target.kind === 'section' ? 'Раздел удален' : 'Услуга удалена')
-      deleteDialogOpen.value = false
-      await invalidatePricelist()
-      return
+      return null
     }
 
     if (result.error === 'not_found') {
       // Уже удалено — пользователь этого и хотел; закрываем и обновляем.
       toast.error('Запись уже удалена')
-      deleteDialogOpen.value = false
-      await invalidatePricelist()
-      return
+      return null
     }
 
     // Настоящая ошибка — оставляем диалог открытым и показываем причину в нем.
     if (result.error === 'conflict' && result.reason === 'has_services') {
-      deleteError.value = 'Сначала удалите услуги из раздела'
-    } else if (result.error === 'unavailable') {
-      deleteError.value = result.message
-    } else {
-      deleteError.value = 'Не удалось удалить'
+      return 'Сначала удалите услуги из раздела'
     }
-  } catch {
-    deleteError.value = 'Не удалось удалить'
-  } finally {
-    deleting.value = false
-  }
-}
+    return result.error === 'unavailable' ? result.message : 'Не удалось удалить'
+  },
+  refresh: invalidatePricelist,
+  failure: 'Не удалось удалить',
+})
 </script>
 
 <template>
   <div class="text-foreground p-2 sm:p-8">
+    <DefineSectionActions v-slot="{ section }">
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        :aria-label="`Редактировать раздел ${section.name}`"
+        @click="openEditSection(section)"
+      >
+        <Pencil class="size-3.5" />
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        :aria-label="`Удалить раздел ${section.name}`"
+        @click="askDeleteSection(section)"
+      >
+        <Trash2 class="size-3.5" />
+      </Button>
+    </DefineSectionActions>
+
+    <DefineServiceActions v-slot="{ svc }">
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        :aria-label="`Редактировать услугу ${svc.name}`"
+        @click="openEditService(svc)"
+      >
+        <Pencil class="size-3.5" />
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        :aria-label="`Удалить услугу ${svc.name}`"
+        @click="askDeleteService(svc)"
+      >
+        <Trash2 class="size-3.5" />
+      </Button>
+    </DefineServiceActions>
+
     <div>
       <header class="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
@@ -306,22 +322,7 @@ async function confirmDelete() {
                       >
                         <Plus class="size-3.5" /> Услуга
                       </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        :aria-label="`Редактировать раздел ${section.name}`"
-                        @click="openEditSection(section)"
-                      >
-                        <Pencil class="size-3.5" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        :aria-label="`Удалить раздел ${section.name}`"
-                        @click="askDeleteSection(section)"
-                      >
-                        <Trash2 class="size-3.5" />
-                      </Button>
+                      <ReuseSectionActions :section="section" />
                     </div>
                   </div>
                 </TableHead>
@@ -377,22 +378,7 @@ async function confirmDelete() {
                 </TableCell>
                 <TableCell class="px-4 text-right">
                   <div class="inline-flex gap-1">
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      :aria-label="`Редактировать услугу ${svc.name}`"
-                      @click="openEditService(svc)"
-                    >
-                      <Pencil class="size-3.5" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      :aria-label="`Удалить услугу ${svc.name}`"
-                      @click="askDeleteService(svc)"
-                    >
-                      <Trash2 class="size-3.5" />
-                    </Button>
+                    <ReuseServiceActions :svc="svc" />
                   </div>
                 </TableCell>
               </TableRow>
@@ -457,22 +443,7 @@ async function confirmDelete() {
             >
               <Plus class="size-3.5" />
             </Button>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              :aria-label="`Редактировать раздел ${section.name}`"
-              @click="openEditSection(section)"
-            >
-              <Pencil class="size-3.5" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              :aria-label="`Удалить раздел ${section.name}`"
-              @click="askDeleteSection(section)"
-            >
-              <Trash2 class="size-3.5" />
-            </Button>
+            <ReuseSectionActions :section="section" />
           </div>
 
           <template v-if="openSections.has(section.id)">
@@ -517,22 +488,7 @@ async function confirmDelete() {
                       {{ svc.description }}
                     </PopoverContent>
                   </Popover>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    :aria-label="`Редактировать услугу ${svc.name}`"
-                    @click="openEditService(svc)"
-                  >
-                    <Pencil class="size-3.5" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    :aria-label="`Удалить услугу ${svc.name}`"
-                    @click="askDeleteService(svc)"
-                  >
-                    <Trash2 class="size-3.5" />
-                  </Button>
+                  <ReuseServiceActions :svc="svc" />
                 </div>
               </div>
 
@@ -580,34 +536,21 @@ async function confirmDelete() {
       @saved="invalidatePricelist"
     />
 
-    <AlertDialog :open="deleteDialogOpen" @update:open="onDeleteDialogOpenChange">
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>
-            {{ deleteTarget?.kind === 'section' ? 'Удалить раздел?' : 'Удалить услугу?' }}
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            <template v-if="deleteTarget?.kind === 'section'">
-              Раздел «{{ deleteTarget.name }}» будет удален. Действие нельзя отменить. Удалить
-              раздел можно только если в нем не осталось услуг
-            </template>
-            <template v-else-if="deleteTarget">
-              Услуга «{{ deleteTarget.name }}» будет удалена. Действие нельзя отменить
-            </template>
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <p v-if="deleteError" class="text-sm text-destructive">{{ deleteError }}</p>
-        <AlertDialogFooter>
-          <AlertDialogCancel :disabled="deleting">Отмена</AlertDialogCancel>
-          <!-- Обычный Button (не AlertDialogAction), чтобы диалог оставался открытым,
-               пока запрос не завершится. Намеренно НЕ disabled: на отключенной кнопке
-               в фокусе focus scope из reka-ui закрывается с задержкой ~1 с — от
-               двойной отправки защищает guard повторного входа в confirmDelete. -->
-          <Button @click="confirmDelete">
-            {{ deleting ? 'Удаление…' : 'Удалить' }}
-          </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmDeleteDialog
+      :open="deleteDialogOpen"
+      :title="deleteTarget?.kind === 'section' ? 'Удалить раздел?' : 'Удалить услугу?'"
+      :deleting="deleting"
+      :error="deleteError"
+      @update:open="onDeleteDialogOpenChange"
+      @confirm="confirmDelete"
+    >
+      <template v-if="deleteTarget?.kind === 'section'">
+        Раздел «{{ deleteTarget.name }}» будет удален. Действие нельзя отменить. Удалить раздел
+        можно только если в нем не осталось услуг
+      </template>
+      <template v-else-if="deleteTarget">
+        Услуга «{{ deleteTarget.name }}» будет удалена. Действие нельзя отменить
+      </template>
+    </ConfirmDeleteDialog>
   </div>
 </template>

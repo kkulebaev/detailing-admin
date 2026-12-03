@@ -1,16 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import {
-  WEEKDAY_SHORT,
-  datesOnClosedDays,
-  isoDaysBetween,
-  monthScheduleRange,
-} from '@detailing-admin/shared'
+import { datesOnClosedDays, isoDaysBetween, monthScheduleRange } from '@detailing-admin/shared'
 import { STUDIO_CLOSED_SUFFIX, useStudioWeekdays } from '@/composables/use-studio-weekdays'
 import { useScheduleQuery } from '@/lib/queries'
 import type { ScheduleRequest } from '@/lib/schedule-requests-api'
 import { MONTH_NAMES } from '@/lib/month-options'
 import { dayLabel, formatDayList } from '@/lib/schedule-format'
+import WeekdayHeader from '@/components/WeekdayHeader.vue'
 import { ArrowRight, ChevronLeft, ChevronRight } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -198,16 +194,7 @@ function cellLabel(d: {
           </p>
           <Skeleton v-else-if="!dataReady" class="h-72 w-full" />
           <template v-else>
-            <div class="mb-2 grid grid-cols-7 gap-1">
-              <div
-                v-for="(w, i) in WEEKDAY_SHORT"
-                :key="w"
-                class="text-center text-xs"
-                :class="isClosedWeekday(i) ? 'text-destructive/80' : 'text-muted-foreground'"
-              >
-                {{ w }}
-              </div>
-            </div>
+            <WeekdayHeader :is-closed-weekday="isClosedWeekday" />
             <div class="grid grid-cols-7 gap-1">
               <div v-for="n in leadingBlanks" :key="`blank-${n}`" />
               <div

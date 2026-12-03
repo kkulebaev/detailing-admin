@@ -24,10 +24,12 @@ import { STUDIO_CLOSED_SUFFIX, useStudioWeekdays } from '@/composables/use-studi
 import { saveSchedule } from '@/lib/schedule-api'
 import { submitScheduleRequest } from '@/lib/schedule-requests-api'
 import { dayLabel, describeDayBookings, formatDayList, weekdayName } from '@/lib/schedule-format'
+import WeekdayHeader from '@/components/WeekdayHeader.vue'
 import type { ScheduleBooking } from '@/lib/schedule-api'
 import { useAuthStore } from '@/stores/auth'
 import { useQueryCache } from '@pinia/colada'
 import MyScheduleRequestCard from '@/components/MyScheduleRequestCard.vue'
+import MonthSelect from '@/components/MonthSelect.vue'
 import ScheduleRequestsPanel from '@/components/ScheduleRequestsPanel.vue'
 import StudioHoursDialog from '@/components/StudioHoursDialog.vue'
 import ClosedDaysDialog from '@/components/ClosedDaysDialog.vue'
@@ -488,19 +490,7 @@ const showSkeleton = computed(
     <MyScheduleRequestCard v-else-if="myRequests" :requests="myRequests.requests" />
 
     <div class="mb-4 flex flex-wrap items-end gap-3">
-      <div class="flex w-full flex-col gap-1 sm:w-auto">
-        <span class="text-xs text-muted-foreground">Месяц</span>
-        <Select v-model="month">
-          <SelectTrigger size="sm" class="w-full sm:w-44">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem v-for="mo in monthOptions" :key="mo.value" :value="mo.value">
-              {{ mo.label }}
-            </SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
+      <MonthSelect v-model="month" :options="monthOptions" />
 
       <div v-if="!isWideScreen && masters.length > 0" class="flex w-full flex-col gap-1">
         <span class="text-xs text-muted-foreground">Мастер</span>
@@ -671,16 +661,7 @@ const showSkeleton = computed(
           </ToggleGroupItem>
         </ToggleGroup>
       </div>
-      <div class="mb-2 grid grid-cols-7 gap-1">
-        <div
-          v-for="(w, i) in WEEKDAY_SHORT"
-          :key="w"
-          class="text-center text-xs"
-          :class="isClosedWeekday(i) ? 'text-destructive/80' : 'text-muted-foreground'"
-        >
-          {{ w }}
-        </div>
-      </div>
+      <WeekdayHeader :is-closed-weekday="isClosedWeekday" />
       <div class="grid grid-cols-7 gap-1">
         <div v-for="n in leadingBlanks" :key="`blank-${n}`" />
         <template v-for="d in days" :key="d.iso">

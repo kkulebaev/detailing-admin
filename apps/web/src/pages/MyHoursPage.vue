@@ -4,7 +4,6 @@ import { ClockPlus, Inbox, Link2Off, Pencil, Trash2 } from '@lucide/vue'
 import { toast } from 'vue-sonner'
 import {
   SELF_EDIT_WINDOW_DAYS,
-  minutesToHours,
   salaryEntryDate,
   type SalaryEntry,
   type WorkHours,
@@ -14,27 +13,16 @@ import { useInvalidateMySalary, useMySalaryQuery } from '@/lib/queries'
 import { buildMonthOptions, currentMonthKey, formatMonthAccusative } from '@/lib/month-options'
 import { monthParam, useQueryParam } from '@/composables/use-query-param'
 import { formatAmount, formatSigned } from '@/lib/money'
+import { formatIsoDate } from '@/lib/date'
+import { formatEntryAmount, formatHours } from '@/lib/salary-format'
 import WorkHoursFormDialog from '@/components/WorkHoursFormDialog.vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+import ConfirmDeleteDialog from '@/components/ConfirmDeleteDialog.vue'
+import MonthSelect from '@/components/MonthSelect.vue'
+import { useDeleteConfirm } from '@/composables/use-delete-confirm'
 import { Button } from '@/components/ui/button'
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 
 // Будущие месяцы бессмысленны для уже отработанных часов.
@@ -78,21 +66,8 @@ function isEditable(entry: SalaryEntry): entry is SalaryEntry & { kind: 'hours' 
   )
 }
 
-function formatHours(minutes: number): string {
-  return minutesToHours(minutes).toLocaleString('ru-RU', { maximumFractionDigits: 2 })
-}
-
-// Без округления по строке, как в подробностях у админа: итог месяца
-// округляется один раз, и округленные строки не сложились бы в «За часы».
-function formatEntryAmount(minutes: number, rate: number): string {
-  return ((minutes * rate) / 60).toLocaleString('ru-RU', { maximumFractionDigits: 2 })
-}
-
-// Собирается из частей (локальная полночь), чтобы день не съезжал через UTC.
 function formatDate(iso: string): string {
-  const [y, m, d] = iso.split('-').map(Number)
-  if (!y || !m || !d) return iso
-  return new Date(y, m - 1, d).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })
+  return formatIsoDate(iso, { day: 'numeric', month: 'long' })
 }
 
 // ── Добавление и правка ────────────────────────────────────────────────────
@@ -110,45 +85,31 @@ function openEdit(entry: SalaryEntry & { kind: 'hours' }) {
 }
 
 // ── Удаление ───────────────────────────────────────────────────────────────
-const deleteDialogOpen = ref(false)
-const deleteTarget = ref<WorkHours | null>(null)
-const deleting = ref(false)
-const deleteError = ref<string | null>(null)
-
-function askDelete(entry: SalaryEntry & { kind: 'hours' }) {
-  deleteTarget.value = entry
-  deleteError.value = null
-  deleteDialogOpen.value = true
-}
-
-async function confirmDelete() {
-  const target = deleteTarget.value
-  if (!target || deleting.value) return
-  deleteError.value = null
-  deleting.value = true
-  try {
+const {
+  open: deleteDialogOpen,
+  target: deleteTarget,
+  deleting,
+  error: deleteError,
+  ask: askDelete,
+  onOpenChange: onDeleteDialogOpenChange,
+  confirm: confirmDelete,
+} = useDeleteConfirm<WorkHours>({
+  remove: async (target) => {
     const result = await deleteMyWorkHours(target.id)
     if (result.ok || result.error === 'not_found') {
       toast.success(result.ok ? 'Запись удалена' : 'Запись уже удалена')
-      deleteDialogOpen.value = false
-      await invalidateMySalary()
-      return
+      return null
     }
     if (result.error === 'validation') {
-      deleteError.value =
-        result.reason === 'outside_window'
-          ? 'Эту запись уже нельзя удалить — обратитесь к администратору'
-          : 'Аккаунт не привязан к мастеру'
-    } else {
-      deleteError.value =
-        result.error === 'unavailable' ? result.message : 'Не удалось удалить запись'
+      return result.reason === 'outside_window'
+        ? 'Эту запись уже нельзя удалить — обратитесь к администратору'
+        : 'Аккаунт не привязан к мастеру'
     }
-  } catch {
-    deleteError.value = 'Не удалось удалить запись'
-  } finally {
-    deleting.value = false
-  }
-}
+    return result.error === 'unavailable' ? result.message : 'Не удалось удалить запись'
+  },
+  refresh: invalidateMySalary,
+  failure: 'Не удалось удалить запись',
+})
 </script>
 
 <template>
@@ -178,19 +139,7 @@ async function confirmDelete() {
 
       <template v-else>
         <div class="mb-4 flex flex-wrap items-end gap-3">
-          <div class="flex w-full flex-col gap-1 sm:w-auto">
-            <span class="text-xs text-muted-foreground">Месяц</span>
-            <Select v-model="month">
-              <SelectTrigger size="sm" class="w-full sm:w-44">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem v-for="mo in monthOptions" :key="mo.value" :value="mo.value">
-                  {{ mo.label }}
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+          <MonthSelect v-model="month" :options="monthOptions" />
           <Button
             v-if="salary"
             size="sm"
@@ -334,25 +283,17 @@ async function confirmDelete() {
       @saved="invalidateMySalary"
     />
 
-    <AlertDialog :open="deleteDialogOpen" @update:open="(v) => (deleteDialogOpen = v)">
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Удалить запись?</AlertDialogTitle>
-          <AlertDialogDescription>
-            <template v-if="deleteTarget">
-              Часы за {{ formatDate(deleteTarget.workDate) }} будут удалены. Действие нельзя
-              отменить
-            </template>
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <p v-if="deleteError" class="text-sm text-destructive">{{ deleteError }}</p>
-        <AlertDialogFooter>
-          <AlertDialogCancel :disabled="deleting">Отмена</AlertDialogCancel>
-          <Button @click="confirmDelete">
-            {{ deleting ? 'Удаление…' : 'Удалить' }}
-          </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmDeleteDialog
+      :open="deleteDialogOpen"
+      title="Удалить запись?"
+      :deleting="deleting"
+      :error="deleteError"
+      @update:open="onDeleteDialogOpenChange"
+      @confirm="confirmDelete"
+    >
+      <template v-if="deleteTarget">
+        Часы за {{ formatDate(deleteTarget.workDate) }} будут удалены. Действие нельзя отменить
+      </template>
+    </ConfirmDeleteDialog>
   </div>
 </template>
