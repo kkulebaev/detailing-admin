@@ -264,6 +264,9 @@ curl https://<detailing-api>/healthz
 pnpm test        # vitest во всех пакетах (Sheets и Telegram замоканы)
 pnpm typecheck   # tsc / vue-tsc -b --noEmit во всех пакетах
 pnpm lint        # eslint
+pnpm deadcode    # fallow: неиспользуемые файлы, экспорты, зависимости, циклы импортов
+pnpm health      # fallow: сложность кода, падает при оценке ниже 85
+pnpm dupes       # fallow: дублирование кода, падает при доле дублей выше 8%
 pnpm build       # tsdown (api) + vue-tsc + vite build (web)
 pnpm test:e2e    # Playwright, нужен `docker compose up -d postgres`
 ```
@@ -274,7 +277,7 @@ pnpm test:e2e    # Playwright, нужен `docker compose up -d postgres`
 pnpm --filter @detailing-admin/web exec playwright install --only-shell chromium
 ```
 
-Те же `lint`, `typecheck` и `test` запускаются lefthook'ом перед каждым коммитом, в котором есть `.ts`/`.vue`. CI в репозитории нет.
+Те же `lint`, `typecheck`, `test` и проверки fallow запускаются lefthook'ом перед каждым коммитом, в котором есть `.ts`/`.vue`; проверки fallow — еще и при изменении `.js`/`.css`/`.json`/`.jsonc`, потому что их пороги лежат в `package.json` и `.fallowrc.jsonc`. CI в репозитории нет.
 
 ---
 

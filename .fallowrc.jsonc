@@ -1,0 +1,32 @@
+{
+  "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
+  // Грузятся браузером по URL (index.html, регистрация service worker в push.ts), а не импортом
+  "entry": ["apps/web/public/sw.js", "apps/web/public/splash.css"],
+  // orval-клиент пересобирается из openapi.json, а ui/ — вендоренный реестр shadcn-vue целиком:
+  // неиспользуемые экспорты и компоненты там ожидаемы
+  "ignoreFindings": ["apps/web/src/lib/generated/**", "apps/web/src/components/ui/**"],
+  // Сгенерированный и вендоренный код не рефакторим руками: он только зашумлял бы отчеты health и dupes
+  "health": { "ignore": ["apps/web/src/lib/generated/**", "apps/web/src/components/ui/**"] },
+  // threshold — потолок доли дублей в процентах: выше него pnpm dupes и pre-commit падают.
+  // 8 — сегодняшний уровень (~7.1%) с небольшим запасом, а не цель: снижение — TODO.md 10.1
+  "duplicates": {
+    "ignore": ["apps/web/src/lib/generated/**", "apps/web/src/components/ui/**"],
+    "threshold": 8,
+  },
+  "rules": {
+    "unused-dev-dependencies": "error",
+    "unused-namespace-members": "error",
+    "unlisted-binaries": "error",
+    "duplicate-export-aliases": "error",
+    "dev-dependencies-in-production": "error",
+    "circular-dependencies": "error",
+    "require-suppression-reason": "error",
+    "deprecated-exports-in-use": "error",
+    // Отдельная функция выше порога — повод для рефакторинга, а не ошибка: pnpm health падает
+    // только по общему баллу (--min-score в package.json)
+    "complexity-cyclomatic": "warn",
+    "complexity-cognitive": "warn",
+    "complexity-crap": "warn",
+    "complexity-file-lines": "warn",
+  },
+}

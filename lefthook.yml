@@ -1,7 +1,9 @@
-# Pre-commit-проверка: те же `pnpm lint / fmt:check / typecheck / test`, что и локально,
+# Pre-commit-проверка: те же `pnpm lint / fmt:check / typecheck / test / deadcode / health / dupes`, что и локально,
 # запускаются параллельно. Glob-фильтр лишь пропускает весь хук на коммитах только с
 # документацией / конфигами — как только в индексе есть `.ts` или `.vue`, каждая команда
 # идет по всему workspace (eslint с текущими конфигами нельзя безопасно нарезать).
+# Проверки fallow срабатывают и на `.json`/`.jsonc`: пороги и игноры живут в package.json
+# и .fallowrc.jsonc, и коммит только с ними иначе прошел бы непроверенным.
 #
 # Пропустить в экстренном случае: `git commit --no-verify`.
 pre-commit:
@@ -16,6 +18,15 @@ pre-commit:
     fmt:
       glob: '*.{ts,vue,js,json,yml,yaml}'
       run: pnpm fmt:check
+    deadcode:
+      glob: '*.{ts,vue,js,css,json,jsonc}'
+      run: pnpm deadcode
+    health:
+      glob: '*.{ts,vue,js,css,json,jsonc}'
+      run: pnpm health
+    dupes:
+      glob: '*.{ts,vue,js,css,json,jsonc}'
+      run: pnpm dupes
     typecheck:
       glob: '*.{ts,vue}'
       run: pnpm typecheck

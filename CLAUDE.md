@@ -20,10 +20,15 @@ pnpm test                 # vitest in all packages
 pnpm typecheck            # tsc/vue-tsc --noEmit in all packages
 pnpm lint                 # eslint over the whole workspace
 pnpm fmt                  # oxfmt, rewrites files (`pnpm fmt:check` only reports)
+pnpm deadcode             # fallow: unused files, exports, types, deps, import cycles
+pnpm health               # fallow: complexity report, fails below score 85
+pnpm dupes                # fallow: clone report, fails above 8% duplication
 pnpm test:e2e             # Playwright, not part of the hook (needs docker compose postgres)
 ```
 
-A lefthook pre-commit hook runs `lint`, `fmt:check`, `typecheck` and `test` in parallel whenever a `.ts`/`.vue` file is staged (`fmt:check` also on other formatted file types). There is no CI — the hook is the gate.
+A lefthook pre-commit hook runs `lint`, `fmt:check`, `typecheck`, `test`, `deadcode`, `health` and `dupes` in parallel whenever a `.ts`/`.vue` file is staged (`fmt:check` also on other formatted file types; `deadcode`, `health` and `dupes` also on `.js`/`.css`/`.json`/`.jsonc`, since their thresholds and ignores live in `package.json` and `.fallowrc.jsonc`). There is no CI — the hook is the gate.
+
+fallow is configured in `.fallowrc.jsonc`. `ignoreFindings` skips the orval client and the vendored `components/ui/`. `health` and `dupes` fail only on whole-repo numbers with absolute thresholds (score below 85, duplication above 8%), so a single complex function or clone is a hint to refactor, not a blocker. Both thresholds sit right at today's level, so any regression fails; lowering them is `TODO.md` 10.1. Export a symbol only when another module imports it, since an export used only in its own file fails `deadcode`. A suppression needs a reason: `// fallow-ignore-next-line unused-export -- <why>`.
 
 Web tests run in Chromium, so after the first install run `pnpm --filter @detailing-admin/web exec playwright install --only-shell chromium` once; without it neither `pnpm test` nor the hook passes.
 
