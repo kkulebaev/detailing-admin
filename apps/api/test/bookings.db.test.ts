@@ -3,6 +3,11 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 // Тестируемый маппер чистый, но импорт db/bookings.js тянет db/client.js → env.js.
 // Подменяем client, чтобы цепочка env вообще не загружалась.
 vi.mock('../src/db/client.js', () => ({ getDb: vi.fn() }))
+// Общий чат проверяется в team-chat-outbox.test; здесь только что мутации его зовут.
+vi.mock('../src/notifications/team-chat-outbox.js', () => ({
+  insertTeamChatMessage: vi.fn().mockResolvedValue([]),
+  deliverTeamChatMessages: vi.fn(),
+}))
 
 // db/bookings.js теперь импортирует логгер (сбои junction пишут warning);
 // подменяем его, чтобы цепочка env не загружалась, а warn можно было проверить.
@@ -23,6 +28,10 @@ import {
   updateBooking,
 } from '../src/db/bookings.js'
 import { getDb } from '../src/db/client.js'
+import {
+  deliverTeamChatMessages,
+  insertTeamChatMessage,
+} from '../src/notifications/team-chat-outbox.js'
 import { baseLogger } from '../src/log.js'
 
 function makeBooking(over: Record<string, unknown> = {}) {
@@ -1206,5 +1215,78 @@ describe('backfillCarIds', () => {
     await backfillCarIds(second.tag as never)
 
     expect(second.calls).toEqual(first.calls)
+  })
+})
+
+describe('общий чат из транзакций записи', () => {
+  const ROW = {
+    id: 'bk1',
+    name: 'Иван',
+    phone: '+79990000000',
+    car: 'Toyota Camry',
+    service: 'Полировка',
+    dateFrom: '2026-06-04',
+    dateTo: null,
+    timeFrom: '10:00',
+    timeTo: null,
+    amount: 5000,
+    amountFormula: null,
+    discount: 0,
+    readiness: 'В работе',
+    master: ['Мастер Б'],
+    createdAt: new Date('2026-06-01T00:00:00Z'),
+  }
+
+  // Текст, который мутация отдала бы в outbox.
+  const built = () => {
+    const build = vi.mocked(insertTeamChatMessage).mock.calls[0]![1]
+    return build()
+  }
+
+  afterEach(() => {
+    vi.mocked(insertTeamChatMessage).mockClear()
+    vi.mocked(deliverTeamChatMessages).mockClear()
+  })
+
+  it('новая запись: сообщение без имени клиента и сумм, после коммита — доставка', async () => {
+    const row = { id: 1, text: 'x', createdAt: new Date(), claimedAt: null }
+    vi.mocked(insertTeamChatMessage).mockResolvedValueOnce([row])
+    const { db } = makeWriteDb({
+      selectResults: [[{ id: 1, name: 'Мастер А' }], []],
+      insertResults: [[{ id: 'bk1' }], [], [], []],
+    })
+    vi.mocked(getDb).mockReturnValue(db)
+
+    await insertBooking(makeBooking(), { ...META, actor: ACTOR })
+    const msg = built()
+    expect(msg?.title).toBe('Новая запись')
+    expect(msg?.lines[0]).toBe('04.06, 10:00 · Toyota Camry · Полировка')
+    expect(JSON.stringify(msg)).not.toMatch(/Иван|5000|\+7/)
+    expect(vi.mocked(deliverTeamChatMessages)).toHaveBeenCalledWith([row])
+  })
+
+  it('без актора (seed-скрипты) в группу ничего', async () => {
+    const { db } = makeWriteDb({
+      selectResults: [[{ id: 1, name: 'Мастер А' }], []],
+      insertResults: [[{ id: 'bk1' }], []],
+    })
+    vi.mocked(getDb).mockReturnValue(db)
+
+    await insertBooking(makeBooking(), META)
+    expect(vi.mocked(insertTeamChatMessage)).not.toHaveBeenCalled()
+  })
+
+  it('удаление: «Запись удалена» с автором', async () => {
+    const { db } = makeWriteDb({
+      selectResults: [[ROW], [], [], [], []],
+      deleteResults: [[]],
+      insertResults: [[], []],
+    })
+    vi.mocked(getDb).mockReturnValue(db)
+
+    await deleteBooking('bk1', ACTOR)
+    const msg = built()
+    expect(msg?.title).toBe('Запись удалена')
+    expect(msg?.lines.at(-1)).toBe(`— ${ACTOR.name || ACTOR.login}`)
   })
 })

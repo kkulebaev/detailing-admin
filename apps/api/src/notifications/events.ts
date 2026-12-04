@@ -284,6 +284,81 @@ export function bookingNotifications(
   return drafts
 }
 
+// ── Общий чат студии ────────────────────────────────────────────────────────
+
+// Мастера — снимок имен из записи, готовность — как в базе ('' — без статуса).
+export interface TeamChatBooking extends BookingSummary {
+  masters: readonly string[]
+  readiness: string
+}
+
+export type TeamChatEvent =
+  | { kind: 'create' | 'restore' | 'delete'; booking: TeamChatBooking }
+  | { kind: 'update'; before: TeamChatBooking; after: TeamChatBooking }
+
+export interface TeamChatText {
+  title: string
+  lines: string[]
+}
+
+const TEAM_CHAT_TITLES = {
+  create: 'Новая запись',
+  restore: 'Запись восстановлена',
+  delete: 'Запись удалена',
+} as const
+
+function mastersText(masters: readonly string[]): string {
+  return (
+    masters
+      .map((m) => m.trim())
+      .filter(Boolean)
+      .join(', ') || '—'
+  )
+}
+
+function readinessText(readiness: string): string {
+  return readiness || 'без статуса'
+}
+
+/** Сообщение в группу. Группа общая, поэтому без имени и телефона клиента и без сумм
+ * (их не видят сотрудники), а автор события не исключается — это лента студии. null —
+ * правка, о которой группе сказать нечего (сумма, телефон, комментарий). */
+export function teamChatMessage(event: TeamChatEvent, actorName: string): TeamChatText | null {
+  const by = actorName.trim() ? [`— ${actorName.trim()}`] : []
+  if (event.kind !== 'update') {
+    const b = event.booking
+    return {
+      title: TEAM_CHAT_TITLES[event.kind],
+      lines: [
+        bookingTexts(b).pushBody,
+        `Мастера: ${mastersText(b.masters)}`,
+        ...(b.readiness ? [`Статус: ${b.readiness}`] : []),
+        ...by,
+      ],
+    }
+  }
+  const { before, after } = event
+  const changes = bookingChanges(before, after)
+  const lines = bookingChangeLines(before, after, changes)
+  const mastersBefore = mastersText(before.masters)
+  const mastersAfter = mastersText(after.masters)
+  if (mastersBefore !== mastersAfter) lines.push(`Мастера: ${mastersBefore} → ${mastersAfter}`)
+  const readinessChanged = before.readiness !== after.readiness
+  if (readinessChanged) {
+    lines.push(`Статус: ${readinessText(before.readiness)} → ${readinessText(after.readiness)}`)
+  }
+  if (lines.length === 0) return null
+  const onlyReadiness = readinessChanged && lines.length === 1
+  const title = !onlyReadiness
+    ? 'Запись изменена'
+    : after.readiness
+      ? `Статус: ${after.readiness}`
+      : 'Статус записи снят'
+  // Как в booking.changed: услугу в строке записи не повторяем, если ее разница ниже.
+  const head = changes.includes('service') ? { ...after, service: '' } : after
+  return { title, lines: [bookingTexts(head).pushBody, ...lines, ...by] }
+}
+
 // ── Заявки на график ────────────────────────────────────────────────────────
 
 function plural(n: number, one: string, few: string, many: string): string {

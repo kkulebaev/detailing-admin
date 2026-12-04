@@ -155,12 +155,14 @@ describe('linkTeamChatByToken', () => {
     expect(writes(calls)[0]!.values!.linkedByName).toBe('anna')
   })
 
-  it('другая группа вытесняет прежнюю', async () => {
-    makeDb({ consumed: [{ userId: 'u-admin' }], author: admin, current: '-42' })
+  it('другая группа вытесняет прежнюю, неотправленное для нее удаляется', async () => {
+    const calls = makeDb({ consumed: [{ userId: 'u-admin' }], author: admin, current: '-42' })
     expect(await linkTeamChatByToken('tok', '-100', 'Студия')).toEqual({
       result: 'linked',
       previousChatId: '-42',
     })
+    const drop = calls.find((c) => c.op === 'delete' && c.table === 'team_chat_messages')!
+    expect(render(drop.where).sql).toBe('"team_chat_messages"."claimed_at" is null')
   })
 
   it('та же группа по новой ссылке — без прощания с самой собой', async () => {

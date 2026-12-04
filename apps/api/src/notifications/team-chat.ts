@@ -1,6 +1,6 @@
 import { and, eq, gt, isNotNull, isNull, lt, sql } from 'drizzle-orm'
 import { getDb } from '../db/client.js'
-import { teamChat, teamChatLinkTokens, users } from '../db/schema.js'
+import { teamChat, teamChatLinkTokens, teamChatMessages, users } from '../db/schema.js'
 import { baseLogger } from '../log.js'
 import { callTelegramApi, sendTelegramMessage } from '../telegram.js'
 import { TELEGRAM_LINK_TTL_MINUTES, hashLinkToken, newLinkToken } from './telegram-link.js'
@@ -98,6 +98,8 @@ function linkInTransaction(
     const linkedByName =
       [author.firstName, author.lastName].filter(Boolean).join(' ') || author.login
     const [previous] = await tx.select({ chatId: teamChat.chatId }).from(teamChat)
+    // Неотправленное писалось для прежней группы: в новую его не досылаем.
+    if (previous && previous.chatId !== chatId) await dropUnsent(tx)
     await tx
       .insert(teamChat)
       .values({ chatId, title, linkedByName })
@@ -125,10 +127,20 @@ export async function getTeamChat(): Promise<TeamChat | null> {
   return row ?? null
 }
 
-/** Возвращает chat id отключенной группы; null — подключенной не было. */
+type Writer = Pick<Parameters<Parameters<ReturnType<typeof getDb>['transaction']>[0]>[0], 'delete'>
+
+async function dropUnsent(tx: Writer): Promise<void> {
+  await tx.delete(teamChatMessages).where(isNull(teamChatMessages.claimedAt))
+}
+
+/** Возвращает chat id отключенной группы; null — подключенной не было. Неотправленное
+ * удаляется вместе с группой: подключенная позже не должна получить старые события. */
 export async function unlinkTeamChat(): Promise<string | null> {
-  const [row] = await getDb().delete(teamChat).returning({ chatId: teamChat.chatId })
-  return row?.chatId ?? null
+  return getDb().transaction(async (tx) => {
+    const [row] = await tx.delete(teamChat).returning({ chatId: teamChat.chatId })
+    await dropUnsent(tx)
+    return row?.chatId ?? null
+  })
 }
 
 export async function deleteExpiredTeamChatLinkTokens(): Promise<number> {

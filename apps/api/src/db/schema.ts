@@ -597,6 +597,22 @@ export const teamChat = pgTable(
   (t) => [check('team_chat_singleton', sql`${t.id}`)],
 )
 
+// Outbox общего чата: готовый HTML-текст сообщения. Пишется в транзакции события, только
+// когда группа подключена; claimedAt ставит отправитель до sendMessage (ровно один
+// отправитель на строку) и снимает, если Telegram сообщение не принял.
+export const teamChatMessages = pgTable(
+  'team_chat_messages',
+  {
+    id: serial('id').primaryKey(),
+    text: text('text').notNull(),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+    claimedAt: timestamp('claimed_at'),
+  },
+  (t) => [index('team_chat_messages_created_at_idx').on(t.createdAt)],
+)
+
+export type TeamChatMessageRow = typeof teamChatMessages.$inferSelect
+
 // Токен deep link t.me/<bot>?startgroup=<token>. Отдельно от telegramLinkTokens:
 // выдача личной ссылки гасит все токены аккаунта и погасила бы ссылку на группу.
 export const teamChatLinkTokens = pgTable('team_chat_link_tokens', {

@@ -35,15 +35,23 @@ import {
   type BookingSnapshot,
   type NewBooking,
   type NotificationRow,
+  type TeamChatMessageRow,
 } from './schema.js'
 import { baseLogger } from '../log.js'
 import { insertNotifications, masterAccounts } from '../notifications/store.js'
 import { deliverNotifications } from '../notifications/deliver.js'
 import {
   bookingNotifications,
+  teamChatMessage,
   type BookingEvent,
   type BookingSummary,
+  type TeamChatBooking,
+  type TeamChatEvent,
 } from '../notifications/events.js'
+import {
+  deliverTeamChatMessages,
+  insertTeamChatMessage,
+} from '../notifications/team-chat-outbox.js'
 import {
   BOOKING_ENTITY,
   diffBookings,
@@ -229,6 +237,20 @@ async function notifyBookingMasters(
     const { event: e, masterIds } = await event(sp)
     return bookingNotifications(e, await masterAccounts(sp, masterIds), actor.id)
   })
+}
+
+function toTeamChatBooking(
+  b: SummaryFields & { master: readonly string[]; readiness: string },
+): TeamChatBooking {
+  return { ...toSummary(b), masters: b.master, readiness: b.readiness }
+}
+
+function notifyTeamChat(
+  tx: Tx,
+  actor: AuditActor,
+  event: TeamChatEvent,
+): Promise<TeamChatMessageRow[]> {
+  return insertTeamChatMessage(tx, () => teamChatMessage(event, actor.name || actor.login))
 }
 
 /** Накладывает актуальные имена мастеров на страницу строк зеркала. Столбцы-снимки
@@ -431,6 +453,7 @@ export async function insertBooking(b: WireBooking, meta: BookingWriteMeta): Pro
   const responsibleId = ids.get(b.responsible.trim()) ?? null
   const values = bookingToDbRow(b, meta, responsibleId)
   let notes: NotificationRow[] = []
+  let teamNotes: TeamChatMessageRow[] = []
   const bookingId = await db.transaction(async (tx) => {
     const inserted = await tx
       .insert(bookings)
@@ -460,19 +483,20 @@ export async function insertBooking(b: WireBooking, meta: BookingWriteMeta): Pro
       const id = inserted[0].id
       await recordBookingAudit(tx, actor, id, 'create')
       const masterIds = matchedMasterRows(id, b.master, ids).map((r) => r.masterId)
+      const summary = toSummary({
+        ...values,
+        id,
+        dateTo: values.dateTo ?? null,
+        timeTo: values.timeTo ?? null,
+      })
       notes = await notifyBookingMasters(tx, actor, async () => ({
-        event: {
-          kind: 'create',
-          booking: toSummary({
-            ...values,
-            id,
-            dateTo: values.dateTo ?? null,
-            timeTo: values.timeTo ?? null,
-          }),
-          masterIds,
-        },
+        event: { kind: 'create', booking: summary, masterIds },
         masterIds,
       }))
+      teamNotes = await notifyTeamChat(tx, actor, {
+        kind: 'create',
+        booking: { ...summary, masters: b.master, readiness: b.readiness },
+      })
     }
     await writeMasterLinks(tx, inserted[0].id, matchedMasterRows(inserted[0].id, b.master, ids), {
       replace: false,
@@ -480,6 +504,7 @@ export async function insertBooking(b: WireBooking, meta: BookingWriteMeta): Pro
     return inserted[0].id
   })
   deliverNotifications(notes)
+  deliverTeamChatMessages(teamNotes)
   return bookingId !== null
 }
 
@@ -508,6 +533,7 @@ export async function updateBooking(
   const ids = await resolveMasterIds([...b.master, b.responsible])
   const responsibleId = ids.get(b.responsible.trim()) ?? null
   let notes: NotificationRow[] = []
+  let teamNotes: TeamChatMessageRow[] = []
   const row = await db.transaction(async (tx) => {
     const before = await lockBooking(tx, id)
     if (!before) return null
@@ -545,10 +571,16 @@ export async function updateBooking(
         masterIds: [...beforeMasterIds, ...afterMasterIds],
       }
     })
+    teamNotes = await notifyTeamChat(tx, actor, {
+      kind: 'update',
+      before: toTeamChatBooking(before),
+      after: toTeamChatBooking(after),
+    })
     await writeMasterLinks(tx, id, matchedMasterRows(id, b.master, ids), { replace: true })
     return after
   })
   deliverNotifications(notes)
+  deliverTeamChatMessages(teamNotes)
   if (!row) return null
 
   const [enriched] = await enrichForRead([row])
@@ -563,6 +595,7 @@ export async function updateBookingReadiness(
   actor: AuditActor,
 ): Promise<BookingWithCreator | null> {
   const db = getDb()
+  let teamNotes: TeamChatMessageRow[] = []
   const row = await db.transaction(async (tx) => {
     const before = await lockBooking(tx, id)
     if (!before) return null
@@ -573,8 +606,15 @@ export async function updateBookingReadiness(
       .returning()
     const changes = diffBookings(before, after)
     if (changes.length > 0) await recordBookingAudit(tx, actor, id, 'update', { changes })
+    // Мастерам готовность не приходит, а в общем чате ее ждут в первую очередь.
+    teamNotes = await notifyTeamChat(tx, actor, {
+      kind: 'update',
+      before: toTeamChatBooking(before),
+      after: toTeamChatBooking(after),
+    })
     return after
   })
+  deliverTeamChatMessages(teamNotes)
   if (!row) return null
   const [enriched] = await enrichForRead([row])
   return enriched
@@ -585,6 +625,7 @@ export async function updateBookingReadiness(
 export async function deleteBooking(id: string, actor: AuditActor): Promise<boolean> {
   const db = getDb()
   let notes: NotificationRow[] = []
+  let teamNotes: TeamChatMessageRow[] = []
   const deleted = await db.transaction(async (tx) => {
     const before = await lockBooking(tx, id)
     if (!before) return false
@@ -608,9 +649,14 @@ export async function deleteBooking(id: string, actor: AuditActor): Promise<bool
       )
       return { event: { kind: 'delete', booking: toSummary(before), masterIds }, masterIds }
     })
+    teamNotes = await notifyTeamChat(tx, actor, {
+      kind: 'delete',
+      booking: toTeamChatBooking(before),
+    })
     return true
   })
   deliverNotifications(notes)
+  deliverTeamChatMessages(teamNotes)
   return deleted
 }
 
@@ -625,6 +671,7 @@ export async function restoreBooking(id: string, actor: AuditActor): Promise<Res
   const db = getDb()
   type Restored = { ok: true; booking: Booking } | Extract<RestoreResult, { ok: false }>
   let notes: NotificationRow[] = []
+  let teamNotes: TeamChatMessageRow[] = []
   const restored = await db.transaction(async (tx): Promise<Restored> => {
     const [entry] = await tx
       .select({ snapshot: auditLog.snapshot })
@@ -693,9 +740,14 @@ export async function restoreBooking(id: string, actor: AuditActor): Promise<Res
       )
       return { event: { kind: 'restore', booking: toSummary(row), masterIds }, masterIds }
     })
+    teamNotes = await notifyTeamChat(tx, actor, {
+      kind: 'restore',
+      booking: toTeamChatBooking(row),
+    })
     return { ok: true, booking: row }
   })
   deliverNotifications(notes)
+  deliverTeamChatMessages(teamNotes)
   if (!restored.ok) return restored
   const [enriched] = await enrichForRead([restored.booking])
   return { ok: true, booking: enriched }
