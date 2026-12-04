@@ -23,12 +23,23 @@ export async function fakesState(): Promise<FakesState> {
   return res.json()
 }
 
-/** Сообщение пользователя боту; ответ бота окажется в telegramMessages. */
-export async function telegramUpdate(chatId: number, text: string): Promise<void> {
+interface GroupUpdate {
+  type: 'group' | 'supergroup'
+  title?: string
+  memberStatus?: string
+}
+
+/** Сообщение пользователя боту (по умолчанию в личке); ответ бота окажется в
+ * telegramMessages. */
+export async function telegramUpdate(
+  chatId: number,
+  text: string,
+  group?: GroupUpdate,
+): Promise<void> {
   const res = await fetch(`${API_URL}/__e2e/telegram/update`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ chatId, text }),
+    body: JSON.stringify({ chatId, text, ...group }),
   })
   if (!res.ok) throw new Error(`telegram update failed: ${res.status}`)
 }

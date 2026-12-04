@@ -143,6 +143,30 @@ export async function unlinkTeamChat(): Promise<string | null> {
   })
 }
 
+/** Бота убрали из группы или Telegram ответил 403: отвязываем, но только ту же группу —
+ * пока шла отправка, админ мог уже подключить другую. true — группа была отвязана. */
+export async function unlinkTeamChatIf(chatId: string): Promise<boolean> {
+  return getDb().transaction(async (tx) => {
+    const [row] = await tx
+      .delete(teamChat)
+      .where(eq(teamChat.chatId, chatId))
+      .returning({ chatId: teamChat.chatId })
+    if (row) await dropUnsent(tx)
+    return row !== undefined
+  })
+}
+
+/** Группа стала супергруппой и получила новый id. Telegram сообщает об этом и сервисным
+ * сообщением, и ответом 400 на отправку — обновляем только если привязана старая. */
+export async function migrateTeamChat(fromChatId: string, toChatId: string): Promise<boolean> {
+  const rows = await getDb()
+    .update(teamChat)
+    .set({ chatId: toChatId })
+    .where(eq(teamChat.chatId, fromChatId))
+    .returning({ chatId: teamChat.chatId })
+  return rows.length > 0
+}
+
 export async function deleteExpiredTeamChatLinkTokens(): Promise<number> {
   const deleted = await getDb()
     .delete(teamChatLinkTokens)

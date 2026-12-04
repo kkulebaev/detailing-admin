@@ -86,7 +86,7 @@ DB readiness (`isDbReady()`) is separate: Postgres-backed routes return 503 when
 - `work_hours.rateSnapshot` freezes the rate at insert; `payouts` are signed amounts (zero rejected).
 - `/api/me` resolves the master from the session `sub`; request bodies never carry `masterId`. Employees edit their own hours only within `SELF_EDIT_WINDOW_DAYS` in `SHOP_TIMEZONE`, and change their schedule only through schedule requests (one `pending` per master).
 - `master_schedule` stores only working days; `studio_hours` stores only open weekdays (0 = Monday).
-- Notification events/recipients are pure functions in `apps/api/src/notifications/events.ts`; channel policy in `packages/shared/src/notifications.ts`. `apps/web/public/sw.js` exists only for push — no `fetch` handler or precache.
+- Notification events/recipients are pure functions in `apps/api/src/notifications/events.ts`; channel policy in `packages/shared/src/notifications.ts`. The studio team chat (one Telegram group, `team_chat`) has its own outbox `team_chat_messages`, sent strictly in order (`team-chat-outbox.ts`); the poller drops the link on `my_chat_member` left/kicked and follows `migrate_to_chat_id`, the sender does the same on 403 / 400. `apps/web/public/sw.js` exists only for push — no `fetch` handler or precache.
 - pino redacts PII (`log.ts`), request bodies are never logged; Sentry (errors only) scrubs bodies and query strings on both sides.
 
 ### E2E

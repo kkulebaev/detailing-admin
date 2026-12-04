@@ -120,12 +120,30 @@ const app = createApp()
 app.get('/__e2e/state', (c) => c.json({ sheetRows, telegramMessages, pushMessages }))
 // Сообщение пользователя боту, как его отдал бы getUpdates: проходит тот же обработчик.
 let updateId = 0
+// Без type — личный чат; memberStatus вместо текста — бота добавили или убрали из группы.
 app.post('/__e2e/telegram/update', async (c) => {
-  const { chatId, text } = await c.req.json<{ chatId: number; text: string }>()
-  await handleTelegramUpdate({
-    update_id: ++updateId,
-    message: { text, chat: { id: chatId, type: 'private' } },
-  })
+  const {
+    chatId,
+    text,
+    type = 'private',
+    title,
+    memberStatus,
+  } = await c.req.json<{
+    chatId: number
+    text?: string
+    type?: string
+    title?: string
+    memberStatus?: string
+  }>()
+  const chat = { id: chatId, type, title }
+  await handleTelegramUpdate(
+    memberStatus === undefined
+      ? { update_id: ++updateId, message: { text, chat } }
+      : {
+          update_id: ++updateId,
+          my_chat_member: { chat, new_chat_member: { status: memberStatus } },
+        },
+  )
   return c.json({ ok: true })
 })
 

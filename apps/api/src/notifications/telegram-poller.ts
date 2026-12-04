@@ -1,10 +1,16 @@
 import { baseLogger } from '../log.js'
 import { callTelegramApi, sendTelegramMessage } from '../telegram.js'
 import { linkChatByToken } from './telegram-link.js'
-import { leaveTeamChat, linkTeamChatByToken } from './team-chat.js'
+import {
+  leaveTeamChat,
+  linkTeamChatByToken,
+  migrateTeamChat,
+  unlinkTeamChatIf,
+} from './team-chat.js'
 
-// Апдейты бота нужны только для привязки чатов по /start <token>: личного (?start=) и
-// общего чата студии (?startgroup=). Long polling, а не
+// Апдейты бота нужны для привязки чатов по /start <token>: личного (?start=) и
+// общего чата студии (?startgroup=), — и чтобы следить за общим чатом: бота убрали из
+// группы (my_chat_member), группа стала супергруппой (migrate_*). Long polling, а не
 // webhook: у dev и prod разные боты, и dev не нужен публичный адрес.
 
 const POLL_TIMEOUT_SECONDS = 25
@@ -45,25 +51,54 @@ export function _setBotUsernameForTest(name: string | null): void {
   botUsername = name
 }
 
+interface TelegramChat {
+  id?: number | string
+  type?: string
+  title?: string
+}
+
 export interface TelegramUpdate {
   update_id: number
   message?: {
     text?: string
-    chat?: { id?: number | string; type?: string; title?: string }
+    chat?: TelegramChat
+    migrate_to_chat_id?: number
+    migrate_from_chat_id?: number
+  }
+  my_chat_member?: {
+    chat?: TelegramChat
+    new_chat_member?: { status?: string }
   }
 }
+
+// my_chat_member по умолчанию приходит, но явный allowed_updates его бы отсек.
+const ALLOWED_UPDATES = ['message', 'my_chat_member']
+
+const isGroup = (chat: TelegramChat) => chat.type === 'group' || chat.type === 'supergroup'
 
 const START_RE = /^\/start(?:@(\w+))?(?:\s+(\S+))?\s*$/
 
 /** Один апдейт. Никогда не бросает наружу ошибку отправки ответа; в логах нет ни текста
  * сообщения, ни chat id. */
 export async function handleTelegramUpdate(update: TelegramUpdate): Promise<void> {
+  if (update.my_chat_member) return handleMembership(update.my_chat_member)
   const chat = update.message?.chat
   if (!chat || chat.id === undefined) return
   const chatId = String(chat.id)
+  // Старая группа получает migrate_to, новая супергруппа — migrate_from: какое из двух
+  // дойдет первым, неизвестно, второе ничего не меняет.
+  const { migrate_to_chat_id: to, migrate_from_chat_id: from } = update.message ?? {}
+  if (to !== undefined || from !== undefined) {
+    const moved =
+      to === undefined
+        ? await migrateTeamChat(String(from), chatId)
+        : await migrateTeamChat(chatId, String(to))
+    if (moved) baseLogger.info({ event: 'telegram.team_chat.migrated' }, 'Team chat migrated')
+    return
+  }
   const match = START_RE.exec(update.message?.text ?? '')
   const token = match?.[2]
-  if (chat.type === 'group' || chat.type === 'supergroup') {
+  if (isGroup(chat)) {
     // Без токена молчим, и /start другому боту той же группы — не наш.
     const addressee = match?.[1]
     const ours = addressee === undefined || addressee.toLowerCase() === botUsername?.toLowerCase()
@@ -79,6 +114,20 @@ export async function handleTelegramUpdate(update: TelegramUpdate): Promise<void
     baseLogger.info({ event: 'telegram.link', result }, 'Telegram /start processed')
   }
   await sendTelegramMessage(chatId, reply)
+}
+
+async function handleMembership(
+  member: NonNullable<TelegramUpdate['my_chat_member']>,
+): Promise<void> {
+  const chat = member.chat
+  const status = member.new_chat_member?.status
+  if (!chat || chat.id === undefined || !isGroup(chat)) return
+  if (status !== 'left' && status !== 'kicked') return
+  // Выход после перепривязки или отключения тоже приходит сюда: та группа уже не
+  // подключена, и unlinkTeamChatIf ее не тронет.
+  if (await unlinkTeamChatIf(String(chat.id))) {
+    baseLogger.info({ event: 'telegram.team_chat.removed', status }, 'Bot removed from team chat')
+  }
 }
 
 async function linkGroup(token: string, chatId: string, title: string): Promise<void> {
@@ -188,7 +237,7 @@ export function startTelegramPoller(): TelegramPoller {
       try {
         res = await callTelegramApi(
           'getUpdates',
-          { offset, timeout: POLL_TIMEOUT_SECONDS, allowed_updates: ['message'] },
+          { offset, timeout: POLL_TIMEOUT_SECONDS, allowed_updates: ALLOWED_UPDATES },
           AbortSignal.any([signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)]),
         )
       } catch {
@@ -246,7 +295,7 @@ export function startTelegramPoller(): TelegramPoller {
     try {
       await callTelegramApi(
         'getUpdates',
-        { offset, timeout: 0, limit: 1, allowed_updates: ['message'] },
+        { offset, timeout: 0, limit: 1, allowed_updates: ALLOWED_UPDATES },
         AbortSignal.timeout(FINAL_CONFIRM_TIMEOUT_MS),
       )
     } catch {

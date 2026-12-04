@@ -7,7 +7,7 @@ import { teamChat, teamChatMessages, type TeamChatMessageRow } from '../db/schem
 import { baseLogger } from '../log.js'
 import { escapeHtml, sendTelegramMessage } from '../telegram.js'
 import type { TeamChatText } from './events.js'
-import { getTeamChat } from './team-chat.js'
+import { getTeamChat, migrateTeamChat, unlinkTeamChatIf } from './team-chat.js'
 
 // Доставка в общий чат устроена как у личных каналов (deliver.ts): строка outbox пишется
 // в транзакции события, отправка идет после коммита мимо HTTP-ответа, недосланное
@@ -99,6 +99,7 @@ async function send(upTo: number): Promise<void> {
   if (Date.now() < pausedUntil) return
   const chat = await getTeamChat()
   if (!chat) return
+  let chatId = chat.chatId
   const pending = await getDb()
     .select({ id: teamChatMessages.id })
     .from(teamChatMessages)
@@ -116,8 +117,26 @@ async function send(upTo: number): Promise<void> {
     if (wait > 0) await new Promise((r) => setTimeout(r, wait))
     const row = await claim(id)
     if (!row) continue
-    const res = await sendTelegramMessage(chat.chatId, row.text)
+    let res = await sendTelegramMessage(chatId, row.text)
     lastSentAt = Date.now()
+    // Группа стала супергруппой: переносим привязку на новый id и повторяем один раз.
+    if (res.status === 400 && res.migrateToChatId) {
+      const to = res.migrateToChatId
+      try {
+        await migrateTeamChat(chatId, to)
+        // false и от уже сделанной poller'ом миграции, и от отключения или смены группы
+        // за время отправки: решает то, что привязано сейчас.
+        if ((await getTeamChat())?.chatId !== to) return
+      } catch {
+        await release([row.id])
+        throw new Error('team chat migration failed')
+      }
+      baseLogger.info({ event: 'team_chat.migrated' }, 'Team chat moved to supergroup')
+      chatId = to
+      await new Promise((r) => setTimeout(r, gapMs))
+      res = await sendTelegramMessage(chatId, row.text)
+      lastSentAt = Date.now()
+    }
     // В логах только статус: текст несет машину и услугу, chat id — адрес группы.
     baseLogger.info(
       { event: 'team_chat.delivery', status: res.status ?? 'error' },
@@ -131,8 +150,14 @@ async function send(upTo: number): Promise<void> {
       await release([row.id])
       return
     }
-    // 403 — бота выгнали из группы: остальное слать некуда (отвязку делает этап 3).
-    if (res.status === 403) return
+    // 403 — бота выгнали из группы: отвязываем, иначе каждое событие уходило бы в пустоту.
+    // Неотправленное удаляется вместе с привязкой.
+    if (res.status === 403) {
+      if (await unlinkTeamChatIf(chatId)) {
+        baseLogger.info({ event: 'team_chat.unlinked_forbidden' }, 'Team chat unlinked after 403')
+      }
+      return
+    }
     // 400 — окончательный ответ по этой строке, идем дальше.
   }
 }

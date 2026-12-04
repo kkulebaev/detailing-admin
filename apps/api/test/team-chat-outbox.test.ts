@@ -6,13 +6,17 @@ vi.mock('../src/log.js', () => ({
   baseLogger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), child: vi.fn().mockReturnThis() },
 }))
 vi.mock('../src/boot.js', () => ({ isDbReady: vi.fn().mockReturnValue(true) }))
-vi.mock('../src/notifications/team-chat.js', () => ({ getTeamChat: vi.fn() }))
+vi.mock('../src/notifications/team-chat.js', () => ({
+  getTeamChat: vi.fn(),
+  migrateTeamChat: vi.fn(),
+  unlinkTeamChatIf: vi.fn(),
+}))
 
 import { getTableName, type Table } from 'drizzle-orm'
 import { PgDialect } from 'drizzle-orm/pg-core'
 import { getDb } from '../src/db/client.js'
 import type { TeamChatMessageRow } from '../src/db/schema.js'
-import { getTeamChat } from '../src/notifications/team-chat.js'
+import { getTeamChat, migrateTeamChat, unlinkTeamChatIf } from '../src/notifications/team-chat.js'
 import {
   _resetTeamChatDeliveryForTest,
   deliverTeamChatMessages,
@@ -95,15 +99,23 @@ function makeDb(opts: { store?: TeamChatMessageRow[]; chatConnected?: boolean } 
   return { calls, store, tx: { ...ops, transaction } }
 }
 
-function fakeTelegram(statuses: number[]) {
+// Число — статус ответа; объект — статус и parameters из тела ошибки.
+type TgAnswer = number | { status: number; parameters: Record<string, unknown> }
+
+function fakeTelegram(answers: TgAnswer[]) {
   const sent: { chat_id: string; text: string }[] = []
   _setFetchForTest(async (_url, init) => {
     sent.push(JSON.parse(String(init!.body)))
-    const status = statuses.shift() ?? 200
+    const answer = answers.shift() ?? 200
+    const status = typeof answer === 'number' ? answer : answer.status
+    const parameters =
+      typeof answer === 'number'
+        ? status === 429
+          ? { retry_after: 5 }
+          : undefined
+        : answer.parameters
     return Response.json(
-      status === 429
-        ? { ok: false, parameters: { retry_after: 5 } }
-        : { ok: status === 200, result: true },
+      parameters ? { ok: false, parameters } : { ok: status === 200, result: true },
       { status },
     )
   })
@@ -115,6 +127,8 @@ const chat = { chatId: '-100', title: 'Студия', linkedAt: new Date(), link
 beforeEach(() => {
   _resetTeamChatDeliveryForTest()
   vi.mocked(getTeamChat).mockReset().mockResolvedValue(chat)
+  vi.mocked(migrateTeamChat).mockReset().mockResolvedValue(true)
+  vi.mocked(unlinkTeamChatIf).mockReset().mockResolvedValue(true)
 })
 
 describe('insertTeamChatMessage', () => {
@@ -195,6 +209,52 @@ describe('deliverTeamChatMessages', () => {
       expect(sent).toHaveLength(2)
     },
   )
+
+  it('403: группа отвязывается, остальное не шлется', async () => {
+    makeDb({ store: [row(1), row(2)] })
+    const sent = fakeTelegram([403])
+    deliverTeamChatMessages([row(2)])
+    await drainTeamChat(1000)
+    expect(sent).toHaveLength(1)
+    expect(vi.mocked(unlinkTeamChatIf)).toHaveBeenCalledWith('-100')
+  })
+
+  it('400 с migrate_to_chat_id: привязка переезжает, строка и хвост уходят на новый id', async () => {
+    makeDb({ store: [row(1), row(2)] })
+    vi.mocked(getTeamChat)
+      .mockResolvedValueOnce(chat)
+      .mockResolvedValue({ ...chat, chatId: '-100777' })
+    const sent = fakeTelegram([{ status: 400, parameters: { migrate_to_chat_id: -100777 } }])
+    deliverTeamChatMessages([row(2)])
+    await drainTeamChat(1000)
+    expect(vi.mocked(migrateTeamChat)).toHaveBeenCalledWith('-100', '-100777')
+    expect(sent.map((s) => [s.chat_id, s.text])).toEqual([
+      ['-100', '<b>msg 1</b>'],
+      ['-100777', '<b>msg 1</b>'],
+      ['-100777', '<b>msg 2</b>'],
+    ])
+  })
+
+  it('400 с migrate_to_chat_id, а группу тем временем сменили — повтора нет', async () => {
+    makeDb({ store: [row(1)] })
+    vi.mocked(getTeamChat)
+      .mockResolvedValueOnce(chat)
+      .mockResolvedValue({ ...chat, chatId: '-555' })
+    vi.mocked(migrateTeamChat).mockResolvedValue(false)
+    const sent = fakeTelegram([{ status: 400, parameters: { migrate_to_chat_id: -100777 } }])
+    deliverTeamChatMessages([row(1)])
+    await drainTeamChat(1000)
+    expect(sent.map((s) => s.chat_id)).toEqual(['-100'])
+  })
+
+  it('сбой базы при миграции возвращает строку в outbox', async () => {
+    const { store } = makeDb({ store: [row(1)] })
+    vi.mocked(migrateTeamChat).mockRejectedValue(new Error('db down'))
+    fakeTelegram([{ status: 400, parameters: { migrate_to_chat_id: -100777 } }])
+    deliverTeamChatMessages([row(1)])
+    await drainTeamChat(1000)
+    expect(store[0]!.claimedAt).toBeNull()
+  })
 
   it('400 по одной строке не мешает следующим', async () => {
     makeDb({ store: [row(1), row(2)] })

@@ -8,6 +8,8 @@ interface TelegramSendResult {
   status?: number
   // parameters.retry_after из ответа 429: сколько секунд Telegram просит не слать.
   retryAfter?: number
+  // parameters.migrate_to_chat_id из ответа 400: группа стала супергруппой с этим id.
+  migrateToChatId?: string
   // Краткая причина сбоя без PII (`description` от Telegram, HTTP-статус или
   // 'timeout'). Никогда не содержит текст сообщения.
   reason?: string
@@ -58,6 +60,22 @@ export async function callTelegramApi(
   return { status: res.status, body }
 }
 
+/** Числовое поле из parameters (ResponseParameters) тела ошибки. */
+function responseParameter(body: unknown, key: string): number | undefined {
+  if (
+    body !== null &&
+    typeof body === 'object' &&
+    'parameters' in body &&
+    typeof body.parameters === 'object' &&
+    body.parameters !== null &&
+    key in body.parameters
+  ) {
+    const value: unknown = Reflect.get(body.parameters, key)
+    if (typeof value === 'number') return value
+  }
+  return undefined
+}
+
 export async function sendTelegramMessage(
   chatId: string,
   text: string,
@@ -80,6 +98,7 @@ export async function sendTelegramMessage(
     if (!res.ok) {
       let reason = `http_${res.status}`
       let retryAfter: number | undefined
+      let migrateToChatId: string | undefined
       try {
         const body: unknown = await res.json()
         if (
@@ -90,17 +109,9 @@ export async function sendTelegramMessage(
         ) {
           reason = body.description
         }
-        if (
-          body !== null &&
-          typeof body === 'object' &&
-          'parameters' in body &&
-          typeof body.parameters === 'object' &&
-          body.parameters !== null &&
-          'retry_after' in body.parameters &&
-          typeof body.parameters.retry_after === 'number'
-        ) {
-          retryAfter = body.parameters.retry_after
-        }
+        retryAfter = responseParameter(body, 'retry_after')
+        const migrateTo = responseParameter(body, 'migrate_to_chat_id')
+        if (migrateTo !== undefined) migrateToChatId = String(migrateTo)
       } catch {
         // Тело ошибки не JSON — оставляем запасной вариант http_<status>.
       }
@@ -108,9 +119,13 @@ export async function sendTelegramMessage(
         { event: 'telegram.send_failed', status: res.status, reason },
         'Telegram sendMessage returned non-2xx',
       )
-      return retryAfter === undefined
-        ? { ok: false, status: res.status, reason }
-        : { ok: false, status: res.status, reason, retryAfter }
+      return {
+        ok: false,
+        status: res.status,
+        reason,
+        ...(retryAfter === undefined ? {} : { retryAfter }),
+        ...(migrateToChatId === undefined ? {} : { migrateToChatId }),
+      }
     }
     return { ok: true, status: res.status }
   } catch (err) {

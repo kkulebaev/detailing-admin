@@ -14,11 +14,18 @@ vi.mock('../src/notifications/telegram-link.js', () => ({ linkChatByToken: vi.fn
 vi.mock('../src/notifications/team-chat.js', () => ({
   linkTeamChatByToken: vi.fn(),
   leaveTeamChat: vi.fn(),
+  migrateTeamChat: vi.fn(),
+  unlinkTeamChatIf: vi.fn(),
 }))
 
 import { baseLogger } from '../src/log.js'
 import { linkChatByToken } from '../src/notifications/telegram-link.js'
-import { leaveTeamChat, linkTeamChatByToken } from '../src/notifications/team-chat.js'
+import {
+  leaveTeamChat,
+  linkTeamChatByToken,
+  migrateTeamChat,
+  unlinkTeamChatIf,
+} from '../src/notifications/team-chat.js'
 import {
   _setBotUsernameForTest,
   getBotUsername,
@@ -81,6 +88,8 @@ beforeEach(() => {
   vi.mocked(linkChatByToken).mockReset()
   vi.mocked(linkTeamChatByToken).mockReset()
   vi.mocked(leaveTeamChat).mockReset()
+  vi.mocked(migrateTeamChat).mockReset().mockResolvedValue(true)
+  vi.mocked(unlinkTeamChatIf).mockReset().mockResolvedValue(true)
   for (const fn of Object.values(baseLogger)) {
     if (typeof fn === 'function' && 'mockClear' in fn) fn.mockClear()
   }
@@ -202,6 +211,49 @@ describe('handleTelegramUpdate', () => {
   })
 })
 
+describe('общий чат: участие бота и миграция', () => {
+  const member = (status: string, chat = { id: -100, type: 'supergroup' }) => ({
+    update_id: 1,
+    my_chat_member: { chat, new_chat_member: { status } },
+  })
+
+  it.each(['left', 'kicked'])('%s в группе отвязывает именно эту группу', async (status) => {
+    const calls = fakeBot({})
+    await handleTelegramUpdate(member(status))
+    expect(vi.mocked(unlinkTeamChatIf)).toHaveBeenCalledWith('-100')
+    expect(replies(calls)).toEqual([])
+  })
+
+  it('бота добавили или повысили — ничего не меняется', async () => {
+    await handleTelegramUpdate(member('administrator'))
+    await handleTelegramUpdate(member('member'))
+    expect(vi.mocked(unlinkTeamChatIf)).not.toHaveBeenCalled()
+  })
+
+  it('блокировка бота в личке общий чат не трогает', async () => {
+    await handleTelegramUpdate(member('kicked', { id: 777, type: 'private' }))
+    expect(vi.mocked(unlinkTeamChatIf)).not.toHaveBeenCalled()
+  })
+
+  it('migrate_to_chat_id в старой группе переносит привязку, без ответа', async () => {
+    const calls = fakeBot({})
+    await handleTelegramUpdate({
+      update_id: 1,
+      message: { chat: { id: -42, type: 'group' }, migrate_to_chat_id: -100500 },
+    })
+    expect(vi.mocked(migrateTeamChat)).toHaveBeenCalledWith('-42', '-100500')
+    expect(replies(calls)).toEqual([])
+  })
+
+  it('migrate_from_chat_id в новой супергруппе — та же миграция', async () => {
+    await handleTelegramUpdate({
+      update_id: 1,
+      message: { chat: { id: -100500, type: 'supergroup' }, migrate_from_chat_id: -42 },
+    })
+    expect(vi.mocked(migrateTeamChat)).toHaveBeenCalledWith('-42', '-100500')
+  })
+})
+
 describe('startTelegramPoller', () => {
   it('getMe дает username; сбой getMe — botAvailable=false и повтор с backoff', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
@@ -232,7 +284,7 @@ describe('startTelegramPoller', () => {
     expect(polls(calls)[0]!.body).toEqual({
       offset: 0,
       timeout: 25,
-      allowed_updates: ['message'],
+      allowed_updates: ['message', 'my_chat_member'],
     })
     expect(polls(calls)[1]!.body.offset).toBe(12)
     expect(replies(calls)).toEqual([

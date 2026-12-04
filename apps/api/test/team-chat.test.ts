@@ -14,6 +14,8 @@ import {
   createTeamChatLinkToken,
   leaveTeamChat,
   linkTeamChatByToken,
+  migrateTeamChat,
+  unlinkTeamChatIf,
 } from '../src/notifications/team-chat.js'
 import { _setFetchForTest } from '../src/telegram.js'
 
@@ -37,6 +39,8 @@ interface Opts {
   current?: string
   // SELECT повторной доставки нашел погашенный токен при этой же группе.
   sameChat?: boolean
+  // DELETE/UPDATE team_chat по chat id нашел строку.
+  matched?: boolean
 }
 
 // Thenable-фейк Drizzle: результат зависит от операции и таблицы.
@@ -68,6 +72,8 @@ function makeDb(opts: Opts = {}) {
       return c
     }
     const result = () => {
+      if (call.table === 'team_chat' && (op === 'delete' || op === 'update'))
+        return opts.matched ? [{ chatId: '-100' }] : []
       if (op === 'update') return opts.consumed ?? []
       if (op !== 'select') return []
       if (call.table === 'users') return opts.author ? [opts.author] : []
@@ -201,6 +207,34 @@ describe('linkTeamChatByToken', () => {
     const calls = makeDb()
     expect(await linkTeamChatByToken('tok', '-100', 'Студия')).toEqual({ result: 'expired' })
     expect(writes(calls)).toHaveLength(0)
+  })
+})
+
+describe('unlinkTeamChatIf', () => {
+  it('удаляет только группу с этим chat id и ее неотправленное', async () => {
+    const calls = makeDb({ matched: true })
+    expect(await unlinkTeamChatIf('-100')).toBe(true)
+    const del = calls.find((c) => c.op === 'delete' && c.table === 'team_chat')!
+    expect(render(del.where).sql).toBe('"team_chat"."chat_id" = $1')
+    expect(render(del.where).params).toEqual(['-100'])
+    expect(calls.some((c) => c.table === 'team_chat_messages')).toBe(true)
+  })
+
+  it('подключена другая группа — ничего не трогает', async () => {
+    const calls = makeDb()
+    expect(await unlinkTeamChatIf('-100')).toBe(false)
+    expect(calls.some((c) => c.table === 'team_chat_messages')).toBe(false)
+  })
+})
+
+describe('migrateTeamChat', () => {
+  it('меняет chat id, только если привязана старая группа', async () => {
+    const calls = makeDb({ matched: true })
+    expect(await migrateTeamChat('-42', '-100500')).toBe(true)
+    const upd = calls.find((c) => c.op === 'update')!
+    expect(upd.table).toBe('team_chat')
+    expect(upd.set).toEqual({ chatId: '-100500' })
+    expect(render(upd.where).params).toEqual(['-42'])
   })
 })
 
