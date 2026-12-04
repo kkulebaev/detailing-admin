@@ -45,7 +45,7 @@ function signIn() {
   useAuthStore().user = { login: 'emp1', role: 'employee', firstName: '', lastName: '' }
 }
 
-const toggle = () => page.getByRole('switch', { name: 'На этом устройстве' })
+const toggle = () => page.getByRole('switch', { name: 'Пуш-уведомления' })
 
 enableAutoUnmount(afterEach)
 
@@ -146,15 +146,15 @@ describe('NotificationSettingsCard — общий чат студии', () => {
     setActivePinia(createPinia())
     useAuthStore().user = { login: 'admin', role: 'admin', firstName: '', lastName: '' }
     mount(NotificationSettingsCard, { attachTo: document.body })
-    await expect.element(page.getByText('Общий чат студии')).toBeVisible()
+    await expect.element(page.getByText('Telegram группа студии')).toBeVisible()
     await expect.element(page.getByRole('button', { name: 'Подключить группу' })).toBeVisible()
   })
 
   it('сотруднику раздела нет', async () => {
     signIn()
     mount(NotificationSettingsCard, { attachTo: document.body })
-    await expect.element(page.getByText('Telegram', { exact: true })).toBeVisible()
-    await expect.element(page.getByText('Общий чат студии')).not.toBeInTheDocument()
+    await expect.element(page.getByText('Telegram личный')).toBeVisible()
+    await expect.element(page.getByText('Telegram группа студии')).not.toBeInTheDocument()
   })
 })
 

@@ -109,7 +109,7 @@ async function disconnect() {
 <template>
   <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t pt-4">
     <div class="grid gap-0.5">
-      <span class="text-sm font-medium">Общий чат студии</span>
+      <span class="text-sm font-medium">Telegram группа студии</span>
       <span v-if="state.kind === 'loading'" class="text-sm text-muted-foreground">Загружаем…</span>
       <span v-else-if="state.kind === 'unavailable'" class="text-sm text-muted-foreground"
         >Сейчас подключить нельзя.</span

@@ -69,7 +69,7 @@ test('пуши переживают выход и вход на том же те
 
   await login(page, 'e2e-employee')
   await page.goto('/profile')
-  const toggle = page.getByRole('switch', { name: 'На этом устройстве' })
+  const toggle = page.getByRole('switch', { name: 'Пуш-уведомления' })
   await expect(toggle).toHaveAttribute('aria-checked', 'false')
   await toggle.click()
   await expect(toggle).toHaveAttribute('aria-checked', 'true')

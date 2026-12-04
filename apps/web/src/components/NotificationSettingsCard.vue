@@ -165,9 +165,9 @@ async function onToggle(next: boolean) {
             v-if="state.kind === 'ready'"
             for="push-toggle"
             class="cursor-pointer text-sm font-medium"
-            >На этом устройстве</Label
+            >Пуш-уведомления</Label
           >
-          <span v-else class="text-sm font-medium">На этом устройстве</span>
+          <span v-else class="text-sm font-medium">Пуш-уведомления</span>
           <span class="text-sm text-muted-foreground">
             <template v-if="state.kind === 'loading'">Загружаем…</template>
             <template v-else-if="state.kind === 'not-configured'">Пока недоступно.</template>
@@ -198,7 +198,7 @@ async function onToggle(next: boolean) {
 
       <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t pt-4">
         <div class="grid gap-0.5">
-          <span class="text-sm font-medium">Telegram</span>
+          <span class="text-sm font-medium">Telegram личный</span>
           <span class="text-sm text-muted-foreground">
             <template v-if="telegram.kind === 'loading'">Загружаем…</template>
             <template v-else-if="telegram.kind === 'unavailable'"
