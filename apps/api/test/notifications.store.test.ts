@@ -268,18 +268,21 @@ describe('cleanup', () => {
     expect(where.params).toEqual([90])
   })
 
-  it('убирает подписки истекших сессий', async () => {
-    const { db, captured } = makeDb({ del: [[], [], [{ id: 7 }]] })
+  it('убирает просроченные токены и подписки истекших сессий', async () => {
+    const { db, captured } = makeDb({
+      del: [[], [{ tokenHash: 'a' }], [{ id: 7 }], [{ tokenHash: 'b' }]],
+    })
     vi.mocked(getDb).mockReturnValue(db as never)
     vi.mocked(baseLogger.info).mockClear()
     clearInterval(startNotificationsCleanup())
     await vi.waitFor(() =>
       expect(vi.mocked(baseLogger.info)).toHaveBeenCalledWith(
-        expect.objectContaining({ expired_push_subscriptions: 1 }),
+        expect.objectContaining({ expired_tokens: 2, expired_push_subscriptions: 1 }),
         expect.any(String),
       ),
     )
     expect(render(captured.wheres[2]).sql).toBe('"push_subscriptions"."expires_at" < now()')
+    expect(render(captured.wheres[3]).sql).toBe('"team_chat_link_tokens"."expires_at" < now()')
   })
 
   it('без базы пропускает запуск, таймер не держит процесс', () => {

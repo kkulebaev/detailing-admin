@@ -42,6 +42,7 @@ const { default: scheduleRouter } = await import('../src/routes/schedule.js')
 const { default: scheduleRequestsRouter } = await import('../src/routes/schedule-requests.js')
 const { default: myScheduleRequestsRouter } = await import('../src/routes/my-schedule-requests.js')
 const { default: notificationsRouter } = await import('../src/routes/notifications.js')
+const { default: teamChatRouter } = await import('../src/routes/team-chat.js')
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
@@ -66,6 +67,7 @@ export function buildOpenApiDocument() {
     .route('/api/schedule', scheduleRouter)
     .route('/api/schedule-requests', scheduleRequestsRouter)
     .route('/api/notifications', notificationsRouter)
+    .route('/api/team-chat', teamChatRouter)
 
   return app.getOpenAPIDocument({
     openapi: '3.0.0',

@@ -11,9 +11,14 @@ vi.mock('../src/log.js', () => ({
   },
 }))
 vi.mock('../src/notifications/telegram-link.js', () => ({ linkChatByToken: vi.fn() }))
+vi.mock('../src/notifications/team-chat.js', () => ({
+  linkTeamChatByToken: vi.fn(),
+  leaveTeamChat: vi.fn(),
+}))
 
 import { baseLogger } from '../src/log.js'
 import { linkChatByToken } from '../src/notifications/telegram-link.js'
+import { leaveTeamChat, linkTeamChatByToken } from '../src/notifications/team-chat.js'
 import {
   _setBotUsernameForTest,
   getBotUsername,
@@ -59,7 +64,7 @@ const updates = (...list: TelegramUpdate[]) => ({ body: { ok: true, result: list
 const start = (
   id: number,
   text: string,
-  chat: { id: number; type: string } = { id: 777, type: 'private' },
+  chat: { id: number; type: string; title?: string } = { id: 777, type: 'private' },
 ) => ({
   update_id: id,
   message: { text, chat },
@@ -74,6 +79,8 @@ let poller: TelegramPoller | null = null
 beforeEach(() => {
   _setBotUsernameForTest(null)
   vi.mocked(linkChatByToken).mockReset()
+  vi.mocked(linkTeamChatByToken).mockReset()
+  vi.mocked(leaveTeamChat).mockReset()
   for (const fn of Object.values(baseLogger)) {
     if (typeof fn === 'function' && 'mockClear' in fn) fn.mockClear()
   }
@@ -116,11 +123,69 @@ describe('handleTelegramUpdate', () => {
     expect(replies(calls)).toEqual([['777', 'Подключите уведомления в профиле приложения']])
   })
 
-  it('группы игнорируются', async () => {
+  it.each(['/start', 'привет', '/start@dazzle_bot'])(
+    'в группе «%s» без токена — молчит и ничего не привязывает',
+    async (text) => {
+      const calls = fakeBot({})
+      await handleTelegramUpdate(start(1, text, { id: -100, type: 'group' }))
+      expect(vi.mocked(linkTeamChatByToken)).not.toHaveBeenCalled()
+      expect(vi.mocked(linkChatByToken)).not.toHaveBeenCalled()
+      expect(calls).toHaveLength(0)
+    },
+  )
+
+  it('в группе /start другому боту не трогает', async () => {
+    _setBotUsernameForTest('dazzle_bot')
     const calls = fakeBot({})
-    await handleTelegramUpdate(start(1, '/start tok', { id: -100, type: 'group' }))
-    expect(vi.mocked(linkChatByToken)).not.toHaveBeenCalled()
+    await handleTelegramUpdate(start(1, '/start@other_bot tok', { id: -100, type: 'group' }))
+    expect(vi.mocked(linkTeamChatByToken)).not.toHaveBeenCalled()
     expect(calls).toHaveLength(0)
+  })
+
+  it('каналы игнорируются', async () => {
+    const calls = fakeBot({})
+    await handleTelegramUpdate(start(1, '/start tok', { id: -100, type: 'channel' }))
+    expect(vi.mocked(linkTeamChatByToken)).not.toHaveBeenCalled()
+    expect(calls).toHaveLength(0)
+  })
+
+  it.each([
+    ['already_linked', 'Уже подключено'],
+    ['expired', 'Ссылка устарела, создайте новую в профиле'],
+    ['not_admin', 'Подключить чат может только администратор'],
+  ] as const)('/start в группе → %s', async (result, reply) => {
+    _setBotUsernameForTest('dazzle_bot')
+    vi.mocked(linkTeamChatByToken).mockResolvedValue({ result })
+    const calls = fakeBot({})
+    await handleTelegramUpdate(start(1, '/start@dazzle_bot tok', { id: -100, type: 'group' }))
+    expect(replies(calls)).toEqual([['-100', reply]])
+    expect(vi.mocked(leaveTeamChat)).not.toHaveBeenCalled()
+  })
+
+  it('группа привязывается как общий чат, а не как личный', async () => {
+    _setBotUsernameForTest('dazzle_bot')
+    vi.mocked(linkTeamChatByToken).mockResolvedValue({ result: 'linked', previousChatId: null })
+    const calls = fakeBot({})
+    await handleTelegramUpdate(
+      start(1, '/start@dazzle_bot tok', { id: -100500, type: 'supergroup', title: 'Студия' }),
+    )
+    expect(vi.mocked(linkTeamChatByToken)).toHaveBeenCalledWith('tok', '-100500', 'Студия')
+    expect(vi.mocked(linkChatByToken)).not.toHaveBeenCalled()
+    expect(replies(calls)).toEqual([
+      ['-100500', 'Уведомления о записях будут приходить в этот чат'],
+    ])
+    expect(vi.mocked(leaveTeamChat)).not.toHaveBeenCalled()
+  })
+
+  it('новая группа вытесняет прежнюю: бот прощается с ней и выходит', async () => {
+    _setBotUsernameForTest('dazzle_bot')
+    vi.mocked(linkTeamChatByToken).mockResolvedValue({ result: 'linked', previousChatId: '-42' })
+    fakeBot({})
+    await handleTelegramUpdate(start(1, '/start@dazzle_bot tok', { id: -100, type: 'group' }))
+    expect(vi.mocked(leaveTeamChat)).toHaveBeenCalledWith(
+      '-42',
+      'Уведомления о записях перенесены в другой чат',
+    )
   })
 
   it('в логах нет ни текста, ни chat id, ни токена', async () => {

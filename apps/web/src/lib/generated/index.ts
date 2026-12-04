@@ -10,4 +10,5 @@ export * from './pricelist/pricelist';
 export * from './salaries/salaries';
 export * from './schedule/schedule';
 export * from './schedule-requests/schedule-requests';
+export * from './team-chat/team-chat';
 export * from './users/users';

@@ -318,6 +318,8 @@ export {
   telegramBotUnavailableErrorSchema,
   telegramLinkResponseSchema,
   telegramUnlinkResponseSchema,
+  teamChatStatusOkSchema,
+  teamChatStatusResponseSchema,
 } from './notifications.js'
 export type {
   NotificationType,

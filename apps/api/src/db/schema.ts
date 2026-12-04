@@ -581,3 +581,29 @@ export const telegramLinkTokens = pgTable('telegram_link_tokens', {
   expiresAt: timestamp('expires_at').notNull(),
   usedAt: timestamp('used_at'),
 })
+
+// Общий чат студии (группа Telegram). Строка одна: PK всегда true, поэтому второй чат
+// записать нельзя, а новая привязка перезаписывает старую. Имя подключившего — снимок,
+// как `decidedByName`.
+export const teamChat = pgTable(
+  'team_chat',
+  {
+    id: boolean('id').primaryKey().default(true),
+    chatId: varchar('chat_id', { length: 64 }).notNull(),
+    title: text('title').notNull().default(''),
+    linkedAt: timestamp('linked_at').notNull().defaultNow(),
+    linkedByName: text('linked_by_name').notNull(),
+  },
+  (t) => [check('team_chat_singleton', sql`${t.id}`)],
+)
+
+// Токен deep link t.me/<bot>?startgroup=<token>. Отдельно от telegramLinkTokens:
+// выдача личной ссылки гасит все токены аккаунта и погасила бы ссылку на группу.
+export const teamChatLinkTokens = pgTable('team_chat_link_tokens', {
+  tokenHash: text('token_hash').primaryKey(),
+  userId: uuid('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  expiresAt: timestamp('expires_at').notNull(),
+  usedAt: timestamp('used_at'),
+})

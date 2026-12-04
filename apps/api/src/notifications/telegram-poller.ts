@@ -1,8 +1,10 @@
 import { baseLogger } from '../log.js'
 import { callTelegramApi, sendTelegramMessage } from '../telegram.js'
 import { linkChatByToken } from './telegram-link.js'
+import { leaveTeamChat, linkTeamChatByToken } from './team-chat.js'
 
-// Апдейты бота нужны только для привязки чата по /start <token>. Long polling, а не
+// Апдейты бота нужны только для привязки чатов по /start <token>: личного (?start=) и
+// общего чата студии (?startgroup=). Long polling, а не
 // webhook: у dev и prod разные боты, и dev не нужен публичный адрес.
 
 const POLL_TIMEOUT_SECONDS = 25
@@ -21,6 +23,15 @@ const TELEGRAM_REPLIES = {
   hint: 'Подключите уведомления в профиле приложения',
 } as const
 
+const TEAM_CHAT_REPLIES = {
+  linked: 'Уведомления о записях будут приходить в этот чат',
+  already_linked: 'Уже подключено',
+  expired: 'Ссылка устарела, создайте новую в профиле',
+  not_admin: 'Подключить чат может только администратор',
+} as const
+
+const TEAM_CHAT_MOVED_TEXT = 'Уведомления о записях перенесены в другой чат'
+
 let botUsername: string | null = null
 
 /** Username бота для deep link; null — бот не принимает /start (polling выключен или
@@ -38,21 +49,29 @@ export interface TelegramUpdate {
   update_id: number
   message?: {
     text?: string
-    chat?: { id?: number | string; type?: string }
+    chat?: { id?: number | string; type?: string; title?: string }
   }
 }
 
-const START_RE = /^\/start(?:@\w+)?(?:\s+(\S+))?\s*$/
+const START_RE = /^\/start(?:@(\w+))?(?:\s+(\S+))?\s*$/
 
 /** Один апдейт. Никогда не бросает наружу ошибку отправки ответа; в логах нет ни текста
  * сообщения, ни chat id. */
 export async function handleTelegramUpdate(update: TelegramUpdate): Promise<void> {
   const chat = update.message?.chat
-  // Группы и каналы игнорируем: привязывается только личный чат с ботом.
-  if (!chat || chat.id === undefined || chat.type !== 'private') return
+  if (!chat || chat.id === undefined) return
   const chatId = String(chat.id)
   const match = START_RE.exec(update.message?.text ?? '')
-  const token = match?.[1]
+  const token = match?.[2]
+  if (chat.type === 'group' || chat.type === 'supergroup') {
+    // Без токена молчим, и /start другому боту той же группы — не наш.
+    const addressee = match?.[1]
+    const ours = addressee === undefined || addressee.toLowerCase() === botUsername?.toLowerCase()
+    if (token && ours) await linkGroup(token, chatId, chat.title ?? '')
+    return
+  }
+  // Каналы игнорируем.
+  if (chat.type !== 'private') return
   let reply: string = TELEGRAM_REPLIES.hint
   if (token) {
     const result = await linkChatByToken(token, chatId)
@@ -60,6 +79,18 @@ export async function handleTelegramUpdate(update: TelegramUpdate): Promise<void
     baseLogger.info({ event: 'telegram.link', result }, 'Telegram /start processed')
   }
   await sendTelegramMessage(chatId, reply)
+}
+
+async function linkGroup(token: string, chatId: string, title: string): Promise<void> {
+  const linked = await linkTeamChatByToken(token, chatId, title)
+  baseLogger.info(
+    { event: 'telegram.team_chat.link', result: linked.result },
+    'Telegram group /start processed',
+  )
+  await sendTelegramMessage(chatId, TEAM_CHAT_REPLIES[linked.result])
+  if (linked.result === 'linked' && linked.previousChatId !== null) {
+    await leaveTeamChat(linked.previousChatId, TEAM_CHAT_MOVED_TEXT)
+  }
 }
 
 function sleep(ms: number, signal: AbortSignal): Promise<void> {

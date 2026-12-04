@@ -182,6 +182,28 @@ export const telegramUnlinkResponseSchema = z.union([
   internalErrorSchema,
 ])
 
+// ── Общий чат студии ────────────────────────────────────────────────────────
+
+export const teamChatStatusOkSchema = z.object({
+  ok: z.literal(true),
+  // null — группа не подключена.
+  chat: z
+    .object({
+      title: z.string(),
+      linkedAt: z.string(),
+      linkedByName: z.string(),
+    })
+    .nullable(),
+  // Как у личного Telegram: без приема апдейтов ссылка не сработала бы.
+  botAvailable: z.boolean(),
+})
+
+export const teamChatStatusResponseSchema = z.union([
+  teamChatStatusOkSchema,
+  dbUnavailableErrorSchema,
+  internalErrorSchema,
+])
+
 export const notificationReadResponseSchema = z.union([
   z.object({ ok: z.literal(true) }),
   validationErrorSchema,

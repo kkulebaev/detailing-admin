@@ -6,6 +6,7 @@ import { notifications } from '../db/schema.js'
 import { baseLogger } from '../log.js'
 import { deleteExpiredPushSubscriptions } from './push-subscriptions.js'
 import { deleteExpiredLinkTokens } from './telegram-link.js'
+import { deleteExpiredTeamChatLinkTokens } from './team-chat.js'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -27,8 +28,10 @@ async function runCleanup(): Promise<void> {
   if (!isDbReady()) return
   try {
     const deleted = await deleteOldNotifications()
-    const expiredTokens = await deleteExpiredLinkTokens()
+    const expiredLinkTokens = await deleteExpiredLinkTokens()
     const expiredPush = await deleteExpiredPushSubscriptions()
+    // Последней: сбой новой таблицы не должен сорвать чистку подписок.
+    const expiredTokens = expiredLinkTokens + (await deleteExpiredTeamChatLinkTokens())
     baseLogger.info(
       {
         event: 'notifications.cleanup',

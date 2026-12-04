@@ -14,6 +14,7 @@ import {
   unsubscribePush,
 } from '@/lib/push'
 import { createTelegramLink, fetchTelegramStatus, unlinkTelegram } from '@/lib/notifications-api'
+import { openFetchedLink } from '@/lib/open-link'
 import { useAuthStore } from '@/stores/auth'
 
 type State =
@@ -67,26 +68,15 @@ onBeforeUnmount(() => {
 async function connectTelegram() {
   if (telegramBusy.value) return
   telegramBusy.value = true
-  // Окно открывается синхронно, прямо в обработчике тапа: после await Safari на iPhone
-  // считает window.open всплывающим окном и блокирует его.
-  const win = window.open('', '_blank')
   try {
-    const res = await createTelegramLink()
-    if (!res.ok) {
-      win?.close()
+    await openFetchedLink(async () => {
+      const res = await createTelegramLink()
+      if (res.ok) return res.url
       if (res.error === 'bot_unavailable') telegram.value = { kind: 'unavailable' }
       else toast.error('Не удалось получить ссылку на Telegram')
-      return
-    }
-    if (win) {
-      win.opener = null
-      win.location.href = res.url
-    } else {
-      // Окно все-таки заблокировали: t.me в этой вкладке откроет приложение Telegram.
-      window.location.href = res.url
-    }
+      return null
+    })
   } catch {
-    win?.close()
     toast.error('Не удалось получить ссылку на Telegram')
   } finally {
     telegramBusy.value = false

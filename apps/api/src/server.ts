@@ -17,6 +17,7 @@ import scheduleRouter from './routes/schedule.js'
 import scheduleRequestsRouter from './routes/schedule-requests.js'
 import myScheduleRequestsRouter from './routes/my-schedule-requests.js'
 import notificationsRouter from './routes/notifications.js'
+import teamChatRouter from './routes/team-chat.js'
 import {
   requireAuth,
   requireAdmin,
@@ -104,6 +105,8 @@ export function createApp(instrument?: (app: OpenAPIHono) => void) {
   // Лента любой роли; обработчики ограничивают все аккаунтом сессии. Общего guard на
   // /api/* нет, поэтому без этой строки роуты были бы открыты без входа.
   app.use('/api/notifications/*', requireAuth)
+  // Общий чат студии подключает и отключает только админ.
+  app.use('/api/team-chat/*', requireAuth, requireAdmin)
 
   app.route('/healthz', healthzRouter)
   app.route('/api/bookings', bookingsRouter)
@@ -121,6 +124,7 @@ export function createApp(instrument?: (app: OpenAPIHono) => void) {
   app.route('/api/schedule', scheduleRouter)
   app.route('/api/schedule-requests', scheduleRequestsRouter)
   app.route('/api/notifications', notificationsRouter)
+  app.route('/api/team-chat', teamChatRouter)
 
   app.notFound((c) => c.json({ ok: false as const, error: 'not_found' as const }, 404))
 

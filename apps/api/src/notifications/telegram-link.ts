@@ -3,19 +3,23 @@ import { and, eq, gt, isNotNull, isNull, lt, ne, sql } from 'drizzle-orm'
 import { getDb } from '../db/client.js'
 import { telegramLinkTokens, users } from '../db/schema.js'
 
-// Ссылка живет недолго: она открывает привязку чата к аккаунту любому, кто ее получил.
-const TELEGRAM_LINK_TTL_MINUTES = 10
+// Ссылка живет недолго: она открывает привязку чата любому, кто ее получил.
+export const TELEGRAM_LINK_TTL_MINUTES = 10
 
-function hashLinkToken(token: string): string {
+export function hashLinkToken(token: string): string {
   return createHash('sha256').update(token).digest('hex')
+}
+
+/** 24 байта → 32 символа base64url: укладывается в лимит start-параметра (64 символа
+ * из A-Za-z0-9_-). */
+export function newLinkToken(): string {
+  return randomBytes(24).toString('base64url')
 }
 
 /** Новый одноразовый токен; прежние токены аккаунта гасятся, чтобы рабочей была только
  * последняя выданная ссылка. Срок считает база, тем же now(), что и при гашении. */
 export async function createLinkToken(userId: string): Promise<string> {
-  // 24 байта → 32 символа base64url: укладывается в лимит start-параметра (64 символа
-  // из A-Za-z0-9_-).
-  const token = randomBytes(24).toString('base64url')
+  const token = newLinkToken()
   await getDb().transaction(async (tx) => {
     await tx.delete(telegramLinkTokens).where(eq(telegramLinkTokens.userId, userId))
     await tx.insert(telegramLinkTokens).values({

@@ -9,6 +9,7 @@ import {
   telegramLinkResponseSchema,
   telegramStatusResponseSchema,
   telegramUnlinkResponseSchema,
+  teamChatStatusResponseSchema,
   type Notification,
   type PushSubscriptionInput,
 } from '@detailing-admin/shared'
@@ -27,6 +28,11 @@ import {
   postApiNotificationsTelegramLink,
   deleteApiNotificationsTelegram,
 } from './generated/notifications/notifications'
+import {
+  deleteApiTeamChat,
+  getApiTeamChat,
+  postApiTeamChatLink,
+} from './generated/team-chat/team-chat'
 
 export type { Notification }
 
@@ -39,6 +45,7 @@ type PushSubscriptionMutationResult = z.infer<typeof pushSubscriptionMutationRes
 type TelegramStatusResult = z.infer<typeof telegramStatusResponseSchema>
 type TelegramLinkResult = z.infer<typeof telegramLinkResponseSchema>
 type TelegramUnlinkResult = z.infer<typeof telegramUnlinkResponseSchema>
+type TeamChatStatusResult = z.infer<typeof teamChatStatusResponseSchema>
 
 export function fetchNotifications(
   params: { before?: number } = {},
@@ -100,4 +107,17 @@ export function createTelegramLink(): Promise<TelegramLinkResult> {
 
 export function unlinkTelegram(): Promise<TelegramUnlinkResult> {
   return unwrap<TelegramUnlinkResult>(() => deleteApiNotificationsTelegram())
+}
+
+export function fetchTeamChatStatus(): Promise<TeamChatStatusResult> {
+  return unwrap<TeamChatStatusResult>(() => getApiTeamChat())
+}
+
+// Ответы ссылки и отключения устроены как у личного Telegram, схемы общие.
+export function createTeamChatLink(): Promise<TelegramLinkResult> {
+  return unwrap<TelegramLinkResult>(() => postApiTeamChatLink())
+}
+
+export function unlinkTeamChat(): Promise<TelegramUnlinkResult> {
+  return unwrap<TelegramUnlinkResult>(() => deleteApiTeamChat())
 }
