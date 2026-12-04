@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { initPulse } from '../src/lib/pulse.js'
+import { initPulse, trackEvent } from '../src/lib/pulse.js'
 
 const pulseScript = () =>
   document.head.querySelector<HTMLScriptElement>('script[src="https://js.ciphera.net/script.js"]')
@@ -7,6 +7,23 @@ const pulseScript = () =>
 afterEach(() => {
   pulseScript()?.remove()
   vi.unstubAllEnvs()
+})
+
+describe('trackEvent', () => {
+  afterEach(() => {
+    delete window.pulse
+  })
+
+  it('passes the event to the loaded tracker', () => {
+    const track = vi.fn()
+    window.pulse = { track }
+    trackEvent('booking_form_error', { reason: 'network' })
+    expect(track).toHaveBeenCalledWith('booking_form_error', { reason: 'network' })
+  })
+
+  it('is a no-op before the tracker loads', () => {
+    expect(() => trackEvent('booking_created')).not.toThrow()
+  })
 })
 
 describe('initPulse', () => {

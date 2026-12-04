@@ -4,6 +4,19 @@ import { fakesState, login } from './helpers'
 const phoneField = (page: Page) => page.getByPlaceholder('+7 (___) ___-__-__')
 const nameField = (page: Page) => page.getByLabel('Имя', { exact: true })
 
+// Настоящий скрипт Pulse в e2e не грузится, поэтому подставляем запись вызовов.
+async function recordPulseEvents(page: Page) {
+  await page.addInitScript(() => {
+    const events: unknown[] = []
+    Object.assign(window, {
+      __pulseEvents: events,
+      pulse: { track: (name: string, props?: unknown) => events.push({ name, props }) },
+    })
+  })
+  return () =>
+    page.evaluate(() => (window as unknown as { __pulseEvents: unknown[] }).__pulseEvents)
+}
+
 async function fillBooking(page: Page, client: { phone: string; name: string; car: string }) {
   await page.getByPlaceholder('ЧЧ:ММ').first().fill('10:00')
   await phoneField(page).fill(client.phone)
@@ -24,12 +37,14 @@ async function fillBooking(page: Page, client: { phone: string; name: string; ca
 }
 
 test('сохраняет запись в таблицу и зеркало', async ({ page }) => {
+  const pulseEvents = await recordPulseEvents(page)
   await login(page, 'e2e-admin')
   await fillBooking(page, { phone: '9160000001', name: 'Анна', car: 'Kia Rio' })
   await expect(page.getByText('Отправить уведомление')).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Сохранить запись' }).click()
   await expect(page.getByText('Запись сохранена')).toBeVisible()
+  expect(await pulseEvents()).toEqual([{ name: 'booking_created' }])
 
   const { sheetRows, telegramMessages } = await fakesState()
   const row = sheetRows.find((r) => r[2] === 'Анна')
@@ -46,6 +61,7 @@ test('сохраняет запись в таблицу и зеркало', asyn
 })
 
 test('поясняет каждое незаполненное поле по-русски', async ({ page }) => {
+  const pulseEvents = await recordPulseEvents(page)
   await login(page, 'e2e-admin')
   const rowsBefore = (await fakesState()).sheetRows.length
 
@@ -54,6 +70,12 @@ test('поясняет каждое незаполненное поле по-р�
   await expect(page.getByText('Выберите ответственного')).toBeVisible()
   await expect(page.getByText(/Invalid input/)).toHaveCount(0)
   expect((await fakesState()).sheetRows).toHaveLength(rowsBefore)
+  expect(await pulseEvents()).toEqual([
+    {
+      name: 'booking_form_error',
+      props: { reason: 'client_validation', fields: expect.stringContaining('responsible') },
+    },
+  ])
 })
 
 test('узнает вернувшегося клиента по телефону', async ({ page }) => {

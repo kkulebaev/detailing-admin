@@ -9,6 +9,7 @@ import type { DateValue } from 'reka-ui'
 import { bookingSchema, ddmmyyyyToIso, DEFAULT_CAR_CLASS } from '@detailing-admin/shared'
 import type { BookingApiResult, CarClass } from '@detailing-admin/shared'
 import { submitBooking } from '@/lib/api'
+import { trackEvent } from '@/lib/pulse'
 import { usePricelistQuery } from '@/lib/queries'
 import { calToDdmmyyyy, parseDdmmyyyyToCal } from '@/lib/date'
 import { CAR_SUGGESTIONS } from '@/lib/car-suggestions'
@@ -236,69 +237,94 @@ function onServiceBreakdown(rows: ServiceBreakdownRow[]) {
 }
 
 // ── Отправка ──────────────────────────────────────────────────────────────────
+function trackFormError(reason: string, fields: string[] = []) {
+  trackEvent(
+    'booking_form_error',
+    fields.length > 0 ? { reason, fields: fields.join(',') } : { reason },
+  )
+}
+
 function toastSaveError() {
   toast.error('Ошибка при сохранении', {
     action: { label: 'Повторить', onClick: () => void onSubmit() },
   })
 }
 
-const handleValidatedSubmit = handleSubmit(async (values) => {
-  unavailableBanner.value = null
-  const plate = licensePlate.value.trim()
-  const payload = { ...values, plate: plate || undefined }
-  // В ячейку «Услуга» идет разбивка по категориям (только названия); поле формы
-  // остается простым CSV из названий для восстановления черновика.
-  if (serviceBreakdown.value.length > 0) {
-    payload.service = formatServiceCell(serviceBreakdown.value)
-    payload.services = serviceBreakdown.value
-    // «Сумма» несет арифметику, из которой сложился итог. `values.amount` — база
-    // до скидки; формула сама вычитает скидку.
-    const base = typeof values.amount === 'number' ? values.amount : 0
-    payload.amountFormula = formatAmountFormula(serviceBreakdown.value, base, discount.amount.value)
-  }
-  // Скидка применяется при отправке: в таблицу пишется итог со скидкой, а сама
-  // скидка сохраняется строкой в примечании (отдельной колонки нет).
-  if (discount.hasDiscount.value) {
-    payload.amount = discount.finalAmount.value
-    payload.discount = discount.amount.value
-    payload.note = [values.note?.trim(), discount.noteLine()].filter(Boolean).join('\n')
-  }
-  let result: BookingApiResult
-  try {
-    result = await submitBooking(payload, idempotencyKey.value)
-  } catch {
-    toastSaveError()
-    return
-  }
+const handleValidatedSubmit = handleSubmit(
+  async (values) => {
+    unavailableBanner.value = null
+    const plate = licensePlate.value.trim()
+    const payload = { ...values, plate: plate || undefined }
+    // В ячейку «Услуга» идет разбивка по категориям (только названия); поле формы
+    // остается простым CSV из названий для восстановления черновика.
+    if (serviceBreakdown.value.length > 0) {
+      payload.service = formatServiceCell(serviceBreakdown.value)
+      payload.services = serviceBreakdown.value
+      // «Сумма» несет арифметику, из которой сложился итог. `values.amount` — база
+      // до скидки; формула сама вычитает скидку.
+      const base = typeof values.amount === 'number' ? values.amount : 0
+      payload.amountFormula = formatAmountFormula(
+        serviceBreakdown.value,
+        base,
+        discount.amount.value,
+      )
+    }
+    // Скидка применяется при отправке: в таблицу пишется итог со скидкой, а сама
+    // скидка сохраняется строкой в примечании (отдельной колонки нет).
+    if (discount.hasDiscount.value) {
+      payload.amount = discount.finalAmount.value
+      payload.discount = discount.amount.value
+      payload.note = [values.note?.trim(), discount.noteLine()].filter(Boolean).join('\n')
+    }
+    let result: BookingApiResult
+    try {
+      result = await submitBooking(payload, idempotencyKey.value)
+    } catch {
+      trackFormError('network')
+      toastSaveError()
+      return
+    }
 
-  if (result.ok) {
-    toast.success('Запись сохранена')
-    idempotencyKey.value = crypto.randomUUID()
-    resetFormState()
-    clearDraft()
-  } else if (result.error === 'unavailable' && result.reason === 'headers_mismatch') {
-    unavailableBanner.value = {
-      kind: 'headers_mismatch',
-      column_index: result.column_index ?? 0,
-      expected: result.expected ?? '',
-      observed: result.observed ?? '',
+    if (result.ok) {
+      trackEvent('booking_created')
+      toast.success('Запись сохранена')
+      idempotencyKey.value = crypto.randomUUID()
+      resetFormState()
+      clearDraft()
+      return
     }
-  } else if (result.error === 'unavailable' && result.reason === 'not_configured') {
-    unavailableBanner.value = {
-      kind: 'not_configured',
-      message: result.message ?? '',
-    }
-  } else if (result.error === 'validation') {
-    for (const issue of result.issues) {
-      const field = issue.path[0]
-      if (typeof field === 'string' && isBookingField(field)) {
-        setFieldError(field, issue.message)
+
+    trackFormError(
+      result.error === 'unavailable' ? `unavailable_${result.reason}` : result.error,
+      result.error === 'validation'
+        ? [...new Set(result.issues.map((issue) => String(issue.path[0])))]
+        : [],
+    )
+    if (result.error === 'unavailable' && result.reason === 'headers_mismatch') {
+      unavailableBanner.value = {
+        kind: 'headers_mismatch',
+        column_index: result.column_index ?? 0,
+        expected: result.expected ?? '',
+        observed: result.observed ?? '',
       }
+    } else if (result.error === 'unavailable' && result.reason === 'not_configured') {
+      unavailableBanner.value = {
+        kind: 'not_configured',
+        message: result.message ?? '',
+      }
+    } else if (result.error === 'validation') {
+      for (const issue of result.issues) {
+        const field = issue.path[0]
+        if (typeof field === 'string' && isBookingField(field)) {
+          setFieldError(field, issue.message)
+        }
+      }
+    } else {
+      toastSaveError()
     }
-  } else {
-    toastSaveError()
-  }
-})
+  },
+  ({ errors }) => trackFormError('client_validation', Object.keys(errors).toSorted()),
+)
 
 async function onSubmit() {
   submitAttempted.value = true

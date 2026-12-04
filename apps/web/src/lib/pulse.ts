@@ -9,6 +9,15 @@ function siteKeyFor(hostname: string, sites: string): string | undefined {
   return undefined
 }
 
+type PulseEvent = 'booking_created' | 'booking_form_error'
+
+// Свойства — только коды и имена полей: Pulse хранит их как есть, а данные клиента
+// туда попадать не должны. До загрузки скрипта (и без него в dev) вызов молча
+// пропускается — событие не критично.
+export function trackEvent(name: PulseEvent, props?: Record<string, string>) {
+  window.pulse?.track(name, props)
+}
+
 // Скрипт вставляется из кода, а не тегом в index.html: сайты задаются только при сборке
 // для Railway, поэтому dev, тесты и e2e ничего не шлют.
 export function initPulse() {
