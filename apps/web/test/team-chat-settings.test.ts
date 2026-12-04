@@ -58,7 +58,9 @@ describe('TeamChatSettings', () => {
     vi.mocked(createTeamChatLink).mockResolvedValue({ ok: false, error: 'bot_unavailable' })
     mountCard()
     await button('Подключить группу').click()
-    await expect.element(page.getByText('Сейчас подключить нельзя.')).toBeVisible()
+    await expect
+      .element(page.getByText('Бот Telegram сейчас недоступен, попробуйте позже.'))
+      .toBeVisible()
     expect(win.close).toHaveBeenCalledOnce()
     expect(toast.error).not.toHaveBeenCalled()
   })
@@ -104,10 +106,12 @@ describe('TeamChatSettings', () => {
     await expect.element(button('Сменить группу')).not.toBeInTheDocument()
   })
 
-  it('группы нет и бот недоступен — «Сейчас подключить нельзя» без кнопок', async () => {
+  it('группы нет и бот недоступен — «Бот недоступен» без кнопок', async () => {
     vi.mocked(fetchTeamChatStatus).mockResolvedValue({ ok: true, chat: null, botAvailable: false })
     mountCard()
-    await expect.element(page.getByText('Сейчас подключить нельзя.')).toBeVisible()
+    await expect
+      .element(page.getByText('Бот Telegram сейчас недоступен, попробуйте позже.'))
+      .toBeVisible()
     await expect.element(button('Подключить группу')).not.toBeInTheDocument()
   })
 

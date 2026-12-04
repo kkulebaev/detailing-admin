@@ -112,7 +112,7 @@ async function disconnect() {
       <span class="text-sm font-medium">Telegram группа студии</span>
       <span v-if="state.kind === 'loading'" class="text-sm text-muted-foreground">Загружаем…</span>
       <span v-else-if="state.kind === 'unavailable'" class="text-sm text-muted-foreground"
-        >Сейчас подключить нельзя.</span
+        >Бот Telegram сейчас недоступен, попробуйте позже.</span
       >
       <template v-else-if="state.chat">
         <span class="text-sm">{{ state.chat.title || 'Группа без названия' }}</span>

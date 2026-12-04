@@ -67,10 +67,10 @@ describe('NotificationSettingsCard', () => {
 
   const mountCard = () => mount(NotificationSettingsCard, { attachTo: document.body })
 
-  it('без VAPID пишет «Пока недоступно» и переключателя нет (критерий 9)', async () => {
+  it('без VAPID пишет «Пуши еще не настроены» и переключателя нет (критерий 9)', async () => {
     vi.mocked(fetchPushPublicKey).mockResolvedValue(null)
     mountCard()
-    await expect.element(page.getByText('Пока недоступно.')).toBeVisible()
+    await expect.element(page.getByText('Пуши еще не настроены на сервере.')).toBeVisible()
     await expect.element(toggle()).not.toBeInTheDocument()
   })
 
@@ -227,26 +227,30 @@ describe('NotificationSettingsCard — Telegram', () => {
     await expect.element(page.getByText('Подключено', { exact: true })).not.toBeInTheDocument()
   })
 
-  it('бот недоступен: «Сейчас подключить нельзя» и без кнопок', async () => {
+  it('бот недоступен: «Бот недоступен» и без кнопок', async () => {
     vi.mocked(fetchTelegramStatus).mockResolvedValue({
       ok: true,
       connected: false,
       botAvailable: false,
     })
     mountCard()
-    await expect.element(page.getByText('Сейчас подключить нельзя.')).toBeVisible()
+    await expect
+      .element(page.getByText('Бот Telegram сейчас недоступен, попробуйте позже.'))
+      .toBeVisible()
     await expect.element(connect()).not.toBeInTheDocument()
     await expect.element(disconnect()).not.toBeInTheDocument()
   })
 
-  it('без базы тоже «Сейчас подключить нельзя»', async () => {
+  it('без базы тоже «Бот недоступен»', async () => {
     vi.mocked(fetchTelegramStatus).mockResolvedValue({
       ok: false,
       error: 'unavailable',
       message: 'db',
     })
     mountCard()
-    await expect.element(page.getByText('Сейчас подключить нельзя.')).toBeVisible()
+    await expect
+      .element(page.getByText('Бот Telegram сейчас недоступен, попробуйте позже.'))
+      .toBeVisible()
   })
 
   it.each([
