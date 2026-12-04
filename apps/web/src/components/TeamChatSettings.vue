@@ -2,7 +2,6 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { toast } from 'vue-sonner'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -108,37 +107,31 @@ async function disconnect() {
 </script>
 
 <template>
-  <Card>
-    <CardHeader>
-      <CardTitle>Общий чат студии</CardTitle>
-    </CardHeader>
-    <CardContent class="grid gap-4">
-      <p class="text-sm text-muted-foreground">
-        Группа в Telegram, куда приходят все изменения записей. Подключить можно только одну.
-      </p>
-      <p v-if="state.kind === 'loading'" class="text-sm text-muted-foreground">Загружаем…</p>
-      <p v-else-if="state.kind === 'unavailable'" class="text-sm text-muted-foreground">
-        Сейчас подключить нельзя.
-      </p>
-      <template v-else>
-        <div v-if="state.chat" class="grid gap-0.5">
-          <span class="text-sm font-medium">{{ state.chat.title || 'Группа без названия' }}</span>
-          <span class="text-sm text-muted-foreground">{{ linkedText(state.chat) }}</span>
-        </div>
-        <div class="flex flex-wrap gap-2">
-          <template v-if="state.chat">
-            <Button v-if="state.botAvailable" variant="outline" :disabled="busy" @click="connect"
-              >Сменить группу</Button
-            >
-            <Button variant="outline" :disabled="busy" @click="confirmOpen = true"
-              >Отключить</Button
-            >
-          </template>
-          <Button v-else :disabled="busy" @click="connect">Подключить группу</Button>
-        </div>
+  <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t pt-4">
+    <div class="grid gap-0.5">
+      <span class="text-sm font-medium">Общий чат студии</span>
+      <span v-if="state.kind === 'loading'" class="text-sm text-muted-foreground">Загружаем…</span>
+      <span v-else-if="state.kind === 'unavailable'" class="text-sm text-muted-foreground"
+        >Сейчас подключить нельзя.</span
+      >
+      <template v-else-if="state.chat">
+        <span class="text-sm">{{ state.chat.title || 'Группа без названия' }}</span>
+        <span class="text-sm text-muted-foreground">{{ linkedText(state.chat) }}</span>
       </template>
-    </CardContent>
-  </Card>
+      <span v-else class="text-sm text-muted-foreground"
+        >Все изменения записей будут приходить в группу Telegram. Подключить можно одну.</span
+      >
+    </div>
+    <div v-if="state.kind === 'ready'" class="flex flex-wrap gap-2">
+      <template v-if="state.chat">
+        <Button v-if="state.botAvailable" variant="outline" :disabled="busy" @click="connect"
+          >Сменить группу</Button
+        >
+        <Button variant="outline" :disabled="busy" @click="confirmOpen = true">Отключить</Button>
+      </template>
+      <Button v-else :disabled="busy" @click="connect">Подключить группу</Button>
+    </div>
+  </div>
   <AlertDialog v-model:open="confirmOpen">
     <AlertDialogContent>
       <AlertDialogHeader>

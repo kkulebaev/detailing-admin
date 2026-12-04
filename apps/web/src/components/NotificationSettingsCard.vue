@@ -16,6 +16,7 @@ import {
 import { createTelegramLink, fetchTelegramStatus, unlinkTelegram } from '@/lib/notifications-api'
 import { openFetchedLink } from '@/lib/open-link'
 import { useAuthStore } from '@/stores/auth'
+import TeamChatSettings from '@/components/TeamChatSettings.vue'
 
 type State =
   | { kind: 'loading' }
@@ -220,6 +221,8 @@ async function onToggle(next: boolean) {
           <Button v-else :disabled="telegramBusy" @click="connectTelegram">Подключить</Button>
         </template>
       </div>
+
+      <TeamChatSettings v-if="auth.isAdmin" />
     </CardContent>
   </Card>
 </template>

@@ -2,7 +2,7 @@ import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { page } from 'vitest/browser'
 import { toast } from 'vue-sonner'
-import TeamChatCard from '../src/components/TeamChatCard.vue'
+import TeamChatSettings from '../src/components/TeamChatSettings.vue'
 import {
   createTeamChatLink,
   fetchTeamChatStatus,
@@ -22,7 +22,7 @@ const button = (name: string) => page.getByRole('button', { name })
 
 enableAutoUnmount(afterEach)
 
-describe('TeamChatCard', () => {
+describe('TeamChatSettings', () => {
   beforeEach(() => {
     vi.mocked(fetchTeamChatStatus)
       .mockReset()
@@ -36,7 +36,7 @@ describe('TeamChatCard', () => {
     vi.restoreAllMocks()
   })
 
-  const mountCard = () => mount(TeamChatCard, { attachTo: document.body })
+  const mountCard = () => mount(TeamChatSettings, { attachTo: document.body })
 
   it('группы нет: «Подключить группу» открывает startgroup-ссылку в новом окне', async () => {
     const win = { opener: {} as unknown, location: { href: '' }, close: vi.fn() }

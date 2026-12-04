@@ -34,6 +34,9 @@ vi.mock('../src/lib/notifications-api', () => ({
   fetchTelegramStatus: vi.fn(),
   createTelegramLink: vi.fn(),
   unlinkTelegram: vi.fn(),
+  fetchTeamChatStatus: vi.fn().mockResolvedValue({ ok: true, chat: null, botAvailable: true }),
+  createTeamChatLink: vi.fn(),
+  unlinkTeamChat: vi.fn(),
 }))
 vi.mock('vue-sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
@@ -128,6 +131,30 @@ describe('NotificationSettingsCard', () => {
     await toggle().click()
     expect(unsubscribePush).toHaveBeenCalledExactlyOnceWith('emp1')
     await expect.element(toggle()).toHaveAttribute('aria-checked', 'false')
+  })
+})
+
+describe('NotificationSettingsCard — общий чат студии', () => {
+  beforeEach(() => {
+    vi.mocked(fetchPushPublicKey).mockReset().mockResolvedValue(null)
+    vi.mocked(fetchTelegramStatus)
+      .mockReset()
+      .mockResolvedValue({ ok: true, connected: false, botAvailable: true })
+  })
+
+  it('админ видит раздел в той же карточке', async () => {
+    setActivePinia(createPinia())
+    useAuthStore().user = { login: 'admin', role: 'admin', firstName: '', lastName: '' }
+    mount(NotificationSettingsCard, { attachTo: document.body })
+    await expect.element(page.getByText('Общий чат студии')).toBeVisible()
+    await expect.element(page.getByRole('button', { name: 'Подключить группу' })).toBeVisible()
+  })
+
+  it('сотруднику раздела нет', async () => {
+    signIn()
+    mount(NotificationSettingsCard, { attachTo: document.body })
+    await expect.element(page.getByText('Telegram', { exact: true })).toBeVisible()
+    await expect.element(page.getByText('Общий чат студии')).not.toBeInTheDocument()
   })
 })
 
