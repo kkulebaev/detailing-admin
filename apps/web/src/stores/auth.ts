@@ -18,6 +18,7 @@ import {
 } from '@/lib/auth-api'
 import { detachPushSubscription, syncPushSubscription } from '@/lib/push'
 import { setSentryUser } from '@/lib/sentry'
+import { setPulseUser } from '@/lib/pulse'
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<UserPublic | null>(null)
@@ -27,6 +28,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   // sync: ошибка, брошенная сразу после входа или выхода, должна уйти уже с новым пользователем.
   watch(user, setSentryUser, { flush: 'sync' })
+  watch(user, setPulseUser)
 
   const role = computed<Role | null>(() => user.value?.role ?? null)
   const isAdmin = computed(() => user.value?.role === 'admin')

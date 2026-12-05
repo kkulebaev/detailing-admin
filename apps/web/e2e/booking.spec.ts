@@ -44,7 +44,10 @@ test('сохраняет запись в таблицу и зеркало', asyn
 
   await page.getByRole('button', { name: 'Сохранить запись' }).click()
   await expect(page.getByText('Запись сохранена')).toBeVisible()
-  expect(await pulseEvents()).toEqual([{ name: 'booking_created' }])
+  expect(await pulseEvents()).toEqual([
+    { name: 'staff_session', props: { login: 'e2e-admin', role: 'admin' } },
+    { name: 'booking_created' },
+  ])
 
   const { sheetRows, telegramMessages } = await fakesState()
   const row = sheetRows.find((r) => r[2] === 'Анна')
@@ -71,6 +74,7 @@ test('поясняет каждое незаполненное поле по-р�
   await expect(page.getByText(/Invalid input/)).toHaveCount(0)
   expect((await fakesState()).sheetRows).toHaveLength(rowsBefore)
   expect(await pulseEvents()).toEqual([
+    { name: 'staff_session', props: { login: 'e2e-admin', role: 'admin' } },
     {
       name: 'booking_form_error',
       props: { reason: 'client_validation', fields: expect.stringContaining('responsible') },
