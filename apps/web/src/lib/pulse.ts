@@ -24,18 +24,26 @@ export function trackEvent(name: PulseEvent, props?: Record<string, string>) {
   else if (pending && pending.length < MAX_PENDING) pending.push([name, props])
 }
 
-let lastSessionLogin: string | null = null
+const SESSION_SENT_KEY = 'pulse_staff_session'
+// Pulse узнает посетителя только в пределах суток по часовому поясу сайта, поэтому и
+// логин достаточно прислать раз в те же сутки: дальше он виден в ленте посетителя.
+const PULSE_SITE_TIMEZONE = 'Europe/Moscow'
 
-// Pulse не умеет подписывать посетителей, поэтому логин приходит событием: оно видно
-// в ленте посетителя и в блоке Events с разбивкой по логинам. Шлем раз на вход в
-// аккаунт за загрузку страницы, а не на каждое обновление профиля.
+function sessionMark(login: string): string {
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone: PULSE_SITE_TIMEZONE }).format(new Date())
+  return `${login}:${day}`
+}
+
+// Pulse не умеет подписывать посетителей, поэтому логин приходит событием.
 export function setPulseUser(user: { login: string; role: string } | null) {
-  if (!user) {
-    lastSessionLogin = null
-    return
+  if (!user || (!window.pulse && !pending)) return
+  const mark = sessionMark(user.login)
+  try {
+    if (localStorage.getItem(SESSION_SENT_KEY) === mark) return
+    localStorage.setItem(SESSION_SENT_KEY, mark)
+  } catch {
+    // Без localStorage (приватный режим) лишнее событие безвредно — шлем.
   }
-  if (user.login === lastSessionLogin) return
-  lastSessionLogin = user.login
   trackEvent('staff_session', { login: user.login, role: user.role })
 }
 

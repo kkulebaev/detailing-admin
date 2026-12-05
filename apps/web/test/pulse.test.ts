@@ -53,17 +53,42 @@ describe('trackEvent', () => {
 })
 
 describe('setPulseUser', () => {
-  it('sends the login once per sign-in', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-05T10:00:00Z'))
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('sends the login once per day', () => {
     const track = vi.fn()
     window.pulse = { track }
     pulse.setPulseUser({ login: 'anna', role: 'booker' })
+    pulse.setPulseUser(null)
     pulse.setPulseUser({ login: 'anna', role: 'booker' })
     expect(track).toHaveBeenCalledTimes(1)
     expect(track).toHaveBeenCalledWith('staff_session', { login: 'anna', role: 'booker' })
 
-    pulse.setPulseUser(null)
+    // 21:30 UTC — уже следующие сутки по Москве.
+    vi.setSystemTime(new Date('2026-12-05T21:30:00Z'))
     pulse.setPulseUser({ login: 'anna', role: 'booker' })
     expect(track).toHaveBeenCalledTimes(2)
+  })
+
+  it('sends again when another login signs in the same day', () => {
+    const track = vi.fn()
+    window.pulse = { track }
+    pulse.setPulseUser({ login: 'anna', role: 'booker' })
+    pulse.setPulseUser({ login: 'boris', role: 'employee' })
+    expect(track).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not mark the day when the tracker is not installed', () => {
+    pulse.setPulseUser({ login: 'anna', role: 'booker' })
+    expect(localStorage.length).toBe(0)
   })
 })
 
