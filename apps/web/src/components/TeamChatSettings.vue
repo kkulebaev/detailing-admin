@@ -119,7 +119,7 @@ async function disconnect() {
         <span class="text-sm text-muted-foreground">{{ linkedText(state.chat) }}</span>
       </template>
       <span v-else class="text-sm text-muted-foreground"
-        >Все изменения записей будут приходить в группу Telegram. Подключить можно одну.</span
+        >Все изменения записей будут приходить в группу Telegram.</span
       >
     </div>
     <div v-if="state.kind === 'ready'" class="flex flex-wrap gap-2">
