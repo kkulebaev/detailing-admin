@@ -66,7 +66,7 @@
 - `bookings.master` и `booking_masters` собираются из строк; `bookingSchema.master` теряет `min(1)`.
 - Строки из прайса в новой записи обязательны.
 - Проверить в Google Sheets, нет ли на колонке J проверки данных, запрещающей пустое значение.
-- Уведомления `booking.assigned/changed/unassigned` уже идут по `booking_masters`, адресаты определятся сами. Решить, писать ли в тексте, какие работы на мастере (см. TODO 4.4).
+- Уведомления `booking.assigned/changed/unassigned` уже идут по `booking_masters`, адресаты определятся сами. Решить, писать ли в тексте, какие работы на мастере (см. TODO 5.3).
 
 ### 3. Начисления
 - Таблица `commissions`: одна строка на строку услуги, UNIQUE (`booking_id`, `position`), FK на `booking_services` с cascade, `master_id` с restrict. Поля: `accrued_on`, снимок `kind`/`percent`/`fixed_unit`, `base` (цена × кол-во), `computed` (по формуле), `amount` (к выплате), `override_note`, `overridden_by_name`.
