@@ -177,7 +177,7 @@ async function submit() {
         <DialogTitle>{{ master?.name }}</DialogTitle>
         <DialogDescription>
           Виды работ и оплата за них: % от цены услуги или ₽ за единицу по классу кузова. Правило
-          для услуги важнее правила ее раздела.
+          для услуги важнее правила ее раздела
         </DialogDescription>
       </DialogHeader>
 
@@ -186,7 +186,7 @@ async function submit() {
           v-if="sorted.length === 0"
           class="rounded-md border border-dashed border-border px-3 py-6 text-center text-sm text-muted-foreground"
         >
-          Видов работ пока нет. Добавьте раздел прайса или отдельную услугу.
+          Видов работ пока нет. Добавьте раздел прайса или отдельную услугу
         </p>
 
         <div
@@ -350,11 +350,11 @@ async function submit() {
         </div>
 
         <p v-if="copiedFrom" class="text-xs text-muted-foreground" role="status">
-          Скопировано у мастера {{ copiedFrom }}. Проверьте и нажмите «Сохранить».
+          Скопировано у мастера {{ copiedFrom }}. Проверьте и нажмите «Сохранить»
         </p>
 
         <p v-if="sections.length === 0" class="text-xs text-muted-foreground">
-          Прайс пуст или еще загружается, добавить работы пока нельзя.
+          Прайс пуст или еще загружается, добавить работы пока нельзя
         </p>
 
         <p v-if="formError" class="text-sm text-destructive" role="alert">{{ formError }}</p>

@@ -112,14 +112,14 @@ async function disconnect() {
       <span class="text-sm font-medium">Telegram группа студии</span>
       <span v-if="state.kind === 'loading'" class="text-sm text-muted-foreground">Загружаем…</span>
       <span v-else-if="state.kind === 'unavailable'" class="text-sm text-muted-foreground"
-        >Бот Telegram сейчас недоступен, попробуйте позже.</span
+        >Бот Telegram сейчас недоступен, попробуйте позже</span
       >
       <template v-else-if="state.chat">
         <span class="text-sm">{{ state.chat.title || 'Группа без названия' }}</span>
         <span class="text-sm text-muted-foreground">{{ linkedText(state.chat) }}</span>
       </template>
       <span v-else class="text-sm text-muted-foreground"
-        >Все изменения записей будут приходить в группу Telegram.</span
+        >Все изменения записей будут приходить в группу Telegram</span
       >
     </div>
     <div v-if="state.kind === 'ready'" class="flex flex-wrap gap-2">
@@ -137,7 +137,7 @@ async function disconnect() {
       <AlertDialogHeader>
         <AlertDialogTitle>Отключить группу?</AlertDialogTitle>
         <AlertDialogDescription>
-          Бот попрощается и выйдет из группы. Чтобы вернуть, придется подключать заново.
+          Бот попрощается и выйдет из группы. Чтобы вернуть, придется подключать заново
         </AlertDialogDescription>
       </AlertDialogHeader>
       <AlertDialogFooter>

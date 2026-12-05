@@ -194,7 +194,7 @@ const displayName = computed(() => {
           <Alert>
             <AlertTitle>Клиент не найден</AlertTitle>
             <AlertDescription>
-              Возможно, он был удален. Вернитесь к списку клиентов.
+              Возможно, он был удален. Вернитесь к списку клиентов
             </AlertDescription>
           </Alert>
           <Button variant="outline" size="sm" class="mt-3" @click="close">К списку клиентов</Button>

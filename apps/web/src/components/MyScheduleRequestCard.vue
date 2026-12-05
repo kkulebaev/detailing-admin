@@ -64,7 +64,7 @@ async function withdraw() {
       </p>
       <p class="text-muted-foreground">
         Отправлена {{ formatSentAt(pending.createdAt) }}. Запрошенные дни в графике показаны
-        бледными, снятые — пунктиром.
+        бледными, снятые — пунктиром
       </p>
       <p v-for="line in summary(pending)" :key="line">{{ line }}</p>
       <Button

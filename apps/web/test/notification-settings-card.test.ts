@@ -70,7 +70,7 @@ describe('NotificationSettingsCard', () => {
   it('без VAPID пишет «Пуши еще не настроены» и переключателя нет (критерий 9)', async () => {
     vi.mocked(fetchPushPublicKey).mockResolvedValue(null)
     mountCard()
-    await expect.element(page.getByText('Пуши еще не настроены на сервере.')).toBeVisible()
+    await expect.element(page.getByText('Пуши еще не настроены на сервере')).toBeVisible()
     await expect.element(toggle()).not.toBeInTheDocument()
   })
 
@@ -235,7 +235,7 @@ describe('NotificationSettingsCard — Telegram', () => {
     })
     mountCard()
     await expect
-      .element(page.getByText('Бот Telegram сейчас недоступен, попробуйте позже.'))
+      .element(page.getByText('Бот Telegram сейчас недоступен, попробуйте позже'))
       .toBeVisible()
     await expect.element(connect()).not.toBeInTheDocument()
     await expect.element(disconnect()).not.toBeInTheDocument()
@@ -249,7 +249,7 @@ describe('NotificationSettingsCard — Telegram', () => {
     })
     mountCard()
     await expect
-      .element(page.getByText('Бот Telegram сейчас недоступен, попробуйте позже.'))
+      .element(page.getByText('Бот Telegram сейчас недоступен, попробуйте позже'))
       .toBeVisible()
   })
 

@@ -171,21 +171,21 @@ async function onToggle(next: boolean) {
           <span class="text-sm text-muted-foreground">
             <template v-if="state.kind === 'loading'">Загружаем…</template>
             <template v-else-if="state.kind === 'not-configured'"
-              >Пуши еще не настроены на сервере.</template
+              >Пуши еще не настроены на сервере</template
             >
             <template v-else-if="state.kind === 'unsupported'">
-              Этот браузер не показывает уведомления. Откройте приложение в Chrome или Safari.
+              Этот браузер не показывает уведомления. Откройте приложение в Chrome или Safari
             </template>
             <template v-else-if="state.kind === 'ios-needs-install'">
               На iPhone уведомления работают только в приложении с экрана «Домой». В Safari нажмите
-              «Поделиться» → «На экран Домой» и откройте приложение с иконки.
+              «Поделиться» → «На экран Домой» и откройте приложение с иконки
             </template>
             <template v-else-if="state.kind === 'denied'">
               Уведомления запрещены в настройках браузера. Разрешите их для этого сайта и обновите
-              страницу.
+              страницу
             </template>
             <template v-else>
-              Включите на каждом телефоне или компьютере, где хотите их получать.
+              Включите на каждом телефоне или компьютере, где хотите их получать
             </template>
           </span>
         </div>
@@ -204,12 +204,10 @@ async function onToggle(next: boolean) {
           <span class="text-sm text-muted-foreground">
             <template v-if="telegram.kind === 'loading'">Загружаем…</template>
             <template v-else-if="telegram.kind === 'unavailable'"
-              >Бот Telegram сейчас недоступен, попробуйте позже.</template
+              >Бот Telegram сейчас недоступен, попробуйте позже</template
             >
             <template v-else-if="telegram.connected">Подключено</template>
-            <template v-else
-              >Записи, график, часы и выплаты будут приходить в чат с ботом.</template
-            >
+            <template v-else>Записи, график, часы и выплаты будут приходить в чат с ботом</template>
           </span>
         </div>
         <template v-if="telegram.kind === 'ready'">

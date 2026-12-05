@@ -70,7 +70,7 @@ async function onRestore(item: DeletedBooking) {
         <DialogTitle>Удаленные записи</DialogTitle>
         <DialogDescription>
           Последние 100 удалений. Восстановленная запись вернется в таблицу, но в Google Sheets ее
-          удаление и восстановление не попадают.
+          удаление и восстановление не попадают
         </DialogDescription>
       </DialogHeader>
 

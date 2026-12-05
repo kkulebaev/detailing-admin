@@ -152,7 +152,7 @@ const {
         </div>
 
         <p v-if="salary && salary.hourlyRate == null" class="mb-4 text-sm text-muted-foreground">
-          Ставка еще не задана — внести часы можно будет после того, как администратор ее укажет.
+          Ставка еще не задана — внести часы можно будет после того, как администратор ее укажет
         </p>
 
         <section class="mb-6 grid grid-cols-2 gap-3">
@@ -211,7 +211,7 @@ const {
           <h2 class="mb-1 text-sm font-medium text-muted-foreground">Записи</h2>
           <p class="mb-3 text-xs text-muted-foreground">
             Добавлять и править часы можно за последние {{ SELF_EDIT_WINDOW_DAYS }} дней. Более
-            ранние записи исправляет администратор.
+            ранние записи исправляет администратор
           </p>
 
           <div

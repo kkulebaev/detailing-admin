@@ -59,7 +59,7 @@ describe('TeamChatSettings', () => {
     mountCard()
     await button('Подключить группу').click()
     await expect
-      .element(page.getByText('Бот Telegram сейчас недоступен, попробуйте позже.'))
+      .element(page.getByText('Бот Telegram сейчас недоступен, попробуйте позже'))
       .toBeVisible()
     expect(win.close).toHaveBeenCalledOnce()
     expect(toast.error).not.toHaveBeenCalled()
@@ -110,7 +110,7 @@ describe('TeamChatSettings', () => {
     vi.mocked(fetchTeamChatStatus).mockResolvedValue({ ok: true, chat: null, botAvailable: false })
     mountCard()
     await expect
-      .element(page.getByText('Бот Telegram сейчас недоступен, попробуйте позже.'))
+      .element(page.getByText('Бот Telegram сейчас недоступен, попробуйте позже'))
       .toBeVisible()
     await expect.element(button('Подключить группу')).not.toBeInTheDocument()
   })

@@ -302,7 +302,7 @@ const {
               </TableRow>
             </template>
             <TableEmpty v-else-if="sections.length === 0" :colspan="8">
-              Прайс-лист пуст.
+              Прайс-лист пуст
             </TableEmpty>
             <template v-else>
               <template v-for="section in sections" :key="section.id">
@@ -410,7 +410,7 @@ const {
           v-else-if="sections.length === 0"
           class="px-4 py-8 text-center text-sm text-muted-foreground"
         >
-          Прайс-лист пуст.
+          Прайс-лист пуст
         </p>
 
         <template v-else>

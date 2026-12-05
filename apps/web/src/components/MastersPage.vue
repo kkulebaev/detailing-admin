@@ -204,7 +204,7 @@ const {
           v-else-if="rows.length === 0"
           class="px-4 py-8 text-center text-sm text-muted-foreground"
         >
-          Список мастеров пуст.
+          Список мастеров пуст
         </p>
 
         <template v-else>

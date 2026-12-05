@@ -834,7 +834,7 @@ describe('SchedulePage', () => {
       await expect
         .element(dialog.getByRole('alert'))
         .toHaveTextContent(
-          `Заявка просит рабочие дни, когда студия закрыта: 20 ${monthName}. Одобрить ее нельзя, только отклонить.`,
+          `Заявка просит рабочие дни, когда студия закрыта: 20 ${monthName}. Одобрить ее нельзя, только отклонить`,
         )
       await expect
         .element(dialog.getByRole('button', { name: 'Одобрить', exact: true }))

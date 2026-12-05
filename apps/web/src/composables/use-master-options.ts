@@ -16,8 +16,8 @@ export function useMasterOptions() {
   const warning = computed(() => {
     if (loading.value || forMaster.value.length > 0) return null
     return data.value?.ok
-      ? 'Список мастеров пуст. Добавьте мастеров на странице «Мастера».'
-      : 'Список мастеров недоступен. Обновите страницу.'
+      ? 'Список мастеров пуст. Добавьте мастеров на странице «Мастера»'
+      : 'Список мастеров недоступен. Обновите страницу'
   })
   return { forMaster, forResponsible, loading, warning }
 }

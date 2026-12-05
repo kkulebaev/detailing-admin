@@ -233,7 +233,7 @@ function cellLabel(d: {
             class="rounded-md border border-destructive/50 p-3 text-sm text-destructive"
           >
             Заявка просит рабочие дни, когда студия закрыта: {{ formatDayList(closedAsked) }}.
-            Одобрить ее нельзя, только отклонить.
+            Одобрить ее нельзя, только отклонить
           </p>
 
           <p class="text-sm text-muted-foreground">
