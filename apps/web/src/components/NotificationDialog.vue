@@ -9,7 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { cn } from '@/lib/utils'
+import { cn } from 'cn'
 
 const props = defineProps<{ open: boolean; notification: Notification | null }>()
 const emit = defineEmits<{ 'update:open': [value: boolean] }>()

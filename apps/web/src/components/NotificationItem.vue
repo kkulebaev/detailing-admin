@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import { Mail, MailOpen } from '@lucide/vue'
 import type { Notification } from '@/lib/notifications-api'
 import { formatTime, notificationVisual } from '@/lib/notification-view'
-import { cn } from '@/lib/utils'
+import { cn } from 'cn'
 
 const props = defineProps<{ notification: Notification; swiped: boolean }>()
 const emit = defineEmits<{ open: []; toggle: []; 'update:swiped': [value: boolean] }>()

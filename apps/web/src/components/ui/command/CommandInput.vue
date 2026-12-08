@@ -4,7 +4,7 @@ import type { HTMLAttributes } from "vue"
 import { Search } from "@lucide/vue"
 import { reactiveOmit } from "@vueuse/core"
 import { ListboxFilter, useForwardProps } from "reka-ui"
-import { cn } from "@/lib/utils"
+import { cn } from "cn"
 import { useCommand } from "."
 
 defineOptions({

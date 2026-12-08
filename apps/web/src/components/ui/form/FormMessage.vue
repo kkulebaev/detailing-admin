@@ -2,7 +2,7 @@
 import type { HTMLAttributes } from "vue"
 import { ErrorMessage } from "vee-validate"
 import { inject, ref, toValue } from "vue"
-import { cn } from "@/lib/utils"
+import { cn } from "cn"
 import { useFormField } from "./useFormField"
 import { FORM_SHOW_ERRORS_KEY } from "./injectionKeys"
 
