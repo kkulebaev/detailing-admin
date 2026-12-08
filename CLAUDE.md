@@ -82,7 +82,7 @@ DB readiness (`isDbReady()`) is separate: Postgres-backed routes return 503 when
 ### Domain notes that aren't obvious from one file
 
 - Every booking mutation in `db/bookings.ts` takes an `AuditActor` and writes `audit_log` in the same transaction after `SELECT … FOR UPDATE`. Delete is physical; the full row goes into `audit_log.snapshot` for restore.
-- Deleting a master archives it (`masters.archived`, `userId` cleared); there is no restore API.
+- Deleting a master archives it (`masters.archived`); `userId` is NOT NULL and stays linked, but its UNIQUE index and `findMasterByUserId` cover active masters only, so the account loses `/api/me` and can be relinked. There is no restore API.
 - `work_hours.rateSnapshot` freezes the rate at insert; `payouts` are signed amounts (zero rejected).
 - `/api/me` resolves the master from the session `sub`; request bodies never carry `masterId`. Employees edit their own hours only within `SELF_EDIT_WINDOW_DAYS` in `SHOP_TIMEZONE`, and change their schedule only through schedule requests (one `pending` per master).
 - `master_schedule` stores only working days; `studio_hours` stores only open weekdays (0 = Monday).

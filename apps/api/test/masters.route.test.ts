@@ -77,7 +77,7 @@ const master = (over: Partial<Record<string, unknown>> = {}) => ({
   canBeResponsible: true,
   paidSalary: true,
   archived: false,
-  userId: null,
+  userId: '00000000-0000-4000-8000-000000000006',
   ...over,
 })
 
@@ -160,7 +160,7 @@ describe('/api/masters', () => {
       name: 'Новый Мастер',
       canBeResponsible: true,
       paidSalary: true,
-      userId: null,
+      userId: '0b3c6f0e-6f8b-4a8e-9d2f-1c2b3a4d5e6f',
     })
     expect(res.status).toBe(201)
     const body = await res.json()
@@ -175,16 +175,33 @@ describe('/api/masters', () => {
       canBeResponsible: true,
       paidSalary: true,
       telegramId: '123456789',
-      userId: null,
+      userId: '0b3c6f0e-6f8b-4a8e-9d2f-1c2b3a4d5e6f',
     })
     expect(res.status).toBe(201)
     expect(vi.mocked(createMaster)).toHaveBeenCalledWith({
       name: 'Новый Мастер',
       canBeResponsible: true,
       paidSalary: true,
-      userId: null,
+      userId: '0b3c6f0e-6f8b-4a8e-9d2f-1c2b3a4d5e6f',
     })
   })
+
+  it.each([null, undefined])(
+    'POST / без аккаунта (userId=%s) → 400 с ошибкой поля userId',
+    async (userId) => {
+      const res = await req(app, '/', 'POST', {
+        name: 'Новый Мастер',
+        canBeResponsible: true,
+        paidSalary: true,
+        userId,
+      })
+      expect(res.status).toBe(400)
+      const body = await res.json()
+      expect(body.error).toBe('validation')
+      expect(body.issues[0].path).toEqual(['userId'])
+      expect(vi.mocked(createMaster)).not.toHaveBeenCalled()
+    },
+  )
 
   it('POST / с повторяющимся именем → 409 duplicate_name', async () => {
     vi.mocked(createMaster).mockRejectedValue(new MasterError('duplicate_name'))
@@ -192,7 +209,7 @@ describe('/api/masters', () => {
       name: 'Иван Содель',
       canBeResponsible: true,
       paidSalary: true,
-      userId: null,
+      userId: '0b3c6f0e-6f8b-4a8e-9d2f-1c2b3a4d5e6f',
     })
     expect(res.status).toBe(409)
     const body = await res.json()
@@ -256,7 +273,7 @@ describe('/api/masters', () => {
       name: 'Иван Содель',
       canBeResponsible: false,
       paidSalary: true,
-      userId: null,
+      userId: '0b3c6f0e-6f8b-4a8e-9d2f-1c2b3a4d5e6f',
     })
     expect(res.status).toBe(200)
     const body = await res.json()
@@ -278,7 +295,7 @@ describe('/api/masters', () => {
       name: 'Петр Новый',
       canBeResponsible: true,
       paidSalary: true,
-      userId: null,
+      userId: '0b3c6f0e-6f8b-4a8e-9d2f-1c2b3a4d5e6f',
     })
     expect(res.status).toBe(404)
     const body = await res.json()
@@ -325,7 +342,7 @@ describe('/api/masters', () => {
         name: 'Новый Мастер',
         canBeResponsible: true,
         paidSalary: true,
-        userId: null,
+        userId: '0b3c6f0e-6f8b-4a8e-9d2f-1c2b3a4d5e6f',
       },
     ],
     ['/reorder', 'PATCH', { ids: [1] }],
@@ -336,7 +353,7 @@ describe('/api/masters', () => {
         name: 'Новый Мастер',
         canBeResponsible: true,
         paidSalary: true,
-        userId: null,
+        userId: '0b3c6f0e-6f8b-4a8e-9d2f-1c2b3a4d5e6f',
       },
     ],
     ['/1', 'DELETE', undefined],

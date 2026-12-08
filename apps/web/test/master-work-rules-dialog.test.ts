@@ -43,7 +43,7 @@ const master: Master = {
   position: 0,
   canBeResponsible: true,
   paidSalary: true,
-  userId: null,
+  userId: '00000000-0000-4000-8000-000000000004',
 }
 
 // Черновик заполняется при переходе к открытию — так диалогом управляет страница.

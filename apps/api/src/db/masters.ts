@@ -21,7 +21,7 @@ interface MasterInput {
   name: string
   canBeResponsible: boolean
   paidSalary: boolean
-  userId: string | null
+  userId: string
 }
 
 export async function listMasters(): Promise<Master[]> {
@@ -63,14 +63,19 @@ export async function resolveMasterIds(names: string[]): Promise<Map<string, num
 
 export async function findMasterByUserId(userId: string): Promise<Master | undefined> {
   const db = getDb()
-  const [row] = await db.select().from(masters).where(eq(masters.userId, userId)).limit(1)
+  // Архивный мастер сохраняет аккаунт, но вносить часы за него нельзя.
+  const [row] = await db
+    .select()
+    .from(masters)
+    .where(and(eq(masters.userId, userId), eq(masters.archived, false)))
+    .limit(1)
   return row
 }
 
 // Проверяется заранее, чтобы маршрут ответил ошибкой поля / 409, а не невнятным 500,
 // который иначе выдали бы FK или ограничение UNIQUE.
-async function assertUserLinkable(userId: string | null | undefined, masterId?: number) {
-  if (userId == null) return
+async function assertUserLinkable(userId: string | undefined, masterId?: number) {
+  if (userId === undefined) return
   const db = getDb()
   const [user] = await db.select({ id: users.id }).from(users).where(eq(users.id, userId)).limit(1)
   if (!user) throw new MasterError('unknown_user')
@@ -110,7 +115,7 @@ interface MasterPatch {
   name?: string
   canBeResponsible?: boolean
   paidSalary?: boolean
-  userId?: string | null
+  userId?: string
 }
 
 export async function updateMaster(id: number, patch: MasterPatch): Promise<Master> {
@@ -129,14 +134,14 @@ export async function updateMaster(id: number, patch: MasterPatch): Promise<Mast
 }
 
 // Мягкое удаление: записи, часы и выплаты должны и дальше указывать на эту строку.
-// Аккаунт отвязывается, потому что иначе UNIQUE-связь не дала бы привязать его к другому
-// мастеру из-за строки, которую админ больше не видит, и потому что удаленный мастер
-// не должен продолжать вносить часы в «Мои часы».
+// Аккаунт остается привязанным (колонка NOT NULL), но UNIQUE и findMasterByUserId
+// учитывают только активных мастеров, так что «Мои часы» для него закрываются, а
+// сам аккаунт можно привязать к другому мастеру.
 export async function deleteMaster(id: number): Promise<void> {
   const db = getDb()
   const result = await db
     .update(masters)
-    .set({ archived: true, userId: null })
+    .set({ archived: true })
     .where(and(eq(masters.id, id), eq(masters.archived, false)))
     .returning({ id: masters.id })
   if (result.length === 0) throw new MasterError('not_found')

@@ -12,6 +12,5 @@ export type PatchApiMastersId200Master = {
   position: number;
   canBeResponsible: boolean;
   paidSalary: boolean;
-  /** @nullable */
-  userId: string | null;
+  userId: string;
 };

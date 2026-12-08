@@ -12,6 +12,5 @@ export type GetApiMasters200MastersItem = {
   position: number;
   canBeResponsible: boolean;
   paidSalary: boolean;
-  /** @nullable */
-  userId: string | null;
+  userId: string;
 };

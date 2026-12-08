@@ -14,6 +14,5 @@ export type PatchApiMastersIdBody = {
   name: string;
   canBeResponsible: boolean;
   paidSalary: boolean;
-  /** @nullable */
-  userId: string | null;
+  userId: string;
 };

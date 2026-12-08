@@ -186,26 +186,34 @@ export const services = pgTable('services', {
 export type Service = typeof services.$inferSelect
 export type NewService = typeof services.$inferInsert
 
-export const masters = pgTable('masters', {
-  id: serial('id').primaryKey(),
-  name: varchar('name', { length: 120 }).notNull().unique(),
-  // Ручной порядок кнопками ▲/▼; при reorder переписывается целиком, поэтому НЕ unique.
-  position: integer('position').notNull(),
-  canBeResponsible: boolean('can_be_responsible').notNull().default(true),
-  // Получает ли мастер зарплату — фильтрует страницу «Зарплаты». По умолчанию
-  // true, чтобы существующие мастера там остались; админ исключает отдельных.
-  paidSalary: boolean('paid_salary').notNull().default(true),
-  // «Удалить» лишь выставляет этот флаг: записи и история выплат продолжают ссылаться
-  // на строку. API скрывает архивных мастеров, и пути назад нет; восстановление —
-  // ручной UPDATE в базе.
-  archived: boolean('archived').notNull().default(false),
-  // Аккаунт, который вносит часы за этого мастера в «Мои часы». UNIQUE: один аккаунт
-  // соответствует одному мастеру. `set null` сохраняет мастера и историю выплат, если
-  // аккаунт когда-нибудь удалят.
-  userId: uuid('user_id')
-    .unique()
-    .references(() => users.id, { onDelete: 'set null' }),
-})
+export const masters = pgTable(
+  'masters',
+  {
+    id: serial('id').primaryKey(),
+    name: varchar('name', { length: 120 }).notNull().unique(),
+    // Ручной порядок кнопками ▲/▼; при reorder переписывается целиком, поэтому НЕ unique.
+    position: integer('position').notNull(),
+    canBeResponsible: boolean('can_be_responsible').notNull().default(true),
+    // Получает ли мастер зарплату — фильтрует страницу «Зарплаты». По умолчанию
+    // true, чтобы существующие мастера там остались; админ исключает отдельных.
+    paidSalary: boolean('paid_salary').notNull().default(true),
+    // «Удалить» лишь выставляет этот флаг: записи и история выплат продолжают ссылаться
+    // на строку. API скрывает архивных мастеров, и пути назад нет; восстановление —
+    // ручной UPDATE в базе.
+    archived: boolean('archived').notNull().default(false),
+    // Аккаунт, который вносит часы за этого мастера в «Мои часы». Архивный мастер
+    // сохраняет аккаунт, поэтому UNIQUE только среди активных: аккаунт уволенного можно
+    // привязать к новому мастеру. `restrict`: аккаунт мастера нельзя удалить из-под него.
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+  },
+  (t) => [
+    uniqueIndex('masters_user_id_active_uq')
+      .on(t.userId)
+      .where(sql`${t.archived} = false`),
+  ],
+)
 
 export type Master = typeof masters.$inferSelect
 export type NewMaster = typeof masters.$inferInsert

@@ -10,7 +10,6 @@ import {
   Pencil,
   Plus,
   Trash2,
-  UserX,
   Wrench,
 } from '@lucide/vue'
 import { toast } from 'vue-sonner'
@@ -308,12 +307,6 @@ const {
                 {{ master.name }}
               </button>
               <template v-if="!reorderMode">
-                <span
-                  v-if="master.userId === null"
-                  class="inline-flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400"
-                >
-                  <UserX class="size-3.5" /> Без аккаунта
-                </span>
                 <span
                   v-if="rulesOf(master).length > 0"
                   class="text-xs break-words text-muted-foreground"

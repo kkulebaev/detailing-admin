@@ -9,7 +9,7 @@ function master(overrides: Partial<Master>): Master {
     position: 0,
     canBeResponsible: true,
     paidSalary: true,
-    userId: null,
+    userId: '00000000-0000-4000-8000-000000000005',
     ...overrides,
   }
 }

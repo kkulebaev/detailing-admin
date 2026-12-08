@@ -32,7 +32,7 @@ interface MasterInputPayload {
   name: string
   canBeResponsible: boolean
   paidSalary: boolean
-  userId: string | null
+  userId: string
 }
 
 export function fetchMasters(): Promise<MastersApiResult> {

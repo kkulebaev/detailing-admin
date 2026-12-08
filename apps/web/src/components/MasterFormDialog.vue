@@ -31,9 +31,8 @@ const emit = defineEmits<{
 const name = ref('')
 const canBeResponsible = ref(true)
 const paidSalary = ref(true)
-// Select из reka-ui не принимает пустое значение, поэтому «не привязан» — значение-заглушка.
-const NO_ACCOUNT = 'none'
-const userId = ref(NO_ACCOUNT)
+// undefined оставляет Select нового мастера на плейсхолдере.
+const userId = ref<string | undefined>()
 
 const { data: accountsData } = useAccountsQuery(computed(() => props.open))
 const accounts = computed<Account[]>(() => {
@@ -60,7 +59,7 @@ watch(
     name.value = m?.name ?? ''
     canBeResponsible.value = m?.canBeResponsible ?? true
     paidSalary.value = m?.paidSalary ?? true
-    userId.value = m?.userId ?? NO_ACCOUNT
+    userId.value = m?.userId
     error.value = null
     fieldErrors.value = {}
   },
@@ -81,7 +80,10 @@ async function submit() {
   else if (trimmedName.length > 120) errs.name = 'Максимум 120 символов'
   else if (/^[=+\-@]/.test(trimmedName)) errs.name = 'Недопустимое имя'
 
-  if (Object.keys(errs).length > 0) {
+  const selectedUserId = userId.value
+  if (!selectedUserId) errs.userId = 'Выберите аккаунт'
+
+  if (Object.keys(errs).length > 0 || !selectedUserId) {
     fieldErrors.value = errs
     return
   }
@@ -90,7 +92,7 @@ async function submit() {
     name: trimmedName,
     canBeResponsible: canBeResponsible.value,
     paidSalary: paidSalary.value,
-    userId: userId.value === NO_ACCOUNT ? null : userId.value,
+    userId: selectedUserId,
   }
 
   submitting.value = true
@@ -155,16 +157,12 @@ async function submit() {
         </div>
 
         <div class="grid gap-2">
-          <Label for="master-account">
-            Аккаунт
-            <span class="text-muted-foreground font-normal">(для «Мои часы», необязательно)</span>
-          </Label>
+          <Label for="master-account"> Аккаунт </Label>
           <Select v-model="userId" :disabled="submitting">
             <SelectTrigger id="master-account" class="w-full">
-              <SelectValue />
+              <SelectValue placeholder="Выберите аккаунт" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem :value="NO_ACCOUNT">Не привязан</SelectItem>
               <SelectItem v-for="a in accounts" :key="a.id" :value="a.id">
                 {{ accountLabel(a) }}
               </SelectItem>

@@ -260,6 +260,13 @@
       "when": 1796385058233,
       "tag": "0036_cooing_azazel",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1796744116967,
+      "tag": "0037_glossy_johnny_blaze",
+      "breakpoints": true
     }
   ]
 }

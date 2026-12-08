@@ -11,7 +11,7 @@ const masters: Master[] = [
     position: 0,
     canBeResponsible: true,
     paidSalary: true,
-    userId: null,
+    userId: '00000000-0000-4000-8000-000000000002',
   },
   {
     id: 2,
@@ -19,7 +19,7 @@ const masters: Master[] = [
     position: 1,
     canBeResponsible: true,
     paidSalary: true,
-    userId: null,
+    userId: '00000000-0000-4000-8000-000000000003',
   },
 ]
 

@@ -8414,7 +8414,6 @@
                           },
                           "userId": {
                             "type": "string",
-                            "nullable": true,
                             "format": "uuid"
                           }
                         },
@@ -8528,7 +8527,6 @@
                   },
                   "userId": {
                     "type": "string",
-                    "nullable": true,
                     "format": "uuid"
                   }
                 },
@@ -8576,7 +8574,6 @@
                         },
                         "userId": {
                           "type": "string",
-                          "nullable": true,
                           "format": "uuid"
                         }
                       },
@@ -8866,7 +8863,6 @@
                           },
                           "userId": {
                             "type": "string",
-                            "nullable": true,
                             "format": "uuid"
                           }
                         },
@@ -9028,7 +9024,6 @@
                   },
                   "userId": {
                     "type": "string",
-                    "nullable": true,
                     "format": "uuid"
                   }
                 },
@@ -9076,7 +9071,6 @@
                         },
                         "userId": {
                           "type": "string",
-                          "nullable": true,
                           "format": "uuid"
                         }
                       },

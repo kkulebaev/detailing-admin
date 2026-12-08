@@ -87,7 +87,7 @@ describe('createMaster (T2)', () => {
         name: 'Иван Содель',
         canBeResponsible: true,
         paidSalary: true,
-        userId: null,
+        userId: '0b3c6f0e-6f8b-4a8e-9d2f-1c2b3a4d5e6f',
       }),
     ).rejects.toBeInstanceOf(MasterError)
   })
@@ -96,6 +96,8 @@ describe('createMaster (T2)', () => {
     const { db, capture } = makeFakeDb({
       selectResults: [
         [], // существующей строки нет
+        [{ id: '0b3c6f0e-6f8b-4a8e-9d2f-1c2b3a4d5e6f' }], // аккаунт существует
+        [], // и ни к кому не привязан
         [{ max: 4 }], // nextPosition
       ],
       insertResults: [
@@ -116,7 +118,7 @@ describe('createMaster (T2)', () => {
       name: 'Новый Мастер',
       canBeResponsible: true,
       paidSalary: true,
-      userId: null,
+      userId: '0b3c6f0e-6f8b-4a8e-9d2f-1c2b3a4d5e6f',
     })
 
     expect(row.id).toBe(9)
@@ -163,25 +165,14 @@ describe('привязка аккаунта', () => {
     await updateMaster(1, input)
     expect(capture.sets[0]).toMatchObject({ userId })
   })
-
-  it('пропускает проверки при отвязке', async () => {
-    const { db, capture } = makeFakeDb({
-      selectResults: [[]],
-      updateResults: [[{ id: 1, ...input, userId: null }]],
-    })
-    _setDbForTest(db)
-
-    await updateMaster(1, { ...input, userId: null })
-    expect(capture.sets[0]).toMatchObject({ userId: null })
-  })
 })
 
 describe('deleteMaster', () => {
-  it('архивирует строку и освобождает аккаунт вместо удаления', async () => {
+  it('архивирует строку вместо удаления, не отвязывая аккаунт', async () => {
     const { db, capture } = makeFakeDb({ selectResults: [], updateResults: [[{ id: 1 }]] })
     _setDbForTest(db)
     await deleteMaster(1)
-    expect(capture.sets).toEqual([{ archived: true, userId: null }])
+    expect(capture.sets).toEqual([{ archived: true }])
   })
 
   it('бросает not_found, если мастера нет или он уже в архиве', async () => {
@@ -196,7 +187,7 @@ describe('имя, занятое архивным мастером', () => {
     name: 'Петр',
     canBeResponsible: true,
     paidSalary: true,
-    userId: null,
+    userId: '0b3c6f0e-6f8b-4a8e-9d2f-1c2b3a4d5e6f',
   }
 
   it('отклоняется с archived_name при создании', async () => {

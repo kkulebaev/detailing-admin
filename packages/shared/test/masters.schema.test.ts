@@ -2,7 +2,11 @@ import { assert, describe, it, expect } from 'vitest'
 import { masterInputSchema, reorderInputSchema } from '../src/masters.js'
 
 describe('masterInputSchema', () => {
-  const base = { canBeResponsible: true, paidSalary: true, userId: null }
+  const base = {
+    canBeResponsible: true,
+    paidSalary: true,
+    userId: '0b3c6f0e-6f8b-4a8e-9d2f-1c2b3a4d5e6f',
+  }
 
   it('принимает известное имя с флагом', () => {
     const r = masterInputSchema.safeParse({ name: 'Иван Содель', ...base })
@@ -54,7 +58,7 @@ describe('masterInputSchema', () => {
       name: 'Андрей и ко.',
       canBeResponsible: false,
       paidSalary: true,
-      userId: null,
+      userId: '0b3c6f0e-6f8b-4a8e-9d2f-1c2b3a4d5e6f',
     })
     assert(r.success)
     expect(r.data.canBeResponsible).toBe(false)
@@ -72,6 +76,12 @@ describe('masterInputSchema', () => {
     expect(masterInputSchema.safeParse({ name: 'Иван', ...base, userId: 'emp' }).success).toBe(
       false,
     )
+  })
+
+  it.each([null, undefined])('отклоняет userId=%s с ошибкой «Выберите аккаунт»', (userId) => {
+    const r = masterInputSchema.safeParse({ name: 'Иван', ...base, userId })
+    assert(!r.success)
+    expect(r.error.issues[0]).toMatchObject({ path: ['userId'], message: 'Выберите аккаунт' })
   })
 
   it('требует userId при полной замене, чтобы PATCH не мог молча отвязать аккаунт', () => {

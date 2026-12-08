@@ -14,8 +14,8 @@ export const masterSchema = z.object({
   canBeResponsible: z.boolean(),
   // Получает ли мастер зарплату — страница «Зарплаты» показывает только таких.
   paidSalary: z.boolean(),
-  // Аккаунт, который вносит часы за этого мастера в «Мои часы». Null — такого нет.
-  userId: z.string().uuid().nullable(),
+  // Аккаунт, который вносит часы за этого мастера в «Мои часы».
+  userId: z.string().uuid(),
 })
 
 export type Master = z.infer<typeof masterSchema>
@@ -39,7 +39,7 @@ export const masterInputSchema = z.object({
   name: masterName,
   canBeResponsible: z.boolean(),
   paidSalary: z.boolean(),
-  userId: z.string().uuid().nullable(),
+  userId: z.string({ error: 'Выберите аккаунт' }).uuid('Выберите аккаунт'),
 })
 
 export type MasterInput = z.infer<typeof masterInputSchema>
