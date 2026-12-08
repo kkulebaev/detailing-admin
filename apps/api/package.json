@@ -44,7 +44,7 @@
     "@sentry/node": "11.23.0",
     "drizzle-orm": "^0.45.4",
     "googleapis": "^191.0.0",
-    "hono": "^4.13.16",
+    "hono": "^5.0.0",
     "pino": "^10.4.0",
     "postgres": "^4.2.0",
     "web-push": "^4.0.0",
