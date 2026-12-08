@@ -19,6 +19,9 @@ export function getSql(): ReturnType<typeof postgres> {
       // (например, «schema drizzle already exists, skipping»). Настоящие ошибки
       // по-прежнему приходят через промис запроса.
       onnotice: () => {},
+      // Колонки timestamp без tz хранят now() в зоне сессии, а drizzle читает их
+      // как UTC — без явной зоны default now() сдвигается на смещение сервера.
+      connection: { TimeZone: 'UTC' },
     })
   }
   return _sql
