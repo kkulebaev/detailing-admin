@@ -293,11 +293,10 @@ export function bookingNotifications(
 
 // ── Общий чат студии ────────────────────────────────────────────────────────
 
-// Мастера и ответственный — снимок имен из записи, готовность — как в базе ('' — без статуса).
+// Мастера и ответственный — снимок имен из записи. Готовности нет: в группе ее не ждут.
 export interface TeamChatBooking extends BookingSummary {
   masters: readonly string[]
   responsible: string
-  readiness: string
 }
 
 export type TeamChatEvent =
@@ -322,10 +321,6 @@ function mastersText(masters: readonly string[]): string {
       .filter(Boolean)
       .join(', ') || '—'
   )
-}
-
-function readinessText(readiness: string): string {
-  return readiness || 'без статуса'
 }
 
 function bookingDays(b: BookingSummary): string {
@@ -360,10 +355,6 @@ function teamChatCard(
   after: TeamChatBooking,
   actorName: string,
 ): string[] {
-  const readiness =
-    before.readiness || after.readiness
-      ? [cardLine('📌', readinessText(before.readiness), readinessText(after.readiness))]
-      : []
   const author = actorName.trim()
   return [
     cardLine('📅', bookingDays(before), bookingDays(after)),
@@ -372,7 +363,6 @@ function teamChatCard(
     ...serviceCardLines(before.service, after.service),
     cardLine('🥷', mastersText(before.masters), mastersText(after.masters)),
     cardLine('👮', before.responsible.trim() || '—', after.responsible.trim() || '—'),
-    ...readiness,
     ...(author ? ['', `🧑‍💻 ${author}`] : []),
   ]
 }
@@ -380,7 +370,7 @@ function teamChatCard(
 /** Сообщение в группу — карточка записи, поле на строку. Группа общая, поэтому без имени
  * и телефона клиента и без сумм (их не видят сотрудники), а автор события не исключается —
  * это лента студии. null — правка, о которой группе сказать нечего (сумма, телефон,
- * комментарий). */
+ * комментарий, готовность). */
 export function teamChatMessage(event: TeamChatEvent, actorName: string): TeamChatText | null {
   if (event.kind !== 'update') {
     return {
@@ -389,18 +379,12 @@ export function teamChatMessage(event: TeamChatEvent, actorName: string): TeamCh
     }
   }
   const { before, after } = event
-  const readinessChanged = before.readiness !== after.readiness
-  const otherChanged =
+  const changed =
     bookingChanges(before, after).length > 0 ||
     mastersText(before.masters) !== mastersText(after.masters) ||
     before.responsible.trim() !== after.responsible.trim()
-  if (!readinessChanged && !otherChanged) return null
-  const title = otherChanged
-    ? 'Запись изменена'
-    : after.readiness
-      ? `Статус: ${after.readiness}`
-      : 'Статус записи снят'
-  return { title, lines: teamChatCard(before, after, actorName) }
+  if (!changed) return null
+  return { title: 'Запись изменена', lines: teamChatCard(before, after, actorName) }
 }
 
 // ── Заявки на график ────────────────────────────────────────────────────────

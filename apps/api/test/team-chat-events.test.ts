@@ -12,7 +12,6 @@ const booking: TeamChatBooking = {
   timeTo: null,
   masters: ['Анна', 'Олег'],
   responsible: 'Анна',
-  readiness: '',
 }
 
 const card = [
@@ -35,7 +34,7 @@ describe('teamChatMessage', () => {
     expect(teamChatMessage({ kind, booking }, 'Мария')).toEqual({ title, lines: card })
   })
 
-  it('диапазон дат, время до, разделы услуги строками, статус; без автора и мастеров', () => {
+  it('диапазон дат, время до, разделы услуги строками; без автора и мастеров', () => {
     const msg = teamChatMessage(
       {
         kind: 'create',
@@ -46,7 +45,6 @@ describe('teamChatMessage', () => {
           service: 'Мойка: Комплекс\nПолировка: Кузов, Фары ×2',
           masters: [],
           responsible: '',
-          readiness: 'Подтвердил',
         },
       },
       '',
@@ -59,27 +57,7 @@ describe('teamChatMessage', () => {
       'Полировка: Кузов, Фары ×2',
       '🥷 —',
       '👮 —',
-      '📌 Подтвердил',
     ])
-  })
-
-  it('только готовность: заголовок — новый статус', () => {
-    const msg = teamChatMessage(
-      { kind: 'update', before: booking, after: { ...booking, readiness: 'Выдана' } },
-      'Мария',
-    )
-    expect(msg).toEqual({
-      title: 'Статус: Выдана',
-      lines: [...card.slice(0, 6), '📌 без статуса → Выдана', '', '🧑‍💻 Мария'],
-    })
-  })
-
-  it('снятый статус', () => {
-    const msg = teamChatMessage(
-      { kind: 'update', before: { ...booking, readiness: 'В работе' }, after: booking },
-      '',
-    )
-    expect(msg?.title).toBe('Статус записи снят')
   })
 
   it('перенос, услуги и смена мастеров — было → стало в своих строках', () => {
