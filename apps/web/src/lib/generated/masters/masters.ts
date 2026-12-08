@@ -37,6 +37,32 @@ import type {
 
 import { orvalFetch } from '../../orval-mutator';
 
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
+const jsonRequestOptions = <Method extends string>(method: Method, body: unknown, headers: globalThis.Parameters<typeof getHeaders>[number]) => ({
+  method,
+  headers: getHeaders({ 'Content-Type': 'application/json' }, headers),
+  body: JSON.stringify(body),
+});
+
 export type getApiMastersResponse200 = {
   data: GetApiMasters200
   status: 200
@@ -130,26 +156,10 @@ export const getPostApiMastersUrl = () => {
 
 export const postApiMasters = async (postApiMastersBody?: PostApiMastersBody, options?: Parameters<typeof orvalFetch>[1]): Promise<postApiMastersResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return orvalFetch<postApiMastersResponse>(getPostApiMastersUrl(),
+  return orvalFetch<postApiMastersResponse>(getPostApiMastersUrl(),
   {
     ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(postApiMastersBody)
+    ...jsonRequestOptions('POST', postApiMastersBody, options?.headers)
   }
 );}
 
@@ -193,26 +203,10 @@ export const getPatchApiMastersReorderUrl = () => {
 
 export const patchApiMastersReorder = async (patchApiMastersReorderBody?: PatchApiMastersReorderBody, options?: Parameters<typeof orvalFetch>[1]): Promise<patchApiMastersReorderResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return orvalFetch<patchApiMastersReorderResponse>(getPatchApiMastersReorderUrl(),
+  return orvalFetch<patchApiMastersReorderResponse>(getPatchApiMastersReorderUrl(),
   {
     ...options,
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(patchApiMastersReorderBody)
+    ...jsonRequestOptions('PATCH', patchApiMastersReorderBody, options?.headers)
   }
 );}
 
@@ -267,26 +261,10 @@ export const getPatchApiMastersIdUrl = (id: string,) => {
 export const patchApiMastersId = async (id: string,
     patchApiMastersIdBody?: PatchApiMastersIdBody, options?: Parameters<typeof orvalFetch>[1]): Promise<patchApiMastersIdResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return orvalFetch<patchApiMastersIdResponse>(getPatchApiMastersIdUrl(id),
+  return orvalFetch<patchApiMastersIdResponse>(getPatchApiMastersIdUrl(id),
   {
     ...options,
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(patchApiMastersIdBody)
+    ...jsonRequestOptions('PATCH', patchApiMastersIdBody, options?.headers)
   }
 );}
 

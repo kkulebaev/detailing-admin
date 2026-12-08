@@ -56,6 +56,32 @@ import type {
 
 import { orvalFetch } from '../../orval-mutator';
 
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
+const jsonRequestOptions = <Method extends string>(method: Method, body: unknown, headers: globalThis.Parameters<typeof getHeaders>[number]) => ({
+  method,
+  headers: getHeaders({ 'Content-Type': 'application/json' }, headers),
+  body: JSON.stringify(body),
+});
+
 export type getApiNotificationsPushConfigResponse200 = {
   data: GetApiNotificationsPushConfig200
   status: 200
@@ -127,26 +153,10 @@ export const getPostApiNotificationsPushSubscriptionsUrl = () => {
 
 export const postApiNotificationsPushSubscriptions = async (postApiNotificationsPushSubscriptionsBody?: PostApiNotificationsPushSubscriptionsBody, options?: Parameters<typeof orvalFetch>[1]): Promise<postApiNotificationsPushSubscriptionsResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return orvalFetch<postApiNotificationsPushSubscriptionsResponse>(getPostApiNotificationsPushSubscriptionsUrl(),
+  return orvalFetch<postApiNotificationsPushSubscriptionsResponse>(getPostApiNotificationsPushSubscriptionsUrl(),
   {
     ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(postApiNotificationsPushSubscriptionsBody)
+    ...jsonRequestOptions('POST', postApiNotificationsPushSubscriptionsBody, options?.headers)
   }
 );}
 
@@ -190,26 +200,10 @@ export const getDeleteApiNotificationsPushSubscriptionsUrl = () => {
 
 export const deleteApiNotificationsPushSubscriptions = async (deleteApiNotificationsPushSubscriptionsBody?: DeleteApiNotificationsPushSubscriptionsBody, options?: Parameters<typeof orvalFetch>[1]): Promise<deleteApiNotificationsPushSubscriptionsResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return orvalFetch<deleteApiNotificationsPushSubscriptionsResponse>(getDeleteApiNotificationsPushSubscriptionsUrl(),
+  return orvalFetch<deleteApiNotificationsPushSubscriptionsResponse>(getDeleteApiNotificationsPushSubscriptionsUrl(),
   {
     ...options,
-    method: 'DELETE',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(deleteApiNotificationsPushSubscriptionsBody)
+    ...jsonRequestOptions('DELETE', deleteApiNotificationsPushSubscriptionsBody, options?.headers)
   }
 );}
 
@@ -253,26 +247,10 @@ export const getPostApiNotificationsPushSubscriptionsCurrentUrl = () => {
 
 export const postApiNotificationsPushSubscriptionsCurrent = async (postApiNotificationsPushSubscriptionsCurrentBody?: PostApiNotificationsPushSubscriptionsCurrentBody, options?: Parameters<typeof orvalFetch>[1]): Promise<postApiNotificationsPushSubscriptionsCurrentResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return orvalFetch<postApiNotificationsPushSubscriptionsCurrentResponse>(getPostApiNotificationsPushSubscriptionsCurrentUrl(),
+  return orvalFetch<postApiNotificationsPushSubscriptionsCurrentResponse>(getPostApiNotificationsPushSubscriptionsCurrentUrl(),
   {
     ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(postApiNotificationsPushSubscriptionsCurrentBody)
+    ...jsonRequestOptions('POST', postApiNotificationsPushSubscriptionsCurrentBody, options?.headers)
   }
 );}
 
