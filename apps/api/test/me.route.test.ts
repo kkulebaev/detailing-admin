@@ -94,7 +94,6 @@ const MASTER = {
   id: 4,
   name: 'Петр',
   position: 0,
-  canBeResponsible: true,
   paidSalary: true,
   archived: false,
   userId: 'u-emp',

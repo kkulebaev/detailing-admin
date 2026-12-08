@@ -193,7 +193,6 @@ export const masters = pgTable(
     name: varchar('name', { length: 120 }).notNull().unique(),
     // Ручной порядок кнопками ▲/▼; при reorder переписывается целиком, поэтому НЕ unique.
     position: integer('position').notNull(),
-    canBeResponsible: boolean('can_be_responsible').notNull().default(true),
     // Получает ли мастер зарплату — фильтрует страницу «Зарплаты». По умолчанию
     // true, чтобы существующие мастера там остались; админ исключает отдельных.
     paidSalary: boolean('paid_salary').notNull().default(true),

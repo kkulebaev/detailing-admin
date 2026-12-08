@@ -11,7 +11,6 @@ export const masterSchema = z.object({
   id: z.number().int(),
   name: z.string(),
   position: z.number().int(),
-  canBeResponsible: z.boolean(),
   // Получает ли мастер зарплату — страница «Зарплаты» показывает только таких.
   paidSalary: z.boolean(),
   // Аккаунт, который вносит часы за этого мастера в «Мои часы».
@@ -31,13 +30,11 @@ const masterName = z
   // Фильтр записей передает несколько мастеров одной строкой через запятую.
   .refine((v) => !v.includes(','), 'Имя не должно содержать запятую')
 
-// Семантика полной замены намеренна: у `canBeResponsible` нет `.default()`. Эта
-// схема обслуживает и POST, и PATCH /api/masters/{id} — пропущенный флаг в PATCH
-// должен проваливать валидацию, а не молча воскрешаться в `true`. Форма всегда
-// шлет флаг, так что UX создания не меняется.
+// Семантика полной замены намеренна: у флагов нет `.default()`. Эта схема
+// обслуживает и POST, и PATCH /api/masters/{id} — пропущенный флаг в PATCH
+// должен проваливать валидацию, а не молча воскрешаться в `true`.
 export const masterInputSchema = z.object({
   name: masterName,
-  canBeResponsible: z.boolean(),
   paidSalary: z.boolean(),
   userId: z.string({ error: 'Выберите аккаунт' }).uuid('Выберите аккаунт'),
 })

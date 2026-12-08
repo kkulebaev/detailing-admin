@@ -12,7 +12,6 @@ export type PostApiMastersBody = {
      * @maxLength 120
      */
   name: string;
-  canBeResponsible: boolean;
   paidSalary: boolean;
   userId: string;
 };

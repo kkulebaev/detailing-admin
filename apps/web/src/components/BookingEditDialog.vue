@@ -121,7 +121,7 @@ const fieldErrors = ref<Record<string, string>>({})
 const phone = usePhoneInput()
 const { phoneRaw, effectivePhone, resetPhone } = phone
 
-const { forMaster, forResponsible } = useMasterOptions()
+const { forMaster } = useMasterOptions()
 // Пока диалог закрыт, даты пусты, и запрос графика простаивает.
 const daysOff = useDaysOffWarning(
   computed(() => (props.open ? (dateFromCal.value?.toString() ?? null) : null)),
@@ -138,7 +138,7 @@ const masterOptions = computed(() => {
   return missing.length > 0 ? [...missing, ...base] : base
 })
 const responsibleOptions = computed(() => {
-  const base = forResponsible.value
+  const base = forMaster.value
   const cur = responsible.value
   return cur && !base.includes(cur) ? [cur, ...base] : base
 })

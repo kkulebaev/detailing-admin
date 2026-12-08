@@ -85,7 +85,6 @@ describe('createMaster (T2)', () => {
     await expect(
       createMaster({
         name: 'Иван Содель',
-        canBeResponsible: true,
         paidSalary: true,
         userId: '0b3c6f0e-6f8b-4a8e-9d2f-1c2b3a4d5e6f',
       }),
@@ -106,7 +105,6 @@ describe('createMaster (T2)', () => {
             id: 9,
             name: 'Новый Мастер',
             position: 5,
-            canBeResponsible: true,
             paidSalary: true,
           },
         ],
@@ -116,7 +114,6 @@ describe('createMaster (T2)', () => {
 
     const row = await createMaster({
       name: 'Новый Мастер',
-      canBeResponsible: true,
       paidSalary: true,
       userId: '0b3c6f0e-6f8b-4a8e-9d2f-1c2b3a4d5e6f',
     })
@@ -125,14 +122,13 @@ describe('createMaster (T2)', () => {
     expect(capture.values[0]).toMatchObject({
       name: 'Новый Мастер',
       position: 5,
-      canBeResponsible: true,
     })
   })
 })
 
 describe('привязка аккаунта', () => {
   const userId = '0b3c6f0e-6f8b-4a8e-9d2f-1c2b3a4d5e6f'
-  const input = { name: 'Петр', canBeResponsible: true, paidSalary: true, userId }
+  const input = { name: 'Петр', paidSalary: true, userId }
 
   it('бросает unknown_user, если аккаунта нет', async () => {
     // проверка имени → свободно; проверка пользователя → не найден.
@@ -185,7 +181,6 @@ describe('deleteMaster', () => {
 describe('имя, занятое архивным мастером', () => {
   const input = {
     name: 'Петр',
-    canBeResponsible: true,
     paidSalary: true,
     userId: '0b3c6f0e-6f8b-4a8e-9d2f-1c2b3a4d5e6f',
   }
@@ -275,8 +270,8 @@ describe('инвариант reorderMasters (T3)', () => {
 
   it('для полного набора назначает плотные позиции 0..n-1 в присланном порядке', async () => {
     const final = [
-      { id: 2, name: 'b', position: 0, canBeResponsible: true, paidSalary: true },
-      { id: 1, name: 'a', position: 1, canBeResponsible: true, paidSalary: true },
+      { id: 2, name: 'b', position: 0, paidSalary: true },
+      { id: 1, name: 'a', position: 1, paidSalary: true },
     ]
     const { db, capture } = makeFakeDb({
       selectResults: [

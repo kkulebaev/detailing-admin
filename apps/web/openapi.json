@@ -8406,9 +8406,6 @@
                           "position": {
                             "type": "integer"
                           },
-                          "canBeResponsible": {
-                            "type": "boolean"
-                          },
                           "paidSalary": {
                             "type": "boolean"
                           },
@@ -8421,7 +8418,6 @@
                           "id",
                           "name",
                           "position",
-                          "canBeResponsible",
                           "paidSalary",
                           "userId"
                         ]
@@ -8519,9 +8515,6 @@
                     "minLength": 1,
                     "maxLength": 120
                   },
-                  "canBeResponsible": {
-                    "type": "boolean"
-                  },
                   "paidSalary": {
                     "type": "boolean"
                   },
@@ -8532,7 +8525,6 @@
                 },
                 "required": [
                   "name",
-                  "canBeResponsible",
                   "paidSalary",
                   "userId"
                 ]
@@ -8566,9 +8558,6 @@
                         "position": {
                           "type": "integer"
                         },
-                        "canBeResponsible": {
-                          "type": "boolean"
-                        },
                         "paidSalary": {
                           "type": "boolean"
                         },
@@ -8581,7 +8570,6 @@
                         "id",
                         "name",
                         "position",
-                        "canBeResponsible",
                         "paidSalary",
                         "userId"
                       ]
@@ -8855,9 +8843,6 @@
                           "position": {
                             "type": "integer"
                           },
-                          "canBeResponsible": {
-                            "type": "boolean"
-                          },
                           "paidSalary": {
                             "type": "boolean"
                           },
@@ -8870,7 +8855,6 @@
                           "id",
                           "name",
                           "position",
-                          "canBeResponsible",
                           "paidSalary",
                           "userId"
                         ]
@@ -9016,9 +9000,6 @@
                     "minLength": 1,
                     "maxLength": 120
                   },
-                  "canBeResponsible": {
-                    "type": "boolean"
-                  },
                   "paidSalary": {
                     "type": "boolean"
                   },
@@ -9029,7 +9010,6 @@
                 },
                 "required": [
                   "name",
-                  "canBeResponsible",
                   "paidSalary",
                   "userId"
                 ]
@@ -9063,9 +9043,6 @@
                         "position": {
                           "type": "integer"
                         },
-                        "canBeResponsible": {
-                          "type": "boolean"
-                        },
                         "paidSalary": {
                           "type": "boolean"
                         },
@@ -9078,7 +9055,6 @@
                         "id",
                         "name",
                         "position",
-                        "canBeResponsible",
                         "paidSalary",
                         "userId"
                       ]

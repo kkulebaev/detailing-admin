@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { ShieldCheck, Wallet } from '@lucide/vue'
+import { Wallet } from '@lucide/vue'
 import { toast } from 'vue-sonner'
 import { createMaster, updateMaster, type Account, type Master } from '@/lib/masters-api'
 import { useAccountsQuery } from '@/lib/queries'
@@ -29,7 +29,6 @@ const emit = defineEmits<{
 }>()
 
 const name = ref('')
-const canBeResponsible = ref(true)
 const paidSalary = ref(true)
 // undefined оставляет Select нового мастера на плейсхолдере.
 const userId = ref<string | undefined>()
@@ -57,7 +56,6 @@ watch(
     if (!v) return
     const m = props.editing
     name.value = m?.name ?? ''
-    canBeResponsible.value = m?.canBeResponsible ?? true
     paidSalary.value = m?.paidSalary ?? true
     userId.value = m?.userId
     error.value = null
@@ -90,7 +88,6 @@ async function submit() {
 
   const payload = {
     name: trimmedName,
-    canBeResponsible: canBeResponsible.value,
     paidSalary: paidSalary.value,
     userId: selectedUserId,
   }
@@ -174,19 +171,6 @@ async function submit() {
           <p v-else class="text-xs text-muted-foreground">
             Сотрудник с этим аккаунтом сможет сам вносить свои часы
           </p>
-        </div>
-
-        <div class="flex items-center gap-2">
-          <Checkbox
-            id="master-can-be-responsible"
-            :model-value="canBeResponsible"
-            :disabled="submitting"
-            @update:model-value="(v) => (canBeResponsible = v === true)"
-          />
-          <Label for="master-can-be-responsible" class="flex cursor-pointer items-center gap-1.5">
-            <ShieldCheck class="size-4 text-muted-foreground" />
-            Может быть ответственным
-          </Label>
         </div>
 
         <div class="flex items-center gap-2">

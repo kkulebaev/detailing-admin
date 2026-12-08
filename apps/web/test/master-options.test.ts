@@ -7,46 +7,27 @@ function master(overrides: Partial<Master>): Master {
     id: 1,
     name: 'Тест',
     position: 0,
-    canBeResponsible: true,
     paidSalary: true,
     userId: '00000000-0000-4000-8000-000000000005',
     ...overrides,
   }
 }
 
-const ALWAYS = () => true
-
 describe('resolveMasterOptions', () => {
   it('возвращает пустой список, если data не определена', () => {
-    expect(resolveMasterOptions(undefined, ALWAYS)).toEqual([])
+    expect(resolveMasterOptions(undefined)).toEqual([])
   })
 
   it('возвращает пустой список, если исходный список пуст', () => {
-    expect(resolveMasterOptions([], ALWAYS)).toEqual([])
+    expect(resolveMasterOptions([])).toEqual([])
   })
 
-  it('возвращает все имена, если фильтр пропускает всех', () => {
+  it('возвращает имена всех мастеров по порядку', () => {
     const rows = [
       master({ id: 1, name: 'Первый' }),
       master({ id: 2, name: 'Второй' }),
       master({ id: 3, name: 'Третий' }),
     ]
-    expect(resolveMasterOptions(rows, ALWAYS)).toEqual(['Первый', 'Второй', 'Третий'])
-  })
-
-  it('исключает строки, где canBeResponsible равно false', () => {
-    const rows = [
-      master({ id: 1, name: 'Ответственный', canBeResponsible: true }),
-      master({ id: 2, name: 'Не ответственный', canBeResponsible: false }),
-    ]
-    expect(resolveMasterOptions(rows, (m) => m.canBeResponsible)).toEqual(['Ответственный'])
-  })
-
-  it('возвращает пустой список, если фильтр по роли исключает всех', () => {
-    const rows = [
-      master({ id: 1, name: 'А', canBeResponsible: false }),
-      master({ id: 2, name: 'Б', canBeResponsible: false }),
-    ]
-    expect(resolveMasterOptions(rows, (m) => m.canBeResponsible)).toEqual([])
+    expect(resolveMasterOptions(rows)).toEqual(['Первый', 'Второй', 'Третий'])
   })
 })

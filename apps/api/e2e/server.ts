@@ -92,7 +92,6 @@ const employee = await account('e2e-employee', 'employee')
 
 await createMaster({
   name: 'Мастер Петр',
-  canBeResponsible: true,
   paidSalary: true,
   userId: employee.id,
 })

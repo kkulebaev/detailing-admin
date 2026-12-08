@@ -388,10 +388,7 @@ const { data: mastersData } = useMastersQuery()
 // грузится), дописываются в конец: иначе их нельзя было бы снять, а следующий клик
 // выкинул бы их из фильтра молча.
 const masterOptions = computed(() => {
-  const live = resolveMasterOptions(
-    mastersData.value?.ok ? mastersData.value.masters : undefined,
-    () => true,
-  )
+  const live = resolveMasterOptions(mastersData.value?.ok ? mastersData.value.masters : undefined)
   return [...live, ...masterFilter.value.filter((m) => !live.includes(m))]
 })
 

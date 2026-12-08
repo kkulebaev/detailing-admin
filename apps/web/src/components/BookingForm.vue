@@ -92,11 +92,7 @@ function isBookingField(s: string): s is BookingField {
   return s in BOOKING_FIELDS
 }
 
-const {
-  forMaster: mastersForMaster,
-  forResponsible: mastersForResponsible,
-  warning: mastersWarning,
-} = useMasterOptions()
+const { forMaster: mastersForMaster, warning: mastersWarning } = useMasterOptions()
 
 // ── Ключ идемпотентности: один на все повторы, перегенерируется после успеха ───
 const idempotencyKey = ref(crypto.randomUUID())
@@ -465,7 +461,7 @@ function fillTestData() {
   licensePlate.value = randomPlate()
   setFieldValue('note', pickRandom(TEST_NOTES))
   setFieldValue('master', pickRandomMasters(mastersForMaster.value, pickRandom([1, 2])))
-  setFieldValue('responsible', pickRandom(mastersForResponsible.value))
+  setFieldValue('responsible', pickRandom(mastersForMaster.value))
 
   const r = pricelistData.value
   const allServices = r?.ok ? r.sections.flatMap((s) => s.services) : []
@@ -525,7 +521,7 @@ if (import.meta.env.DEV) {
         <BookingPaymentCard :amount="amount" :discount="discount" />
         <BookingStaffCard
           :master-options="mastersForMaster"
-          :responsible-options="mastersForResponsible"
+          :responsible-options="mastersForMaster"
           :masters-warning="mastersWarning"
           :days-off="daysOff"
         />

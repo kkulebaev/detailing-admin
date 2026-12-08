@@ -10,7 +10,6 @@ export type PostApiMasters201Master = {
   id: number;
   name: string;
   position: number;
-  canBeResponsible: boolean;
   paidSalary: boolean;
   userId: string;
 };

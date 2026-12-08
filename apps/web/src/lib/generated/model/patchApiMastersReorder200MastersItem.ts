@@ -10,7 +10,6 @@ export type PatchApiMastersReorder200MastersItem = {
   id: number;
   name: string;
   position: number;
-  canBeResponsible: boolean;
   paidSalary: boolean;
   userId: string;
 };

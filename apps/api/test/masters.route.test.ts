@@ -74,7 +74,6 @@ const master = (over: Partial<Record<string, unknown>> = {}) => ({
   id: 1,
   name: 'Иван Содель',
   position: 0,
-  canBeResponsible: true,
   paidSalary: true,
   archived: false,
   userId: '00000000-0000-4000-8000-000000000006',
@@ -128,13 +127,7 @@ describe('/api/masters', () => {
   })
 
   it('POST / с сессией employee → 403 (запись только для админа)', async () => {
-    const res = await req(
-      app,
-      '/',
-      'POST',
-      { name: 'Новый Мастер', canBeResponsible: true },
-      await employeeCookie(),
-    )
+    const res = await req(app, '/', 'POST', { name: 'Новый Мастер' }, await employeeCookie())
     expect(res.status).toBe(403)
     const body = await res.json()
     expect(body.error).toBe('forbidden')
@@ -158,7 +151,6 @@ describe('/api/masters', () => {
     vi.mocked(createMaster).mockResolvedValue(master({ id: 3, name: 'Новый Мастер' }))
     const res = await req(app, '/', 'POST', {
       name: 'Новый Мастер',
-      canBeResponsible: true,
       paidSalary: true,
       userId: '0b3c6f0e-6f8b-4a8e-9d2f-1c2b3a4d5e6f',
     })
@@ -172,7 +164,6 @@ describe('/api/masters', () => {
     vi.mocked(createMaster).mockResolvedValue(master({ id: 3, name: 'Новый Мастер' }))
     const res = await req(app, '/', 'POST', {
       name: 'Новый Мастер',
-      canBeResponsible: true,
       paidSalary: true,
       telegramId: '123456789',
       userId: '0b3c6f0e-6f8b-4a8e-9d2f-1c2b3a4d5e6f',
@@ -180,7 +171,6 @@ describe('/api/masters', () => {
     expect(res.status).toBe(201)
     expect(vi.mocked(createMaster)).toHaveBeenCalledWith({
       name: 'Новый Мастер',
-      canBeResponsible: true,
       paidSalary: true,
       userId: '0b3c6f0e-6f8b-4a8e-9d2f-1c2b3a4d5e6f',
     })
@@ -191,7 +181,6 @@ describe('/api/masters', () => {
     async (userId) => {
       const res = await req(app, '/', 'POST', {
         name: 'Новый Мастер',
-        canBeResponsible: true,
         paidSalary: true,
         userId,
       })
@@ -207,7 +196,6 @@ describe('/api/masters', () => {
     vi.mocked(createMaster).mockRejectedValue(new MasterError('duplicate_name'))
     const res = await req(app, '/', 'POST', {
       name: 'Иван Содель',
-      canBeResponsible: true,
       paidSalary: true,
       userId: '0b3c6f0e-6f8b-4a8e-9d2f-1c2b3a4d5e6f',
     })
@@ -222,7 +210,6 @@ describe('/api/masters', () => {
     vi.mocked(createMaster).mockResolvedValue(master({ id: 3, userId }))
     const res = await req(app, '/', 'POST', {
       name: 'Новый Мастер',
-      canBeResponsible: true,
       paidSalary: true,
       userId,
     })
@@ -235,7 +222,6 @@ describe('/api/masters', () => {
     vi.mocked(createMaster).mockRejectedValue(new MasterError('duplicate_user'))
     const res = await req(app, '/', 'POST', {
       name: 'Новый Мастер',
-      canBeResponsible: true,
       paidSalary: true,
       userId: '0b3c6f0e-6f8b-4a8e-9d2f-1c2b3a4d5e6f',
     })
@@ -247,7 +233,6 @@ describe('/api/masters', () => {
     vi.mocked(updateMaster).mockRejectedValue(new MasterError('unknown_user'))
     const res = await req(app, '/1', 'PATCH', {
       name: 'Иван Содель',
-      canBeResponsible: true,
       paidSalary: true,
       userId: '0b3c6f0e-6f8b-4a8e-9d2f-1c2b3a4d5e6f',
     })
@@ -266,22 +251,19 @@ describe('/api/masters', () => {
   })
 
   it('PATCH /{id} обновляет мастера → 200', async () => {
-    vi.mocked(updateMaster).mockResolvedValue(
-      master({ name: 'Иван Содель', canBeResponsible: false }),
-    )
+    vi.mocked(updateMaster).mockResolvedValue(master({ name: 'Иван Содель', paidSalary: false }))
     const res = await req(app, '/1', 'PATCH', {
       name: 'Иван Содель',
-      canBeResponsible: false,
-      paidSalary: true,
+      paidSalary: false,
       userId: '0b3c6f0e-6f8b-4a8e-9d2f-1c2b3a4d5e6f',
     })
     expect(res.status).toBe(200)
     const body = await res.json()
     expect(body.ok).toBe(true)
-    expect(body.master.canBeResponsible).toBe(false)
+    expect(body.master.paidSalary).toBe(false)
   })
 
-  it('PATCH /{id} без canBeResponsible → 400, молча не возвращает его в true', async () => {
+  it('PATCH /{id} без paidSalary → 400, молча не возвращает его в true', async () => {
     const res = await req(app, '/1', 'PATCH', { name: 'Иван Содель' })
     expect(res.status).toBe(400)
     const body = await res.json()
@@ -293,7 +275,6 @@ describe('/api/masters', () => {
     vi.mocked(updateMaster).mockRejectedValue(new MasterError('not_found'))
     const res = await req(app, '/999', 'PATCH', {
       name: 'Петр Новый',
-      canBeResponsible: true,
       paidSalary: true,
       userId: '0b3c6f0e-6f8b-4a8e-9d2f-1c2b3a4d5e6f',
     })
@@ -340,7 +321,6 @@ describe('/api/masters', () => {
       'POST',
       {
         name: 'Новый Мастер',
-        canBeResponsible: true,
         paidSalary: true,
         userId: '0b3c6f0e-6f8b-4a8e-9d2f-1c2b3a4d5e6f',
       },
@@ -351,7 +331,6 @@ describe('/api/masters', () => {
       'PATCH',
       {
         name: 'Новый Мастер',
-        canBeResponsible: true,
         paidSalary: true,
         userId: '0b3c6f0e-6f8b-4a8e-9d2f-1c2b3a4d5e6f',
       },
