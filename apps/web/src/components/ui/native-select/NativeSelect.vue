@@ -12,7 +12,7 @@ defineOptions({
 const props = defineProps<{ modelValue?: AcceptableValue | AcceptableValue[], class?: HTMLAttributes["class"] }>()
 
 const emit = defineEmits<{
-  "update:modelValue": AcceptableValue
+  "update:modelValue": [value: AcceptableValue]
 }>()
 
 const modelValue = useVModel(props, "modelValue", emit, {
@@ -20,7 +20,7 @@ const modelValue = useVModel(props, "modelValue", emit, {
   defaultValue: "",
 })
 
-const delegatedProps = reactiveOmit(props, "class")
+const delegatedProps = reactiveOmit(props, "class", "modelValue")
 </script>
 
 <template>
