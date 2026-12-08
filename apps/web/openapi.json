@@ -8406,9 +8406,6 @@
                           "position": {
                             "type": "integer"
                           },
-                          "paidSalary": {
-                            "type": "boolean"
-                          },
                           "userId": {
                             "type": "string",
                             "format": "uuid"
@@ -8418,7 +8415,6 @@
                           "id",
                           "name",
                           "position",
-                          "paidSalary",
                           "userId"
                         ]
                       }
@@ -8515,9 +8511,6 @@
                     "minLength": 1,
                     "maxLength": 120
                   },
-                  "paidSalary": {
-                    "type": "boolean"
-                  },
                   "userId": {
                     "type": "string",
                     "format": "uuid"
@@ -8525,7 +8518,6 @@
                 },
                 "required": [
                   "name",
-                  "paidSalary",
                   "userId"
                 ]
               }
@@ -8558,9 +8550,6 @@
                         "position": {
                           "type": "integer"
                         },
-                        "paidSalary": {
-                          "type": "boolean"
-                        },
                         "userId": {
                           "type": "string",
                           "format": "uuid"
@@ -8570,7 +8559,6 @@
                         "id",
                         "name",
                         "position",
-                        "paidSalary",
                         "userId"
                       ]
                     }
@@ -8843,9 +8831,6 @@
                           "position": {
                             "type": "integer"
                           },
-                          "paidSalary": {
-                            "type": "boolean"
-                          },
                           "userId": {
                             "type": "string",
                             "format": "uuid"
@@ -8855,7 +8840,6 @@
                           "id",
                           "name",
                           "position",
-                          "paidSalary",
                           "userId"
                         ]
                       }
@@ -9000,9 +8984,6 @@
                     "minLength": 1,
                     "maxLength": 120
                   },
-                  "paidSalary": {
-                    "type": "boolean"
-                  },
                   "userId": {
                     "type": "string",
                     "format": "uuid"
@@ -9010,7 +8991,6 @@
                 },
                 "required": [
                   "name",
-                  "paidSalary",
                   "userId"
                 ]
               }
@@ -9043,9 +9023,6 @@
                         "position": {
                           "type": "integer"
                         },
-                        "paidSalary": {
-                          "type": "boolean"
-                        },
                         "userId": {
                           "type": "string",
                           "format": "uuid"
@@ -9055,7 +9032,6 @@
                         "id",
                         "name",
                         "position",
-                        "paidSalary",
                         "userId"
                       ]
                     }

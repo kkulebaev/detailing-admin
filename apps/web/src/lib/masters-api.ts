@@ -30,7 +30,6 @@ type AccountsApiResult = z.infer<typeof accountsListResponseSchema>
 
 interface MasterInputPayload {
   name: string
-  paidSalary: boolean
   userId: string
 }
 

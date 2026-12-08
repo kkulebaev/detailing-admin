@@ -74,7 +74,6 @@ const master = (over: Partial<Record<string, unknown>> = {}) => ({
   id: 1,
   name: 'Иван Содель',
   position: 0,
-  paidSalary: true,
   archived: false,
   userId: '00000000-0000-4000-8000-000000000006',
   ...over,
@@ -151,7 +150,6 @@ describe('/api/masters', () => {
     vi.mocked(createMaster).mockResolvedValue(master({ id: 3, name: 'Новый Мастер' }))
     const res = await req(app, '/', 'POST', {
       name: 'Новый Мастер',
-      paidSalary: true,
       userId: '0b3c6f0e-6f8b-4a8e-9d2f-1c2b3a4d5e6f',
     })
     expect(res.status).toBe(201)
@@ -164,14 +162,12 @@ describe('/api/masters', () => {
     vi.mocked(createMaster).mockResolvedValue(master({ id: 3, name: 'Новый Мастер' }))
     const res = await req(app, '/', 'POST', {
       name: 'Новый Мастер',
-      paidSalary: true,
       telegramId: '123456789',
       userId: '0b3c6f0e-6f8b-4a8e-9d2f-1c2b3a4d5e6f',
     })
     expect(res.status).toBe(201)
     expect(vi.mocked(createMaster)).toHaveBeenCalledWith({
       name: 'Новый Мастер',
-      paidSalary: true,
       userId: '0b3c6f0e-6f8b-4a8e-9d2f-1c2b3a4d5e6f',
     })
   })
@@ -181,7 +177,6 @@ describe('/api/masters', () => {
     async (userId) => {
       const res = await req(app, '/', 'POST', {
         name: 'Новый Мастер',
-        paidSalary: true,
         userId,
       })
       expect(res.status).toBe(400)
@@ -196,7 +191,6 @@ describe('/api/masters', () => {
     vi.mocked(createMaster).mockRejectedValue(new MasterError('duplicate_name'))
     const res = await req(app, '/', 'POST', {
       name: 'Иван Содель',
-      paidSalary: true,
       userId: '0b3c6f0e-6f8b-4a8e-9d2f-1c2b3a4d5e6f',
     })
     expect(res.status).toBe(409)
@@ -210,7 +204,6 @@ describe('/api/masters', () => {
     vi.mocked(createMaster).mockResolvedValue(master({ id: 3, userId }))
     const res = await req(app, '/', 'POST', {
       name: 'Новый Мастер',
-      paidSalary: true,
       userId,
     })
     expect(res.status).toBe(201)
@@ -222,7 +215,6 @@ describe('/api/masters', () => {
     vi.mocked(createMaster).mockRejectedValue(new MasterError('duplicate_user'))
     const res = await req(app, '/', 'POST', {
       name: 'Новый Мастер',
-      paidSalary: true,
       userId: '0b3c6f0e-6f8b-4a8e-9d2f-1c2b3a4d5e6f',
     })
     expect(res.status).toBe(409)
@@ -233,7 +225,6 @@ describe('/api/masters', () => {
     vi.mocked(updateMaster).mockRejectedValue(new MasterError('unknown_user'))
     const res = await req(app, '/1', 'PATCH', {
       name: 'Иван Содель',
-      paidSalary: true,
       userId: '0b3c6f0e-6f8b-4a8e-9d2f-1c2b3a4d5e6f',
     })
     expect(res.status).toBe(400)
@@ -251,19 +242,18 @@ describe('/api/masters', () => {
   })
 
   it('PATCH /{id} обновляет мастера → 200', async () => {
-    vi.mocked(updateMaster).mockResolvedValue(master({ name: 'Иван Содель', paidSalary: false }))
+    vi.mocked(updateMaster).mockResolvedValue(master({ name: 'Иван Новый' }))
     const res = await req(app, '/1', 'PATCH', {
-      name: 'Иван Содель',
-      paidSalary: false,
+      name: 'Иван Новый',
       userId: '0b3c6f0e-6f8b-4a8e-9d2f-1c2b3a4d5e6f',
     })
     expect(res.status).toBe(200)
     const body = await res.json()
     expect(body.ok).toBe(true)
-    expect(body.master.paidSalary).toBe(false)
+    expect(body.master.name).toBe('Иван Новый')
   })
 
-  it('PATCH /{id} без paidSalary → 400, молча не возвращает его в true', async () => {
+  it('PATCH /{id} только с именем → 400: PATCH — полная замена, а не частичная', async () => {
     const res = await req(app, '/1', 'PATCH', { name: 'Иван Содель' })
     expect(res.status).toBe(400)
     const body = await res.json()
@@ -275,7 +265,6 @@ describe('/api/masters', () => {
     vi.mocked(updateMaster).mockRejectedValue(new MasterError('not_found'))
     const res = await req(app, '/999', 'PATCH', {
       name: 'Петр Новый',
-      paidSalary: true,
       userId: '0b3c6f0e-6f8b-4a8e-9d2f-1c2b3a4d5e6f',
     })
     expect(res.status).toBe(404)
@@ -321,7 +310,6 @@ describe('/api/masters', () => {
       'POST',
       {
         name: 'Новый Мастер',
-        paidSalary: true,
         userId: '0b3c6f0e-6f8b-4a8e-9d2f-1c2b3a4d5e6f',
       },
     ],
@@ -331,7 +319,6 @@ describe('/api/masters', () => {
       'PATCH',
       {
         name: 'Новый Мастер',
-        paidSalary: true,
         userId: '0b3c6f0e-6f8b-4a8e-9d2f-1c2b3a4d5e6f',
       },
     ],

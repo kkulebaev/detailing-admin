@@ -10,6 +10,5 @@ export type PatchApiMastersId200Master = {
   id: number;
   name: string;
   position: number;
-  paidSalary: boolean;
   userId: string;
 };

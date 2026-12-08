@@ -358,7 +358,7 @@ function entryNoun(entry: SalaryEntry): string {
                 </EmptyMedia>
                 <EmptyTitle>Некому начислять зарплату</EmptyTitle>
                 <EmptyDescription>
-                  Включите «Начисляется зарплата» в карточке мастера — и он появится здесь
+                  Добавьте мастера на странице «Мастера» — и он появится здесь
                 </EmptyDescription>
               </EmptyHeader>
             </Empty>
@@ -495,7 +495,7 @@ function entryNoun(entry: SalaryEntry): string {
             </EmptyMedia>
             <EmptyTitle>Некому начислять зарплату</EmptyTitle>
             <EmptyDescription>
-              Включите «Начисляется зарплата» в карточке мастера — и он появится здесь
+              Добавьте мастера на странице «Мастера» — и он появится здесь
             </EmptyDescription>
           </EmptyHeader>
         </Empty>

@@ -45,7 +45,6 @@ const masters: Master[] = [
     id: 1,
     name: 'Иван',
     position: 0,
-    paidSalary: true,
     userId: '00000000-0000-4000-8000-000000000001',
   },
 ]

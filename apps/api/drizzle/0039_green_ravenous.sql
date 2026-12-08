@@ -1,0 +1,1 @@
+ALTER TABLE "masters" DROP COLUMN "paid_salary";

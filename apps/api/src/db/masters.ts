@@ -19,7 +19,6 @@ export class MasterError extends Error {
 
 interface MasterInput {
   name: string
-  paidSalary: boolean
   userId: string
 }
 
@@ -101,7 +100,6 @@ export async function createMaster(input: MasterInput): Promise<Master> {
     .insert(masters)
     .values({
       name: input.name,
-      paidSalary: input.paidSalary,
       userId: input.userId,
       position,
     })
@@ -111,7 +109,6 @@ export async function createMaster(input: MasterInput): Promise<Master> {
 
 interface MasterPatch {
   name?: string
-  paidSalary?: boolean
   userId?: string
 }
 

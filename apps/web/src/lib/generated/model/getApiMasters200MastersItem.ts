@@ -10,6 +10,5 @@ export type GetApiMasters200MastersItem = {
   id: number;
   name: string;
   position: number;
-  paidSalary: boolean;
   userId: string;
 };

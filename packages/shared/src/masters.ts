@@ -11,8 +11,6 @@ export const masterSchema = z.object({
   id: z.number().int(),
   name: z.string(),
   position: z.number().int(),
-  // Получает ли мастер зарплату — страница «Зарплаты» показывает только таких.
-  paidSalary: z.boolean(),
   // Аккаунт, который вносит часы за этого мастера в «Мои часы».
   userId: z.string().uuid(),
 })
@@ -30,12 +28,9 @@ const masterName = z
   // Фильтр записей передает несколько мастеров одной строкой через запятую.
   .refine((v) => !v.includes(','), 'Имя не должно содержать запятую')
 
-// Семантика полной замены намеренна: у флагов нет `.default()`. Эта схема
-// обслуживает и POST, и PATCH /api/masters/{id} — пропущенный флаг в PATCH
-// должен проваливать валидацию, а не молча воскрешаться в `true`.
+// Одна схема для POST и PATCH /api/masters/{id}: PATCH — полная замена, не частичная.
 export const masterInputSchema = z.object({
   name: masterName,
-  paidSalary: z.boolean(),
   userId: z.string({ error: 'Выберите аккаунт' }).uuid('Выберите аккаунт'),
 })
 

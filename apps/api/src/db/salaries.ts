@@ -103,14 +103,7 @@ export async function listSalaries(month: string): Promise<SalaryRow[]> {
     // Архивный мастер остается в любом месяце, где у него есть часы или выплаты:
     // если его убрать, скроются деньги, которые еще должны за месяц ухода.
     .where(
-      and(
-        eq(masters.paidSalary, true),
-        or(
-          eq(masters.archived, false),
-          isNotNull(agg.totalMinutes),
-          isNotNull(payoutAgg.payoutsSum),
-        ),
-      ),
+      or(eq(masters.archived, false), isNotNull(agg.totalMinutes), isNotNull(payoutAgg.payoutsSum)),
     )
     .orderBy(masters.position, masters.id)
 

@@ -12,6 +12,5 @@ export type PatchApiMastersIdBody = {
      * @maxLength 120
      */
   name: string;
-  paidSalary: boolean;
   userId: string;
 };

@@ -3,11 +3,10 @@ import { masterInputSchema, reorderInputSchema } from '../src/masters.js'
 
 describe('masterInputSchema', () => {
   const base = {
-    paidSalary: true,
     userId: '0b3c6f0e-6f8b-4a8e-9d2f-1c2b3a4d5e6f',
   }
 
-  it('принимает известное имя с флагом', () => {
+  it('принимает известное имя с аккаунтом', () => {
     const r = masterInputSchema.safeParse({ name: 'Иван Содель', ...base })
     expect(r.success).toBe(true)
   })
@@ -15,13 +14,6 @@ describe('masterInputSchema', () => {
   it('принимает произвольное новое имя вне старого enum', () => {
     const r = masterInputSchema.safeParse({ name: 'Новый Мастер', ...base })
     expect(r.success).toBe(true)
-  })
-
-  it('отклоняет payload без paidSalary — дефолта нет', () => {
-    const r = masterInputSchema.safeParse({
-      name: 'Петр Новый',
-    })
-    expect(r.success).toBe(false)
   })
 
   it('обрезает пробелы по краям', () => {
@@ -41,16 +33,6 @@ describe('masterInputSchema', () => {
 
   it('отклоняет имя с запятой: ей разделяются мастера в фильтре записей', () => {
     expect(masterInputSchema.safeParse({ name: 'Иван, старший', ...base }).success).toBe(false)
-  })
-
-  it('учитывает переданное значение paidSalary', () => {
-    const r = masterInputSchema.safeParse({
-      name: 'Андрей и ко.',
-      paidSalary: false,
-      userId: '0b3c6f0e-6f8b-4a8e-9d2f-1c2b3a4d5e6f',
-    })
-    assert(r.success)
-    expect(r.data.paidSalary).toBe(false)
   })
 
   it('отбрасывает telegramId, который шлют старые закэшированные клиенты', () => {

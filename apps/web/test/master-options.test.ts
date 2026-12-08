@@ -7,7 +7,6 @@ function master(overrides: Partial<Master>): Master {
     id: 1,
     name: 'Тест',
     position: 0,
-    paidSalary: true,
     userId: '00000000-0000-4000-8000-000000000005',
     ...overrides,
   }
