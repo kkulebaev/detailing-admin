@@ -14,7 +14,7 @@
     "@detailing-admin/shared": "workspace:*",
     "@internationalized/date": "^3.12.4",
     "@lucide/vue": "^1.88.0",
-    "@pinia/colada": "^1.4.9",
+    "@pinia/colada": "^2.0.0",
     "@pinia/colada-plugin-retry": "1.0.3",
     "@sentry/vue": "11.23.0",
     "@unovis/ts": "^1.8.1",
