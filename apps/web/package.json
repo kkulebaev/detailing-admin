@@ -46,7 +46,7 @@
     "orval": "^8.52.0",
     "playwright": "~1.65.2",
     "tailwindcss": "^4.3.5",
-    "tsrs": "7.1.0-beta.tsrs7",
+    "tsrs": "7.1.0-rc.1",
     "typescript": "^6.0.3",
     "vite": "^8.4.1",
     "vitest": "^5.1.2",
