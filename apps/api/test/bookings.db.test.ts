@@ -1234,6 +1234,7 @@ describe('общий чат из транзакций записи', () => {
     discount: 0,
     readiness: 'В работе',
     master: ['Мастер Б'],
+    responsible: 'Мастер Б',
     createdAt: new Date('2026-06-01T00:00:00Z'),
   }
 
@@ -1260,7 +1261,12 @@ describe('общий чат из транзакций записи', () => {
     await insertBooking(makeBooking(), { ...META, actor: ACTOR })
     const msg = built()
     expect(msg?.title).toBe('Новая запись')
-    expect(msg?.lines[0]).toBe('04.06, 10:00 · Toyota Camry · Полировка')
+    expect(msg?.lines.slice(0, 4)).toEqual([
+      '📅 04.06',
+      '⏰ 10:00',
+      '🚗 Toyota Camry',
+      '📯 Полировка',
+    ])
     expect(JSON.stringify(msg)).not.toMatch(/Иван|5000|\+7/)
     expect(vi.mocked(deliverTeamChatMessages)).toHaveBeenCalledWith([row])
   })
@@ -1287,6 +1293,6 @@ describe('общий чат из транзакций записи', () => {
     await deleteBooking('bk1', ACTOR)
     const msg = built()
     expect(msg?.title).toBe('Запись удалена')
-    expect(msg?.lines.at(-1)).toBe(`— ${ACTOR.name || ACTOR.login}`)
+    expect(msg?.lines.at(-1)).toBe(`🧑‍💻 ${ACTOR.name || ACTOR.login}`)
   })
 })

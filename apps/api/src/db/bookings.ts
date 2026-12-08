@@ -240,9 +240,14 @@ async function notifyBookingMasters(
 }
 
 function toTeamChatBooking(
-  b: SummaryFields & { master: readonly string[]; readiness: string },
+  b: SummaryFields & { master: readonly string[]; responsible: string; readiness: string },
 ): TeamChatBooking {
-  return { ...toSummary(b), masters: b.master, readiness: b.readiness }
+  return {
+    ...toSummary(b),
+    masters: b.master,
+    responsible: b.responsible,
+    readiness: b.readiness,
+  }
 }
 
 function notifyTeamChat(
@@ -495,7 +500,12 @@ export async function insertBooking(b: WireBooking, meta: BookingWriteMeta): Pro
       }))
       teamNotes = await notifyTeamChat(tx, actor, {
         kind: 'create',
-        booking: { ...summary, masters: b.master, readiness: b.readiness },
+        booking: {
+          ...summary,
+          masters: b.master,
+          responsible: b.responsible,
+          readiness: b.readiness,
+        },
       })
     }
     await writeMasterLinks(tx, inserted[0].id, matchedMasterRows(inserted[0].id, b.master, ids), {

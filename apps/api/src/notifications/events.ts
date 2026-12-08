@@ -148,6 +148,16 @@ function parseServiceItems(service: string): string[] | null {
 // строки booking_services по serviceId и quantity и убрать разбор текста и запасной
 // вариант «Было / Стало» (TODO.md, 4.4).
 function serviceChangeLines(before: string, after: string): string[] {
+  return (
+    serviceDiffLines(before, after) ?? [
+      `Было: ${shorten(before, SERVICE_MAX_LENGTH) || '—'}`,
+      `Стало: ${shorten(after, SERVICE_MAX_LENGTH) || '—'}`,
+    ]
+  )
+}
+
+// «Добавлено / Убрано» поштучно; null — сравнить поштучно нельзя.
+function serviceDiffLines(before: string, after: string): string[] | null {
   const beforeItems = parseServiceItems(before)
   const afterItems = parseServiceItems(after)
   if (beforeItems && afterItems) {
@@ -162,10 +172,7 @@ function serviceChangeLines(before: string, after: string): string[] {
     // Пустая разница — переставили порядок или разделы: поштучно сказать нечего.
     if (lines.length > 0) return lines
   }
-  return [
-    `Было: ${shorten(before, SERVICE_MAX_LENGTH) || '—'}`,
-    `Стало: ${shorten(after, SERVICE_MAX_LENGTH) || '—'}`,
-  ]
+  return null
 }
 
 // Строка записи для booking.changed: услугу не повторяем, если ее разница и так ниже.
@@ -286,9 +293,10 @@ export function bookingNotifications(
 
 // ── Общий чат студии ────────────────────────────────────────────────────────
 
-// Мастера — снимок имен из записи, готовность — как в базе ('' — без статуса).
+// Мастера и ответственный — снимок имен из записи, готовность — как в базе ('' — без статуса).
 export interface TeamChatBooking extends BookingSummary {
   masters: readonly string[]
+  responsible: string
   readiness: string
 }
 
@@ -320,43 +328,79 @@ function readinessText(readiness: string): string {
   return readiness || 'без статуса'
 }
 
-/** Сообщение в группу. Группа общая, поэтому без имени и телефона клиента и без сумм
- * (их не видят сотрудники), а автор события не исключается — это лента студии. null —
- * правка, о которой группе сказать нечего (сумма, телефон, комментарий). */
+function bookingDays(b: BookingSummary): string {
+  return b.dateTo && b.dateTo !== b.dateFrom
+    ? `${dayMonth(b.dateFrom)}–${dayMonth(b.dateTo)}`
+    : dayMonth(b.dateFrom)
+}
+
+// Строка карточки: изменившееся поле показываем как «было → стало».
+function cardLine(emoji: string, before: string, after: string): string {
+  return before === after ? `${emoji} ${after}` : `${emoji} ${before} → ${after}`
+}
+
+// Услугу в группе не обрезаем: каждый раздел ячейки — своей строкой, как в таблице.
+function serviceCardLines(before: string, after: string): string[] {
+  if (before === after) {
+    const [first = '—', ...rest] = after
+      .split('\n')
+      .map((l) => l.trim().replace(/\s+/g, ' '))
+      .filter(Boolean)
+    return [`📯 ${first}`, ...rest]
+  }
+  const diff = serviceDiffLines(before, after)
+  if (diff) return [...serviceCardLines(after, after), ...diff]
+  return [
+    `📯 ${shorten(before, SERVICE_MAX_LENGTH) || '—'} → ${shorten(after, SERVICE_MAX_LENGTH) || '—'}`,
+  ]
+}
+
+function teamChatCard(
+  before: TeamChatBooking,
+  after: TeamChatBooking,
+  actorName: string,
+): string[] {
+  const readiness =
+    before.readiness || after.readiness
+      ? [cardLine('📌', readinessText(before.readiness), readinessText(after.readiness))]
+      : []
+  const author = actorName.trim()
+  return [
+    cardLine('📅', bookingDays(before), bookingDays(after)),
+    cardLine('⏰', bookingTime(before), bookingTime(after)),
+    cardLine('🚗', before.car.trim() || '—', after.car.trim() || '—'),
+    ...serviceCardLines(before.service, after.service),
+    cardLine('🥷', mastersText(before.masters), mastersText(after.masters)),
+    cardLine('👮', before.responsible.trim() || '—', after.responsible.trim() || '—'),
+    ...readiness,
+    ...(author ? ['', `🧑‍💻 ${author}`] : []),
+  ]
+}
+
+/** Сообщение в группу — карточка записи, поле на строку. Группа общая, поэтому без имени
+ * и телефона клиента и без сумм (их не видят сотрудники), а автор события не исключается —
+ * это лента студии. null — правка, о которой группе сказать нечего (сумма, телефон,
+ * комментарий). */
 export function teamChatMessage(event: TeamChatEvent, actorName: string): TeamChatText | null {
-  const by = actorName.trim() ? [`— ${actorName.trim()}`] : []
   if (event.kind !== 'update') {
-    const b = event.booking
     return {
       title: TEAM_CHAT_TITLES[event.kind],
-      lines: [
-        bookingTexts(b).pushBody,
-        `Мастера: ${mastersText(b.masters)}`,
-        ...(b.readiness ? [`Статус: ${b.readiness}`] : []),
-        ...by,
-      ],
+      lines: teamChatCard(event.booking, event.booking, actorName),
     }
   }
   const { before, after } = event
-  const changes = bookingChanges(before, after)
-  const lines = bookingChangeLines(before, after, changes)
-  const mastersBefore = mastersText(before.masters)
-  const mastersAfter = mastersText(after.masters)
-  if (mastersBefore !== mastersAfter) lines.push(`Мастера: ${mastersBefore} → ${mastersAfter}`)
   const readinessChanged = before.readiness !== after.readiness
-  if (readinessChanged) {
-    lines.push(`Статус: ${readinessText(before.readiness)} → ${readinessText(after.readiness)}`)
-  }
-  if (lines.length === 0) return null
-  const onlyReadiness = readinessChanged && lines.length === 1
-  const title = !onlyReadiness
+  const otherChanged =
+    bookingChanges(before, after).length > 0 ||
+    mastersText(before.masters) !== mastersText(after.masters) ||
+    before.responsible.trim() !== after.responsible.trim()
+  if (!readinessChanged && !otherChanged) return null
+  const title = otherChanged
     ? 'Запись изменена'
     : after.readiness
       ? `Статус: ${after.readiness}`
       : 'Статус записи снят'
-  // Как в booking.changed: услугу в строке записи не повторяем, если ее разница ниже.
-  const head = changes.includes('service') ? { ...after, service: '' } : after
-  return { title, lines: [bookingTexts(head).pushBody, ...lines, ...by] }
+  return { title, lines: teamChatCard(before, after, actorName) }
 }
 
 // ── Заявки на график ────────────────────────────────────────────────────────
