@@ -12,6 +12,7 @@ const booking: TeamChatBooking = {
   timeTo: null,
   masters: ['Анна', 'Олег'],
   responsible: 'Анна',
+  readiness: '',
 }
 
 const card = [
@@ -89,6 +90,48 @@ describe('teamChatMessage', () => {
         '🧑‍💻 Мария',
       ],
     })
+  })
+
+  it.each([
+    ['Перенос', 'Запись перенесена'],
+    ['Отмена', 'Запись отменена'],
+  ] as const)('статус «%s» → «%s», карточка без статуса', (readiness, title) => {
+    expect(
+      teamChatMessage(
+        { kind: 'update', before: booking, after: { ...booking, readiness } },
+        'Мария',
+      ),
+    ).toEqual({ title, lines: card })
+  })
+
+  it('отмена вместе с правкой — заголовок по статусу, изменения в карточке', () => {
+    const msg = teamChatMessage(
+      {
+        kind: 'update',
+        before: booking,
+        after: { ...booking, readiness: 'Отмена', car: 'Kia Ceed' },
+      },
+      '',
+    )
+    expect(msg?.title).toBe('Запись отменена')
+    expect(msg?.lines).toContain('🚗 Kia Rio → Kia Ceed')
+  })
+
+  it.each([
+    ['', 'Выдана'],
+    ['Отмена', ''],
+    ['Отмена', 'Отмена'],
+  ] as const)('статус %j → %j без других правок — сообщения нет', (from, to) => {
+    expect(
+      teamChatMessage(
+        {
+          kind: 'update',
+          before: { ...booking, readiness: from },
+          after: { ...booking, readiness: to },
+        },
+        '',
+      ),
+    ).toBeNull()
   })
 
   it('правка без видимых группе полей (имя клиента) — сообщения нет', () => {

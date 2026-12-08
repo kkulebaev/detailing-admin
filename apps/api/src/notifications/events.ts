@@ -1,5 +1,6 @@
 import type { NotificationType } from '@detailing-admin/shared/notifications'
 import type { Role } from '@detailing-admin/shared/auth'
+import type { Readiness } from '@detailing-admin/shared/enums'
 
 // Чистые функции «событие → строки ленты». Получателей и тексты считают здесь, а не в
 // местах вызова, чтобы правила (кому, без автора, с какой ссылкой) жили в одном месте
@@ -293,10 +294,17 @@ export function bookingNotifications(
 
 // ── Общий чат студии ────────────────────────────────────────────────────────
 
-// Мастера и ответственный — снимок имен из записи. Готовности нет: в группе ее не ждут.
+// Мастера и ответственный — снимок имен из записи, готовность — как в базе ('' — без статуса).
 export interface TeamChatBooking extends BookingSummary {
   masters: readonly string[]
   responsible: string
+  readiness: Readiness | ''
+}
+
+// Из статусов группе важны только эти: остальные сменяются по ходу работы и были бы шумом.
+const TEAM_CHAT_READINESS_TITLES: Partial<Record<Readiness, string>> = {
+  Перенос: 'Запись перенесена',
+  Отмена: 'Запись отменена',
 }
 
 export type TeamChatEvent =
@@ -370,7 +378,7 @@ function teamChatCard(
 /** Сообщение в группу — карточка записи, поле на строку. Группа общая, поэтому без имени
  * и телефона клиента и без сумм (их не видят сотрудники), а автор события не исключается —
  * это лента студии. null — правка, о которой группе сказать нечего (сумма, телефон,
- * комментарий, готовность). */
+ * комментарий, рабочие статусы готовности). */
 export function teamChatMessage(event: TeamChatEvent, actorName: string): TeamChatText | null {
   if (event.kind !== 'update') {
     return {
@@ -379,12 +387,19 @@ export function teamChatMessage(event: TeamChatEvent, actorName: string): TeamCh
     }
   }
   const { before, after } = event
+  const readinessTitle =
+    before.readiness !== after.readiness && after.readiness
+      ? TEAM_CHAT_READINESS_TITLES[after.readiness]
+      : undefined
   const changed =
     bookingChanges(before, after).length > 0 ||
     mastersText(before.masters) !== mastersText(after.masters) ||
     before.responsible.trim() !== after.responsible.trim()
-  if (!changed) return null
-  return { title: 'Запись изменена', lines: teamChatCard(before, after, actorName) }
+  if (!readinessTitle && !changed) return null
+  return {
+    title: readinessTitle ?? 'Запись изменена',
+    lines: teamChatCard(before, after, actorName),
+  }
 }
 
 // ── Заявки на график ────────────────────────────────────────────────────────

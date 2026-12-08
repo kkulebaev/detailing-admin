@@ -240,9 +240,14 @@ async function notifyBookingMasters(
 }
 
 function toTeamChatBooking(
-  b: SummaryFields & { master: readonly string[]; responsible: string },
+  b: SummaryFields & { master: readonly string[]; responsible: string; readiness: Readiness | '' },
 ): TeamChatBooking {
-  return { ...toSummary(b), masters: b.master, responsible: b.responsible }
+  return {
+    ...toSummary(b),
+    masters: b.master,
+    responsible: b.responsible,
+    readiness: b.readiness,
+  }
 }
 
 function notifyTeamChat(
@@ -495,7 +500,12 @@ export async function insertBooking(b: WireBooking, meta: BookingWriteMeta): Pro
       }))
       teamNotes = await notifyTeamChat(tx, actor, {
         kind: 'create',
-        booking: { ...summary, masters: b.master, responsible: b.responsible },
+        booking: {
+          ...summary,
+          masters: b.master,
+          responsible: b.responsible,
+          readiness: b.readiness,
+        },
       })
     }
     await writeMasterLinks(tx, inserted[0].id, matchedMasterRows(inserted[0].id, b.master, ids), {
@@ -595,6 +605,7 @@ export async function updateBookingReadiness(
   actor: AuditActor,
 ): Promise<BookingWithCreator | null> {
   const db = getDb()
+  let teamNotes: TeamChatMessageRow[] = []
   const row = await db.transaction(async (tx) => {
     const before = await lockBooking(tx, id)
     if (!before) return null
@@ -604,10 +615,16 @@ export async function updateBookingReadiness(
       .where(eq(bookings.id, id))
       .returning()
     const changes = diffBookings(before, after)
-    // Готовность не уходит ни мастерам, ни в общий чат.
     if (changes.length > 0) await recordBookingAudit(tx, actor, id, 'update', { changes })
+    // Мастерам готовность не приходит; группе — только перенос и отмена (teamChatMessage).
+    teamNotes = await notifyTeamChat(tx, actor, {
+      kind: 'update',
+      before: toTeamChatBooking(before),
+      after: toTeamChatBooking(after),
+    })
     return after
   })
+  deliverTeamChatMessages(teamNotes)
   if (!row) return null
   const [enriched] = await enrichForRead([row])
   return enriched
