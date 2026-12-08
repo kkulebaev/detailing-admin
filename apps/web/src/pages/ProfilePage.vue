@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useAuthStore } from '@/stores/auth'
+import { initials as initialsOf } from '@/lib/initials'
 import ProfileNameForm from '@/components/ProfileNameForm.vue'
 import ChangePasswordForm from '@/components/ChangePasswordForm.vue'
 import NotificationSettingsCard from '@/components/NotificationSettingsCard.vue'
@@ -11,11 +12,7 @@ const auth = useAuthStore()
 
 // Монограмма из двух букв: первые буквы слов отображаемого имени, иначе
 // первые две буквы логина.
-const initials = computed(() => {
-  const parts = auth.displayName.split(/\s+/).filter(Boolean)
-  const letters = parts.length >= 2 ? [parts[0][0], parts[1][0]] : [auth.displayName.slice(0, 2)]
-  return letters.join('').toUpperCase()
-})
+const initials = computed(() => initialsOf(auth.displayName))
 
 // Логин показываем подзаголовком, только когда задано настоящее имя — иначе
 // displayName и ЕСТЬ логин, и повтор выглядит как дубль.

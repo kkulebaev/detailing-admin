@@ -1,6 +1,18 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { ChevronDown, ChevronUp, Pencil, Plus, ShieldCheck, Trash2, Wrench } from '@lucide/vue'
+import {
+  ArrowUpDown,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  CircleAlert,
+  Ellipsis,
+  Pencil,
+  Plus,
+  Trash2,
+  UserX,
+  Wrench,
+} from '@lucide/vue'
 import { toast } from 'vue-sonner'
 import { useDeleteConfirm } from '@/composables/use-delete-confirm'
 import {
@@ -18,11 +30,20 @@ import {
 import type { PricelistSection } from '@/lib/pricelist-api'
 import type { WorkRule } from '@/lib/work-rules-api'
 import { describeTarget, formatPay, sortByPricelist } from '@/lib/work-rules'
+import { initials } from '@/lib/initials'
+import { pluralize } from '@/lib/plural'
 import MasterFormDialog from './MasterFormDialog.vue'
 import MasterWorkRulesDialog from './MasterWorkRulesDialog.vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import ConfirmDeleteDialog from '@/components/ConfirmDeleteDialog.vue'
-import { Badge } from '@/components/ui/badge'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 
@@ -107,6 +128,28 @@ function openRules(master: Master) {
 }
 
 const reordering = ref(false)
+const reorderMode = ref(false)
+
+// Пока правила не загрузились, нельзя отличить «не настроены» от «еще не пришли» — без этого плашка мигала бы у всех.
+const rulesLoaded = computed(() => rulesData.value?.ok === true)
+
+// Цвет привязан к id, а не к позиции, чтобы аватар не перекрашивался при смене порядка.
+const AVATAR_COLORS = [
+  'bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300',
+  'bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300',
+  'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
+  'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300',
+  'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300',
+  'bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300',
+] as const
+
+function avatarColor(master: Master): string {
+  return AVATAR_COLORS[master.id % AVATAR_COLORS.length]!
+}
+
+const countLabel = computed(
+  () => `${rows.value.length} ${pluralize(rows.value.length, ['мастер', 'мастера', 'мастеров'])}`,
+)
 
 function openCreate() {
   editing.value = null
@@ -174,12 +217,36 @@ const {
 
 <template>
   <div class="text-foreground p-2 sm:p-8">
-    <div>
+    <div class="mx-auto max-w-3xl">
       <header class="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <h1 class="text-2xl font-semibold">Мастера</h1>
-        <Button variant="outline" size="sm" @click="openCreate">
-          <Plus class="size-4" /> Добавить
-        </Button>
+        <div class="grid gap-1">
+          <h1 class="text-2xl font-semibold">Мастера</h1>
+          <p v-if="!loading && !error" class="text-sm text-muted-foreground">
+            {{
+              reorderMode
+                ? 'Порядок, в котором мастера показываются в форме записи и графике'
+                : countLabel
+            }}
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <Button v-if="reorderMode" size="sm" @click="reorderMode = false">
+            <Check class="size-4" /> Готово
+          </Button>
+          <template v-else>
+            <Button
+              v-if="rows.length > 1"
+              variant="outline"
+              size="sm"
+              aria-label="Изменить порядок"
+              @click="reorderMode = true"
+            >
+              <ArrowUpDown class="size-4" />
+              <span class="hidden sm:inline">Порядок</span>
+            </Button>
+            <Button size="sm" @click="openCreate"> <Plus class="size-4" /> Добавить </Button>
+          </template>
+        </div>
       </header>
 
       <Alert v-if="error" variant="destructive">
@@ -187,16 +254,18 @@ const {
         <AlertDescription>{{ error }}</AlertDescription>
       </Alert>
 
-      <div v-else class="overflow-hidden rounded-md border border-border">
+      <div v-else class="overflow-hidden rounded-lg border border-border">
         <template v-if="loading">
           <div
             v-for="i in 5"
             :key="i"
             class="flex items-center gap-3 border-b border-border px-4 py-3 last:border-b-0"
           >
-            <Skeleton class="h-4 w-40 flex-1" />
-            <Skeleton class="h-4 w-16" />
-            <Skeleton class="h-4 w-24" />
+            <Skeleton class="size-10 rounded-full" />
+            <div class="grid flex-1 gap-2">
+              <Skeleton class="h-4 w-40" />
+              <Skeleton class="h-3 w-64 max-w-full" />
+            </div>
           </div>
         </template>
 
@@ -211,30 +280,59 @@ const {
           <div
             v-for="(master, idx) in rows"
             :key="master.id"
-            class="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-4 py-3 last:border-b-0"
+            class="relative flex items-center gap-3 border-b border-border px-4 last:border-b-0"
+            :class="reorderMode ? 'py-2.5' : 'py-3.5 transition-colors hover:bg-muted/50'"
           >
-            <div class="flex min-w-0 flex-1 flex-col">
-              <span class="truncate font-medium">{{ master.name }}</span>
-              <span
-                v-if="rulesOf(master).length > 0"
-                class="text-xs break-words text-muted-foreground"
-                data-testid="work-rules-summary"
+            <span
+              v-if="reorderMode"
+              class="w-5 text-right text-sm text-muted-foreground tabular-nums"
+            >
+              {{ idx + 1 }}
+            </span>
+
+            <Avatar class="size-10">
+              <AvatarFallback :class="['text-sm font-semibold', avatarColor(master)]">
+                {{ initials(master.name) }}
+              </AvatarFallback>
+            </Avatar>
+
+            <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span v-if="reorderMode" class="truncate font-medium">{{ master.name }}</span>
+              <!-- Растянутая на всю строку кнопка: клик по строке открывает редактирование и доступен с клавиатуры. -->
+              <button
+                v-else
+                type="button"
+                class="truncate text-left font-medium outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
+                @click="openEdit(master)"
               >
-                {{ rulesSummary(master) }}
-              </span>
+                {{ master.name }}
+              </button>
+              <template v-if="!reorderMode">
+                <span
+                  v-if="master.userId === null"
+                  class="inline-flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400"
+                >
+                  <UserX class="size-3.5" /> Без аккаунта
+                </span>
+                <span
+                  v-if="rulesOf(master).length > 0"
+                  class="text-xs break-words text-muted-foreground"
+                  data-testid="work-rules-summary"
+                >
+                  {{ rulesSummary(master) }}
+                </span>
+                <button
+                  v-else-if="rulesLoaded"
+                  type="button"
+                  class="relative mt-0.5 inline-flex w-fit items-center gap-1 rounded-md border border-dashed border-amber-300 bg-amber-50 px-2 py-0.5 text-xs text-amber-700 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-400 dark:hover:bg-amber-950"
+                  @click="openRules(master)"
+                >
+                  <CircleAlert class="size-3.5" /> Виды работ не настроены
+                </button>
+              </template>
             </div>
 
-            <Badge
-              v-if="master.canBeResponsible"
-              variant="secondary"
-              class="gap-1"
-              title="Ответственный"
-            >
-              <ShieldCheck class="size-3.5" />
-              <span class="hidden sm:inline">Ответственный</span>
-            </Badge>
-
-            <div class="ml-auto inline-flex items-center gap-1">
+            <div v-if="reorderMode" class="inline-flex items-center gap-1">
               <Button
                 variant="ghost"
                 size="icon-sm"
@@ -242,7 +340,7 @@ const {
                 :aria-label="`Поднять ${master.name}`"
                 @click="move(idx, -1)"
               >
-                <ChevronUp class="size-3.5" />
+                <ChevronUp class="size-4" />
               </Button>
               <Button
                 variant="ghost"
@@ -251,34 +349,34 @@ const {
                 :aria-label="`Опустить ${master.name}`"
                 @click="move(idx, 1)"
               >
-                <ChevronDown class="size-3.5" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                :aria-label="`Виды работ ${master.name}`"
-                title="Виды работ и оплата"
-                @click="openRules(master)"
-              >
-                <Wrench class="size-3.5" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                :aria-label="`Редактировать ${master.name}`"
-                @click="openEdit(master)"
-              >
-                <Pencil class="size-3.5" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                :aria-label="`Удалить ${master.name}`"
-                @click="askDelete(master)"
-              >
-                <Trash2 class="size-3.5" />
+                <ChevronDown class="size-4" />
               </Button>
             </div>
+
+            <DropdownMenu v-else>
+              <DropdownMenuTrigger as-child>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  class="relative"
+                  :aria-label="`Действия ${master.name}`"
+                >
+                  <Ellipsis class="size-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" class="w-56">
+                <DropdownMenuItem @select="openEdit(master)">
+                  <Pencil /> Редактировать
+                </DropdownMenuItem>
+                <DropdownMenuItem @select="openRules(master)">
+                  <Wrench /> Виды работ и оплата
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem variant="destructive" @select="askDelete(master)">
+                  <Trash2 /> Удалить
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </template>
       </div>
