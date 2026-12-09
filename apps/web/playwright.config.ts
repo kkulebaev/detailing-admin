@@ -24,7 +24,9 @@ export default defineConfig({
       stderr: 'pipe',
     },
     {
-      command: 'pnpm exec vite --port 5174 --strictPort',
+      // Vite 8 отказывается стартовать, если в проекте уже идет `pnpm dev`, а stderr тут
+      // заглушен — без флага прогон молча падает на старте webServer.
+      command: 'pnpm exec vite --port 5174 --strictPort --bypass-lock',
       url: WEB_URL,
       // Vite пересылает сюда каждый console.warn браузера, и отчет о тестах в них тонет.
       stderr: 'ignore',
