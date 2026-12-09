@@ -37,6 +37,10 @@ API package (`pnpm --filter @detailing-admin/api <script>`): `db:generate` (afte
 
 Local env: copy `apps/api/.env.example` → `apps/api/.env`. Required: `GOOGLE_SERVICE_ACCOUNT_JSON_B64`, `TELEGRAM_BOT_TOKEN`, `JWT_SECRET` (≥32 chars) — `env.ts` throws at import otherwise. VAPID keys are all-three-or-none. Never set `TELEGRAM_POLLING=true` locally with the prod bot token (it would steal `/start` updates from prod). The API applies migrations on boot.
 
+### Hono CLI
+
+Check API changes without a server: `apps/api/scripts/hono.sh routes`, `… request /healthz`, `… batch -` (JSONL on stdin, cookies carry between steps). It loads `apps/api/src/index.ts` (`initDb()` + `createApp()`) with stub env, so Postgres routes need `docker compose up -d postgres` (migrations get applied, as with `pnpm dev`); Sheets is not configured, so `POST /api/bookings` cannot succeed. Authorized steps need a local account from `user:create` and a `/api/auth/login` step first. `hono diff` does not work here: it has no `-e`, and `googleapis`/`pino`/`web-push` must stay external.
+
 ### API contract → web client
 
 After changing any route, request or response schema:
