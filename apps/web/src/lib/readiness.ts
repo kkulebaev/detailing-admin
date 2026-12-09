@@ -40,16 +40,16 @@ export function readinessBadgeClass(readiness: BookingRow['readiness']): string 
 // «Выдана» приглушена (почти белый + серый текст), чтобы взгляд цеплялся за активные статусы,
 // а не за завершенные. Только пустой статус вместо этого получает сброс hover.
 const READINESS_ROW_CLASS: Record<Readiness, string> = {
-  'В работе': 'bg-orange-100!',
-  'Готова к выдаче': 'bg-sky-100!',
-  Перенос: 'bg-violet-100!',
+  'В работе': 'bg-orange-100! on-tint',
+  'Готова к выдаче': 'bg-sky-100! on-tint',
+  Перенос: 'bg-violet-100! on-tint',
   Выдана: 'bg-zinc-50! text-muted-foreground',
-  'Не ответил': 'bg-red-200!',
-  Подтвердил: 'bg-green-100!',
-  'Не приехал': 'bg-red-200!',
-  Отмена: 'bg-red-200!',
-  Оплачено: 'bg-green-100!',
-  'Не оплачено': 'bg-orange-100!',
+  'Не ответил': 'bg-red-200! on-tint',
+  Подтвердил: 'bg-green-100! on-tint',
+  'Не приехал': 'bg-red-200! on-tint',
+  Отмена: 'bg-red-200! on-tint',
+  Оплачено: 'bg-green-100! on-tint',
+  'Не оплачено': 'bg-orange-100! on-tint',
 }
 
 export function readinessRowClass(readiness: BookingRow['readiness']): string {

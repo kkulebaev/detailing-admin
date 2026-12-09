@@ -649,7 +649,7 @@ async function submit() {
           />
           <p
             v-if="amountChanged"
-            class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-amber-600 dark:text-amber-500"
+            class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-amber-700 dark:text-amber-500"
           >
             <TriangleAlert class="size-3.5 shrink-0" />
             <span>Сумма изменилась: было {{ formatAmount(originalAmount ?? 0) }} ₽</span>

@@ -17,6 +17,13 @@
   );
 }
 
+/* Строки записей залиты цветом готовности, а обычный --muted-foreground на этих
+   заливках падает до ~3.3:1 (на bg-red-200). Более темный серый держит 4.5:1 на
+   любой заливке из lib/readiness.ts. */
+@utility on-tint {
+  --muted-foreground: oklch(0.45 0 0);
+}
+
 @utility pb-safe {
   padding-bottom: max(--spacing(4), env(safe-area-inset-bottom));
 }

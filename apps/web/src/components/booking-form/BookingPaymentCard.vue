@@ -60,7 +60,7 @@ const shownError = useShownErrors()
       </div>
       <p
         v-if="amountOverridden"
-        class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-amber-600 dark:text-amber-500"
+        class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-amber-700 dark:text-amber-500"
       >
         <Pencil class="size-3.5 shrink-0" />
         <span>Изменено вручную · {{ amountDeltaLabel }}</span>

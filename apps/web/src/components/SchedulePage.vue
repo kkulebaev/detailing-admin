@@ -239,11 +239,14 @@ function isOwn(masterId: number): boolean {
 
 function cellClass(masterId: number, iso: string, filled: string, closed = false): string {
   const working = isWorking(masterId, iso)
-  // Запись в выходной мастера — красным: ее надо развести с графиком.
+  // Запись в выходной мастера — красным: ее надо развести с графиком. Рамка двойной
+  // толщины, чтобы конфликт отличался от обычного выходного и без цвета. inset-ring, а
+  // не border-2: у ячейки уже есть border, а ring занят кольцом выбранного дня.
   const conflict = hasConflict(masterId, iso)
   if (!isChanged(masterId, iso)) {
     if (working) return `border-primary bg-primary ${filled}`
-    if (conflict) return `${closed ? 'closed-hatch ' : ''}border-destructive text-destructive`
+    if (conflict)
+      return `${closed ? 'closed-hatch ' : ''}border-destructive inset-ring-1 inset-ring-destructive text-destructive`
     // Мастер, отмеченный в день закрытия, остается обычной заливкой — так он заметнее.
     return closed ? 'closed-hatch border-border text-muted-foreground' : 'border-border'
   }
@@ -806,7 +809,10 @@ const showSkeleton = computed(
         Записей в день
       </span>
       <span v-if="hasConflicts" class="flex items-center gap-1.5">
-        <span class="size-3 rounded-sm border border-destructive" /> Запись в выходной
+        <span
+          class="size-3 rounded-sm border border-destructive inset-ring-1 inset-ring-destructive"
+        />
+        Запись в выходной
       </span>
       <span v-if="canEdit || ownMasterId !== null" class="flex items-center gap-1.5">
         <span class="flex gap-0.5">
