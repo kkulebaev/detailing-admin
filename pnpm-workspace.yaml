@@ -4,7 +4,3 @@ packages:
 allowBuilds:
   esbuild: true
   lefthook: true
-  maplibre-gl: false
-  vue-demi: true
-minimumReleaseAgeExclude:
-  - hono@5.0.0
