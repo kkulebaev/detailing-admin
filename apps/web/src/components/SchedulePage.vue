@@ -25,6 +25,7 @@ import { saveSchedule } from '@/lib/schedule-api'
 import { submitScheduleRequest } from '@/lib/schedule-requests-api'
 import { dayLabel, describeDayBookings, formatDayList, weekdayName } from '@/lib/schedule-format'
 import WeekdayHeader from '@/components/WeekdayHeader.vue'
+import IconSwap from '@/components/IconSwap.vue'
 import type { ScheduleBooking } from '@/lib/schedule-api'
 import { useAuthStore } from '@/stores/auth'
 import { useQueryCache } from '@pinia/colada'
@@ -622,8 +623,10 @@ const showSkeleton = computed(
                   :aria-label="`${m.name}: ${isMonthFull(m.id) ? 'снять весь месяц' : 'отметить весь месяц'}`"
                   @click="toggleMonth(m.id)"
                 >
-                  <CalendarX v-if="isMonthFull(m.id)" class="size-4" />
-                  <CalendarCheck v-else class="size-4" />
+                  <IconSwap>
+                    <CalendarX v-if="isMonthFull(m.id)" class="size-4" />
+                    <CalendarCheck v-else class="size-4" />
+                  </IconSwap>
                 </Button>
               </span>
             </td>
@@ -726,12 +729,14 @@ const showSkeleton = computed(
           v-if="!viewingBookings"
           variant="outline"
           size="sm"
-          class="h-10 shrink-0"
+          class="h-10 shrink-0 px-2.5"
           :disabled="saving || !dataReady"
           @click="toggleMonth(selectedMaster.id)"
         >
-          <CalendarX v-if="isMonthFull(selectedMaster.id)" class="size-4" />
-          <CalendarCheck v-else class="size-4" />
+          <IconSwap>
+            <CalendarX v-if="isMonthFull(selectedMaster.id)" class="size-4" />
+            <CalendarCheck v-else class="size-4" />
+          </IconSwap>
           {{ isMonthFull(selectedMaster.id) ? 'Снять все' : 'Весь месяц' }}
         </Button>
       </div>

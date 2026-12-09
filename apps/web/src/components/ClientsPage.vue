@@ -36,6 +36,7 @@ import {
   useQueryParam,
   watchFilters,
 } from '@/composables/use-query-param'
+import IconSwap from '@/components/IconSwap.vue'
 import ClientFormDialog from './ClientFormDialog.vue'
 import ClientDetailDialog from './ClientDetailDialog.vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -412,9 +413,11 @@ const {
                 @click="toggleSort(col.key)"
               >
                 {{ col.label }}
-                <ChevronUp v-if="sortState(col.key) === 'asc'" class="size-3.5" />
-                <ChevronDown v-else-if="sortState(col.key) === 'desc'" class="size-3.5" />
-                <ChevronsUpDown v-else class="size-3.5 opacity-50" />
+                <IconSwap>
+                  <ChevronUp v-if="sortState(col.key) === 'asc'" class="size-3.5" />
+                  <ChevronDown v-else-if="sortState(col.key) === 'desc'" class="size-3.5" />
+                  <ChevronsUpDown v-else class="size-3.5 opacity-50" />
+                </IconSwap>
               </button>
             </TableHead>
             <TableHead class="px-4">Машины</TableHead>
@@ -516,9 +519,11 @@ const {
             @click="toggleSort(col.key)"
           >
             {{ col.label }}
-            <ChevronUp v-if="sortState(col.key) === 'asc'" class="size-3.5" />
-            <ChevronDown v-else-if="sortState(col.key) === 'desc'" class="size-3.5" />
-            <ChevronsUpDown v-else class="size-3.5 opacity-50" />
+            <IconSwap>
+              <ChevronUp v-if="sortState(col.key) === 'asc'" class="size-3.5" />
+              <ChevronDown v-else-if="sortState(col.key) === 'desc'" class="size-3.5" />
+              <ChevronsUpDown v-else class="size-3.5 opacity-50" />
+            </IconSwap>
           </button>
         </div>
 

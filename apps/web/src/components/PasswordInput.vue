@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, type HTMLAttributes } from 'vue'
 import { Eye, EyeOff } from '@lucide/vue'
+import IconSwap from '@/components/IconSwap.vue'
 import {
   InputGroup,
   InputGroupAddon,
@@ -39,8 +40,10 @@ const visible = ref(false)
         :aria-pressed="visible"
         @click="visible = !visible"
       >
-        <EyeOff v-if="visible" class="size-4" />
-        <Eye v-else class="size-4" />
+        <IconSwap>
+          <EyeOff v-if="visible" class="size-4" />
+          <Eye v-else class="size-4" />
+        </IconSwap>
       </InputGroupButton>
     </InputGroupAddon>
   </InputGroup>

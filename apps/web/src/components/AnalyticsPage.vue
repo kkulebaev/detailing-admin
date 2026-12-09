@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, watch } from 'vue'
 import { Calendar as CalendarIcon, Minus, TrendingDown, TrendingUp } from '@lucide/vue'
+import IconSwap from '@/components/IconSwap.vue'
 import type { DateRange, DateValue } from 'reka-ui'
 import { CalendarDate, getLocalTimeZone, parseDate, today } from '@internationalized/date'
 import { useMediaQuery } from '@vueuse/core'
@@ -232,10 +233,12 @@ const deltaClass = computed(() => {
   return pct > 0 ? 'text-success' : 'text-destructive'
 })
 
-const deltaIcon = computed(() => {
+const DELTA_ICONS = { flat: Minus, up: TrendingUp, down: TrendingDown }
+
+const deltaTrend = computed<keyof typeof DELTA_ICONS>(() => {
   const pct = revenuePct.value
-  if (pct === null || pct === 0) return Minus
-  return pct > 0 ? TrendingUp : TrendingDown
+  if (pct === null || pct === 0) return 'flat'
+  return pct > 0 ? 'up' : 'down'
 })
 
 // ── График выручки ───────────────────────────────────────────────────────
@@ -558,7 +561,9 @@ const topRows = computed<AnalyticsTopClient[]>(() => clients.value?.topBySum ?? 
                 class="flex items-center gap-1.5 text-2xl tabular-nums"
                 :class="deltaClass"
               >
-                <component :is="deltaIcon" class="size-5" />
+                <IconSwap>
+                  <component :is="DELTA_ICONS[deltaTrend]" :key="deltaTrend" class="size-5" />
+                </IconSwap>
                 {{ formatPct(revenuePct) }}
               </CardTitle>
             </CardHeader>

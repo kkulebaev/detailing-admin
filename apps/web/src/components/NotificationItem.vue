@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import { Mail, MailOpen } from '@lucide/vue'
+import IconSwap from '@/components/IconSwap.vue'
 import type { Notification } from '@/lib/notifications-api'
 import { formatTime, notificationVisual } from '@/lib/notification-view'
 import { cn } from 'cn'
@@ -167,8 +168,10 @@ function runAction() {
       "
       @click="runAction"
     >
-      <MailOpen v-if="unread" class="size-5" />
-      <Mail v-else class="size-5" />
+      <IconSwap>
+        <MailOpen v-if="unread" class="size-5" />
+        <Mail v-else class="size-5" />
+      </IconSwap>
       {{ unread ? 'Прочитано' : 'Не прочитано' }}
     </button>
     <div

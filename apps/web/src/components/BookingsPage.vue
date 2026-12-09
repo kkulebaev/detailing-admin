@@ -60,6 +60,7 @@ import {
   watchFilters,
   type QueryParamOptions,
 } from '@/composables/use-query-param'
+import IconSwap from '@/components/IconSwap.vue'
 import BookingDetailsDialog from './BookingDetailsDialog.vue'
 import DeletedBookingsDialog from './DeletedBookingsDialog.vue'
 import BookingJournalDialog from './BookingJournalDialog.vue'
@@ -763,12 +764,16 @@ function formatCreatedAt(iso: string): string {
         >
           <template v-if="short">
             Дата
-            <ArrowDown v-if="sort === 'desc'" class="size-3.5" />
-            <ArrowUp v-else class="size-3.5" />
+            <IconSwap>
+              <ArrowDown v-if="sort === 'desc'" class="size-3.5" />
+              <ArrowUp v-else class="size-3.5" />
+            </IconSwap>
           </template>
           <template v-else>
-            <ArrowDown v-if="sort === 'desc'" class="size-3.5" />
-            <ArrowUp v-else class="size-3.5" />
+            <IconSwap>
+              <ArrowDown v-if="sort === 'desc'" class="size-3.5" />
+              <ArrowUp v-else class="size-3.5" />
+            </IconSwap>
             {{ sort === 'desc' ? 'Дата: сначала новые' : 'Дата: сначала старые' }}
           </template>
         </Button>
@@ -796,7 +801,7 @@ function formatCreatedAt(iso: string): string {
           <ReuseSort
             v-if="compact"
             short
-            btn-class="h-7 gap-1 px-2 text-xs text-muted-foreground"
+            btn-class="h-7 gap-1 px-2.5 text-xs text-muted-foreground"
           />
           <div class="flex items-center gap-2">
             <Checkbox
@@ -833,7 +838,7 @@ function formatCreatedAt(iso: string): string {
           <ReuseSearch />
         </div>
 
-        <ReuseSort v-if="compact" btn-class="gap-1 text-muted-foreground" />
+        <ReuseSort v-if="compact" btn-class="gap-1 px-2.5 text-muted-foreground" />
 
         <div class="flex h-8 items-center gap-2">
           <Checkbox
@@ -946,8 +951,10 @@ function formatCreatedAt(iso: string): string {
                 @click="toggleSort"
               >
                 Дата
-                <ArrowDown v-if="sort === 'desc'" class="size-3.5" />
-                <ArrowUp v-else class="size-3.5" />
+                <IconSwap>
+                  <ArrowDown v-if="sort === 'desc'" class="size-3.5" />
+                  <ArrowUp v-else class="size-3.5" />
+                </IconSwap>
               </button>
             </TableHead>
             <TableHead class="px-4">Время</TableHead>
