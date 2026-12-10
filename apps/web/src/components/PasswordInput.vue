@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, type HTMLAttributes } from 'vue'
+import { ref, type HTMLAttributes, type InputHTMLAttributes } from 'vue'
 import { Eye, EyeOff } from '@lucide/vue'
 import IconSwap from '@/components/IconSwap.vue'
 import {
@@ -16,7 +16,9 @@ defineOptions({ inheritAttrs: false })
 
 // Объявленный prop не пускает class в $attrs: размеры задаются группе, ведь
 // пользователь видит полем именно ее рамку.
-const props = defineProps<{ class?: HTMLAttributes['class'] }>()
+const props = defineProps<
+  { class?: HTMLAttributes['class'] } & Pick<InputHTMLAttributes, 'autocomplete'>
+>()
 
 const model = defineModel<string>({ default: '' })
 const visible = ref(false)
@@ -29,6 +31,7 @@ const visible = ref(false)
     <InputGroupInput
       v-bind="$attrs"
       v-model="model"
+      :autocomplete="props.autocomplete"
       data-slot="input-group-control"
       :type="visible ? 'text' : 'password'"
     />

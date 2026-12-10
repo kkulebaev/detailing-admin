@@ -10,7 +10,7 @@ import { badgeVariants } from "."
 const props = defineProps<PrimitiveProps & {
   variant?: BadgeVariants["variant"]
   class?: HTMLAttributes["class"]
-}>()
+} & Pick<HTMLAttributes, "title">>()
 
 const delegatedProps = reactiveOmit(props, "class")
 </script>

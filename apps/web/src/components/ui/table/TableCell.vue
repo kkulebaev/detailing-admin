@@ -1,14 +1,18 @@
 <script setup lang="ts">
-import type { HTMLAttributes } from "vue"
+import type { HTMLAttributes, TdHTMLAttributes } from "vue"
+import { reactiveOmit } from "@vueuse/core"
 import { cn } from "cn"
 
 const props = defineProps<{
   class?: HTMLAttributes["class"]
-}>()
+} & Pick<TdHTMLAttributes, "colspan" | "title">>()
+
+const nativeAttrs = reactiveOmit(props, "class")
 </script>
 
 <template>
   <td
+    v-bind="nativeAttrs"
     data-slot="table-cell"
     :class="
       cn(

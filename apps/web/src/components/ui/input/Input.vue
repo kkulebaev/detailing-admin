@@ -1,26 +1,37 @@
 <script setup lang="ts">
-import type { HTMLAttributes } from "vue"
-import { useVModel } from "@vueuse/core"
+import type { HTMLAttributes, InputHTMLAttributes } from "vue"
+import { reactiveOmit } from "@vueuse/core"
 import { cn } from "cn"
 
 const props = defineProps<{
-  defaultValue?: string
-  modelValue?: string
   class?: HTMLAttributes["class"]
-}>()
+  onInput?: (event: Event) => void
+  onKeydown?: (event: KeyboardEvent) => void
+  onPaste?: (event: ClipboardEvent) => void
+  onFocus?: (event: FocusEvent) => void
+  autocomplete?: string
+} & Pick<
+  InputHTMLAttributes,
+  | "type"
+  | "placeholder"
+  | "disabled"
+  | "maxlength"
+  | "min"
+  | "max"
+  | "step"
+  | "autocapitalize"
+  | "inputmode"
+  | "autofocus"
+>>()
 
-const emits = defineEmits<{
-  (e: "update:modelValue", payload: string): void
-}>()
+const nativeAttrs = reactiveOmit(props, "class")
 
-const modelValue = useVModel(props, "modelValue", emits, {
-  passive: true,
-  defaultValue: props.defaultValue,
-})
+const modelValue = defineModel<string>({ default: '' })
 </script>
 
 <template>
   <input
+    v-bind="nativeAttrs"
     v-model="modelValue"
     data-slot="input"
     :class="cn(

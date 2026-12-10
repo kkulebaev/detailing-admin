@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { HTMLAttributes } from "vue"
+import type { ButtonHTMLAttributes, HTMLAttributes } from "vue"
 import type { InputGroupButtonVariants } from "."
 import type { ButtonVariants } from '@/components/ui/button'
 import { cn } from "cn"
@@ -12,7 +12,7 @@ interface InputGroupButtonProps {
   class?: HTMLAttributes["class"]
 }
 
-const props = withDefaults(defineProps<InputGroupButtonProps>(), {
+const props = withDefaults(defineProps<InputGroupButtonProps & Pick<ButtonHTMLAttributes, "type">>(), {
   size: "xs",
   variant: "ghost",
 })
@@ -22,6 +22,7 @@ const props = withDefaults(defineProps<InputGroupButtonProps>(), {
   <Button
     :data-size="props.size"
     :variant="props.variant"
+    :type="props.type"
     :class="cn(inputGroupButtonVariants({ size: props.size }), props.class)"
   >
     <slot />

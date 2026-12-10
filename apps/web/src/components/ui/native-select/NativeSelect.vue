@@ -9,7 +9,11 @@ defineOptions({
   inheritAttrs: false,
 })
 
-const props = defineProps<{ modelValue?: AcceptableValue | AcceptableValue[], class?: HTMLAttributes["class"] }>()
+const props = defineProps<{
+  modelValue?: AcceptableValue | AcceptableValue[]
+  class?: HTMLAttributes["class"]
+  onChange?: (event: Event) => void
+}>()
 
 const emit = defineEmits<{
   "update:modelValue": [value: AcceptableValue]
