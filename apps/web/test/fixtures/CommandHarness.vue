@@ -10,7 +10,7 @@ import {
 
 // Минимальный Command, собранный так же, как в ServicePicker: поле фильтра над
 // плоским списком пунктов. Фильтр сопоставляет с текстом пункта.
-defineProps<{ items: { value: number; label: string }[] }>()
+defineProps<{ items: { value: number; label: string; keywords?: string[] }[] }>()
 </script>
 
 <template>
@@ -19,7 +19,7 @@ defineProps<{ items: { value: number; label: string }[] }>()
     <CommandList>
       <CommandEmpty>Ничего не найдено</CommandEmpty>
       <CommandGroup heading="Услуги">
-        <CommandItem v-for="it in items" :key="it.value" :value="it.value">
+        <CommandItem v-for="it in items" :key="it.value" :value="it.value" :keywords="it.keywords">
           {{ it.label }}
         </CommandItem>
       </CommandGroup>
