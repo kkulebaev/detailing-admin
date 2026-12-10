@@ -163,9 +163,6 @@ async function submit() {
           <p v-if="fieldErrors.userId" class="text-sm text-destructive">
             {{ fieldErrors.userId }}
           </p>
-          <p v-else class="text-xs text-muted-foreground">
-            Сотрудник с этим аккаунтом сможет сам вносить свои часы
-          </p>
         </div>
 
         <p
