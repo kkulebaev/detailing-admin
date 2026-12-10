@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import type { HTMLAttributes, InputHTMLAttributes } from "vue"
+import type { HTMLAttributes } from "vue"
 import { cn } from "cn"
 import { Input } from '@/components/ui/input'
 
 const props = defineProps<{
   class?: HTMLAttributes["class"]
-} & Pick<InputHTMLAttributes, "type" | "autocomplete">>()
+} & { type?: string, autocomplete?: string }>()
 
 const model = defineModel<string>({ default: '' })
 </script>

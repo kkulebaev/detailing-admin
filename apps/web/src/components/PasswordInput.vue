@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, type HTMLAttributes, type InputHTMLAttributes } from 'vue'
+import { ref, type HTMLAttributes } from 'vue'
 import { Eye, EyeOff } from '@lucide/vue'
 import IconSwap from '@/components/IconSwap.vue'
 import {
@@ -16,9 +16,7 @@ defineOptions({ inheritAttrs: false })
 
 // Объявленный prop не пускает class в $attrs: размеры задаются группе, ведь
 // пользователь видит полем именно ее рамку.
-const props = defineProps<
-  { class?: HTMLAttributes['class'] } & Pick<InputHTMLAttributes, 'autocomplete'>
->()
+const props = defineProps<{ class?: HTMLAttributes['class'] } & { autocomplete?: string }>()
 
 const model = defineModel<string>({ default: '' })
 const visible = ref(false)

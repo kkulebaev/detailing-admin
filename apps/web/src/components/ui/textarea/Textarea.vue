@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { HTMLAttributes, TextareaHTMLAttributes } from "vue"
+import type { HTMLAttributes } from "vue"
 import { reactiveOmit, useVModel } from "@vueuse/core"
 import { cn } from "cn"
 
@@ -7,7 +7,12 @@ const props = defineProps<{
   class?: HTMLAttributes["class"]
   defaultValue?: string
   modelValue?: string
-} & Pick<TextareaHTMLAttributes, "rows" | "maxlength" | "disabled" | "placeholder">>()
+} & {
+  rows?: number | string
+  maxlength?: number | string
+  disabled?: boolean
+  placeholder?: string
+}>()
 
 const emits = defineEmits<{
   (e: "update:modelValue", payload: string): void

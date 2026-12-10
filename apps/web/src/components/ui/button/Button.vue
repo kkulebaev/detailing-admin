@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { PrimitiveProps } from "reka-ui"
-import type { ButtonHTMLAttributes, HTMLAttributes } from "vue"
+import type { HTMLAttributes } from "vue"
 import type { ButtonVariants } from "."
 import { reactivePick } from "@vueuse/core"
 import { cn } from "cn"
@@ -13,7 +13,11 @@ interface Props extends PrimitiveProps {
   class?: HTMLAttributes["class"]
 }
 
-const props = withDefaults(defineProps<Props & Pick<ButtonHTMLAttributes, "type" | "disabled" | "title">>(), {
+const props = withDefaults(defineProps<Props & {
+  type?: "button" | "submit" | "reset"
+  disabled?: boolean
+  title?: string
+}>(), {
   as: "button",
 })
 

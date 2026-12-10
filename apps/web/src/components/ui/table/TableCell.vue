@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import type { HTMLAttributes, TdHTMLAttributes } from "vue"
+import type { HTMLAttributes } from "vue"
 import { reactiveOmit } from "@vueuse/core"
 import { cn } from "cn"
 
 const props = defineProps<{
   class?: HTMLAttributes["class"]
-} & Pick<TdHTMLAttributes, "colspan" | "title">>()
+} & { colspan?: number | string, title?: string }>()
 
 const nativeAttrs = reactiveOmit(props, "class")
 </script>

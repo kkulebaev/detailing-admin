@@ -6,7 +6,7 @@ import { cn } from "cn"
 const props = defineProps<{
   class?: HTMLAttributes["class"]
   onKeydown?: (event: KeyboardEvent) => void
-} & Pick<HTMLAttributes, "title">>()
+} & { title?: string }>()
 
 const nativeAttrs = reactiveOmit(props, "class")
 </script>

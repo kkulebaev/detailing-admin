@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import type { HTMLAttributes, OptionHTMLAttributes } from "vue"
+import type { HTMLAttributes } from "vue"
 import { reactiveOmit } from "@vueuse/core"
 import { cn } from "cn"
 
-const props = defineProps<{ class?: HTMLAttributes["class"] } & Pick<OptionHTMLAttributes, "value" | "selected">>()
+const props = defineProps<{ class?: HTMLAttributes["class"] } & { value?: string | number, selected?: boolean }>()
 
 const nativeAttrs = reactiveOmit(props, "class")
 </script>

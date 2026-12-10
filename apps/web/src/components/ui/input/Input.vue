@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { HTMLAttributes, InputHTMLAttributes } from "vue"
+import type { HTMLAttributes } from "vue"
 import { reactiveOmit } from "@vueuse/core"
 import { cn } from "cn"
 
@@ -10,19 +10,18 @@ const props = defineProps<{
   onPaste?: (event: ClipboardEvent) => void
   onFocus?: (event: FocusEvent) => void
   autocomplete?: string
-} & Pick<
-  InputHTMLAttributes,
-  | "type"
-  | "placeholder"
-  | "disabled"
-  | "maxlength"
-  | "min"
-  | "max"
-  | "step"
-  | "autocapitalize"
-  | "inputmode"
-  | "autofocus"
->>()
+} & {
+  type?: string
+  placeholder?: string
+  disabled?: boolean
+  maxlength?: number | string
+  min?: number | string
+  max?: number | string
+  step?: number | string
+  autocapitalize?: string
+  inputmode?: "none" | "text" | "tel" | "url" | "email" | "numeric" | "decimal" | "search"
+  autofocus?: boolean
+}>()
 
 const nativeAttrs = reactiveOmit(props, "class")
 

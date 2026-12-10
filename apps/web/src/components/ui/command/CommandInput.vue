@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ListboxFilterProps } from "reka-ui"
-import type { HTMLAttributes, InputHTMLAttributes } from "vue"
+import type { HTMLAttributes } from "vue"
 import { Search } from "@lucide/vue"
 import { reactiveOmit } from "@vueuse/core"
 import { ListboxFilter, useForwardProps } from "reka-ui"
@@ -13,7 +13,7 @@ defineOptions({
 
 const props = defineProps<ListboxFilterProps & {
   class?: HTMLAttributes["class"]
-} & Pick<InputHTMLAttributes, "placeholder">>()
+} & { placeholder?: string }>()
 
 const delegatedProps = reactiveOmit(props, "class")
 
