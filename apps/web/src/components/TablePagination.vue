@@ -89,7 +89,7 @@ const mobileItems = computed<PaginationEntry[]>(() => {
           >
             {{ item.value }}
           </PaginationItem>
-          <PaginationEllipsis v-else :index="index" class="size-5 sm:size-9" />
+          <PaginationEllipsis v-else class="size-5 sm:size-9" />
         </template>
         <PaginationNext size="sm" aria-label="Следующая страница" class="px-1 sm:px-2.5">
           <ChevronRight class="size-4" />

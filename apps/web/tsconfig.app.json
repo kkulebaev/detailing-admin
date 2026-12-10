@@ -1,13 +1,13 @@
 {
-  "extends": "../../tsconfig.base.json",
+  "extends": "@kkulebaev/tsconfig/vue",
+  "vueCompilerOptions": {
+    "strictComponentAttrs": false,
+    "fallthroughAttributes": true
+  },
   "contentMappers": [{ "package": "vize", "extensions": [".vue"] }],
   "compilerOptions": {
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
     "composite": true,
-    "noEmit": true,
-    "target": "ES2020",
-    "useDefineForClassFields": true,
-    "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "paths": {
       "@/*": ["./src/*"],
       "@detailing-admin/shared": ["../../packages/shared/src/index.ts"],

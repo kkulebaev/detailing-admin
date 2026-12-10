@@ -18,7 +18,7 @@ defineOptions({ inheritAttrs: false })
 // пользователь видит полем именно ее рамку.
 const props = defineProps<{ class?: HTMLAttributes['class'] }>()
 
-const model = defineModel<string>()
+const model = defineModel<string>({ default: '' })
 const visible = ref(false)
 </script>
 

@@ -38,6 +38,7 @@ function onCompositionUpdate(event: Event) {
   <div
     data-slot="command-input-wrapper"
     class="flex h-9 items-center gap-2 border-b px-3"
+    @compositionupdate="onCompositionUpdate"
   >
     <Search class="size-4 shrink-0 opacity-50" />
     <!-- No auto-focus: on mobile it pops the keyboard the instant the popover
@@ -47,7 +48,6 @@ function onCompositionUpdate(event: Event) {
       v-bind="{ ...forwardedProps, ...$attrs }"
       v-model="filterState.search"
       data-slot="command-input"
-      @compositionupdate="onCompositionUpdate"
       :class="cn('placeholder:text-muted-foreground flex h-10 w-full rounded-md bg-transparent py-3 text-sm outline-hidden disabled:cursor-not-allowed disabled:opacity-50', props.class)"
     />
   </div>
