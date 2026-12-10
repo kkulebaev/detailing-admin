@@ -4,3 +4,7 @@ packages:
 allowBuilds:
   esbuild: true
   lefthook: true
+
+# Свой пакет: публикуется с provenance, ждать сутки после релиза незачем
+minimumReleaseAgeExclude:
+  - '@kkulebaev/tsconfig'
