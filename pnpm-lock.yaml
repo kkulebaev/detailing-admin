@@ -270,11 +270,11 @@ importers:
         specifier: 11.28.0
         version: 11.28.0(vue@3.5.48(typescript@6.0.3))
       '@unovis/ts':
-        specifier: ^1.8.1
-        version: 1.8.1
+        specifier: 1.9.0
+        version: 1.9.0
       '@unovis/vue':
-        specifier: ^1.8.1
-        version: 1.8.1(@unovis/ts@1.8.1)(vue@3.5.48(typescript@6.0.3))
+        specifier: 1.9.0
+        version: 1.9.0(@unovis/ts@1.9.0)(vue@3.5.48(typescript@6.0.3))
       '@vee-validate/zod':
         specifier: ^4.15.1
         version: 4.15.1(vue@3.5.48(typescript@6.0.3))(zod@4.6.7)
@@ -2647,13 +2647,13 @@ packages:
   '@unovis/graphlibrary@2.2.0-3':
     resolution: {integrity: sha512-ReEjk/cDih+q+z0U0EluHpPWlfj31v+nIglmfCNUuNuTv5FtGOKTYHbUSISX6SxHR1RZMLfP/kNniPr0H9KRIw==}
 
-  '@unovis/ts@1.8.1':
-    resolution: {integrity: sha512-PQHaRc38OQOaPnaS2TjyUMup+knpu/134JcWOQ451zX/GRETHEuUfZxUHRqeLULhXDcQn2umTaMyExI6zegOdA==}
+  '@unovis/ts@1.9.0':
+    resolution: {integrity: sha512-oL5dQMiFkyZKjptyNX7kYXG/8wh5VAUgVmhZEFGT1u0+9l8qe+7sX3vJSCuaMTgMVyWm2RW2Mfmq5r253M6h2g==}
 
-  '@unovis/vue@1.8.1':
-    resolution: {integrity: sha512-Kt/HfYvIq6fJfTMXHg1rdusmd2JdzQpF6ln9EAb59n+GrVn7Qb+vscjJ5ckrCqv+AhxAbeBew1W8+tt+VmnWZQ==}
+  '@unovis/vue@1.9.0':
+    resolution: {integrity: sha512-dmVUFGe+W0Qj/dXrS6bZJBbagntOjyNP+yg+vlUVgmg7m2O/+LqNfoKjxDxu3sP9yey3MZt/iCjMia9O/6cQaQ==}
     peerDependencies:
-      '@unovis/ts': 1.8.1
+      '@unovis/ts': 1.9.0
       vue: ^3
 
   '@vee-validate/zod@4.15.1':
@@ -6220,7 +6220,7 @@ snapshots:
     dependencies:
       lodash-es: 4.18.1
 
-  '@unovis/ts@1.8.1':
+  '@unovis/ts@1.9.0':
     dependencies:
       '@maplibre/maplibre-gl-style-spec': 26.4.1
       '@types/d3-array': 3.2.2
@@ -6284,9 +6284,9 @@ snapshots:
       throttle-debounce: 5.0.2
       topojson-client: 3.1.0
 
-  '@unovis/vue@1.8.1(@unovis/ts@1.8.1)(vue@3.5.48(typescript@6.0.3))':
+  '@unovis/vue@1.9.0(@unovis/ts@1.9.0)(vue@3.5.48(typescript@6.0.3))':
     dependencies:
-      '@unovis/ts': 1.8.1
+      '@unovis/ts': 1.9.0
       vue: 3.5.48(typescript@6.0.3)
 
   '@vee-validate/zod@4.15.1(vue@3.5.48(typescript@6.0.3))(zod@4.6.7)':

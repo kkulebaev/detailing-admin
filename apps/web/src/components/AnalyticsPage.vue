@@ -610,7 +610,16 @@ const topRows = computed<AnalyticsTopClient[]>(() => clients.value?.topBySum ?? 
                 >
                   <VisLine :x="xAccessor" :y="yAccessor" color="var(--color-revenue)" />
                   <ChartTooltip />
-                  <ChartCrosshair color="var(--color-revenue)" :template="crosshairTemplate" />
+                  <!-- С 1.9 crosshair по умолчанию перехватывает свайп, и страница
+                       аналитики на телефоне перестает прокручиваться, если палец
+                       попал на график. Имя только в camelCase: обертка @unovis/vue
+                       отдает атрибуты в конфиг без camelize, и follow-touch-move
+                       молча игнорируется. -->
+                  <ChartCrosshair
+                    color="var(--color-revenue)"
+                    :template="crosshairTemplate"
+                    :followTouchMove="false"
+                  />
                   <VisAxis
                     type="x"
                     position="bottom"
