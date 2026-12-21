@@ -24,7 +24,7 @@
     "fallow": "3.54.0",
     "lefthook": "2.3.3",
     "oxfmt": "^0.82.0",
-    "oxlint": "1.97.0",
+    "oxlint": "1.98.0",
     "oxlint-plugin-vize": "0.859.0"
   }
 }
