@@ -31,7 +31,7 @@
     "vee-validate": "^4.15.1",
     "vue": "3.5.48",
     "vue-router": "5.7.6",
-    "vue-sonner": "^2.0.9",
+    "vue-sonner": "2.1.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
