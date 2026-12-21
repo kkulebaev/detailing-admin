@@ -33,8 +33,11 @@ export default defineConfig(({ mode }) => {
     },
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, './src'),
-        '@detailing-admin/shared': path.resolve(__dirname, '../../packages/shared/src/index.ts'),
+        '@': path.resolve(import.meta.dirname, './src'),
+        '@detailing-admin/shared': path.resolve(
+          import.meta.dirname,
+          '../../packages/shared/src/index.ts',
+        ),
       },
     },
   }
