@@ -38,7 +38,7 @@
   },
   "dependencies": {
     "@detailing-admin/shared": "workspace:*",
-    "@hono/node-server": "^2.1.11",
+    "@hono/node-server": "2.1.13",
     "@hono/zod-openapi": "^1.6.4",
     "@sentry/hono": "11.23.0",
     "@sentry/node": "11.23.0",
