@@ -222,8 +222,8 @@ importers:
         version: 4.6.7
     devDependencies:
       '@hono/cli':
-        specifier: ^1.0.0
-        version: 1.0.0(@types/node@26.6.11)
+        specifier: 1.0.1
+        version: 1.0.1(@types/node@26.6.11)
       '@types/node':
         specifier: ^26.6.11
         version: 26.6.11
@@ -946,8 +946,8 @@ packages:
     peerDependencies:
       vue: '>=3.3.0'
 
-  '@hono/cli@1.0.0':
-    resolution: {integrity: sha512-jmUhgD2PY5xQVhwd/EA9evfT51VmNX/PBpkNXtd4Z7bH/H4jsA6O3QPna2wOwgDyDH6sPz2qHrX8ozo07IIh6A==}
+  '@hono/cli@1.0.1':
+    resolution: {integrity: sha512-F9hCEZ64AMP2lv9s8Gw1vX6KabhD9cHpQW/b6YqU5C6gZig4axjke5fHMg0ILYc4OFxWpt50QMXdtvyR4BlfnQ==}
     engines: {node: '>=22.15.0'}
     hasBin: true
 
@@ -4956,7 +4956,7 @@ snapshots:
       '@floating-ui/utils': 0.2.12
       vue: 3.5.47(typescript@6.0.3)
 
-  '@hono/cli@1.0.0(@types/node@26.6.11)':
+  '@hono/cli@1.0.1(@types/node@26.6.11)':
     dependencies:
       '@bluwy/giget-core': 0.1.7
       '@inquirer/select': 5.3.2(@types/node@26.6.11)
