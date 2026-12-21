@@ -7,6 +7,7 @@ import { useShownErrors } from '@/composables/use-shown-errors'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import DiscountField from '@/components/DiscountField.vue'
 
 const props = defineProps<{ amount: BookingAmount; discount: Discount }>()
 // Объекты из composable не меняются за время жизни формы, поэтому их можно разобрать один раз.
@@ -83,41 +84,12 @@ const shownError = useShownErrors()
         Скидка
         <span class="text-muted-foreground font-normal">(необязательно)</span>
       </Label>
-      <div class="flex gap-2">
-        <div
-          class="inline-flex h-11 items-center rounded-md border border-input bg-background p-1 shrink-0"
-        >
-          <button
-            type="button"
-            :data-active="discountUnit === 'rub'"
-            class="h-full px-3 rounded-sm text-sm transition-colors hover:bg-accent data-[active=true]:bg-primary data-[active=true]:text-primary-foreground"
-            @click="setDiscountUnit('rub')"
-          >
-            ₽
-          </button>
-          <button
-            type="button"
-            :data-active="discountUnit === 'pct'"
-            class="h-full px-3 rounded-sm text-sm transition-colors hover:bg-accent data-[active=true]:bg-primary data-[active=true]:text-primary-foreground"
-            @click="setDiscountUnit('pct')"
-          >
-            %
-          </button>
-        </div>
-        <div class="relative flex-1">
-          <Input
-            type="text"
-            inputmode="numeric"
-            class="h-11 pr-8 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-            placeholder="0"
-            :model-value="discountRaw"
-            @input="onDiscountInput"
-          />
-          <span class="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
-            {{ discountUnit === 'pct' ? '%' : '₽' }}
-          </span>
-        </div>
-      </div>
+      <DiscountField
+        :unit="discountUnit"
+        :raw="discountRaw"
+        @input="onDiscountInput"
+        @update:unit="setDiscountUnit"
+      />
       <div class="mt-3 flex items-center justify-between border-t border-border pt-3">
         <span class="text-sm text-muted-foreground">Итого к оплате</span>
         <span class="tabular-nums font-semibold">
