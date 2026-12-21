@@ -21,7 +21,6 @@ export interface MissedBookings {
 }
 
 // И отмена, и неявка — повод записывать клиента только по предоплате.
-// «Перенос» — нет: клиент запись сохранил, просто сдвинул ее.
 export function missedBookings(bookings: readonly SummarySource[]): MissedBookings | null {
   const missed = bookings.filter((b) => b.readiness === 'Отмена' || b.readiness === 'Не приехал')
   const newest = missed[0]

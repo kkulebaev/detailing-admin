@@ -92,16 +92,13 @@ describe('teamChatMessage', () => {
     })
   })
 
-  it.each([
-    ['Перенос', 'Запись перенесена'],
-    ['Отмена', 'Запись отменена'],
-  ] as const)('статус «%s» → «%s», карточка без статуса', (readiness, title) => {
+  it('статус «Отмена» → «Запись отменена», карточка без статуса', () => {
     expect(
       teamChatMessage(
-        { kind: 'update', before: booking, after: { ...booking, readiness } },
+        { kind: 'update', before: booking, after: { ...booking, readiness: 'Отмена' } },
         'Мария',
       ),
-    ).toEqual({ title, lines: card })
+    ).toEqual({ title: 'Запись отменена', lines: card })
   })
 
   it('отмена вместе с правкой — заголовок по статусу, изменения в карточке', () => {

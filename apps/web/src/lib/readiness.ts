@@ -21,7 +21,6 @@ import {
 const READINESS_BADGE_CLASS: Record<Readiness, string> = {
   'В работе': 'bg-orange-100 text-orange-800',
   'Готова к выдаче': 'bg-sky-100 text-sky-800',
-  Перенос: 'bg-violet-100 text-violet-800',
   Выдана: 'bg-zinc-100 text-zinc-600',
   'Не ответил': 'bg-red-200 text-red-900',
   Подтвердил: 'bg-green-100 text-green-800',
@@ -42,7 +41,6 @@ export function readinessBadgeClass(readiness: BookingRow['readiness']): string 
 const READINESS_ROW_CLASS: Record<Readiness, string> = {
   'В работе': 'bg-orange-100! on-tint',
   'Готова к выдаче': 'bg-sky-100! on-tint',
-  Перенос: 'bg-violet-100! on-tint',
   Выдана: 'bg-zinc-50! text-muted-foreground',
   'Не ответил': 'bg-red-200! on-tint',
   Подтвердил: 'bg-green-100! on-tint',

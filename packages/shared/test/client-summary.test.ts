@@ -17,7 +17,7 @@ describe('lastDeliveredService', () => {
   })
 
   it('возвращает null, если ничего не выдано', () => {
-    expect(lastDeliveredService([row('Перенос', 'Мойка')])).toBeNull()
+    expect(lastDeliveredService([row('Подтвердил', 'Мойка')])).toBeNull()
     expect(lastDeliveredService([])).toBeNull()
   })
 
@@ -38,7 +38,7 @@ describe('missedBookings', () => {
     expect(missedBookings(history)).toEqual({ cancelled: 2, noShow: 1, lastDate: '2026-10-01' })
   })
 
-  it('не считает перенесенную запись', () => {
-    expect(missedBookings([row('Перенос', 'Мойка'), row('Выдана', 'Мойка')])).toBeNull()
+  it('без отмен и неявок возвращает null', () => {
+    expect(missedBookings([row('Подтвердил', 'Мойка'), row('Выдана', 'Мойка')])).toBeNull()
   })
 })

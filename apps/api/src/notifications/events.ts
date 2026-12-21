@@ -303,7 +303,6 @@ export interface TeamChatBooking extends BookingSummary {
 
 // Из статусов группе важны только эти: остальные сменяются по ходу работы и были бы шумом.
 const TEAM_CHAT_READINESS_TITLES: Partial<Record<Readiness, string>> = {
-  Перенос: 'Запись перенесена',
   Отмена: 'Запись отменена',
 }
 
