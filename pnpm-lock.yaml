@@ -189,13 +189,13 @@ importers:
         version: link:../../packages/shared
       '@hono/node-server':
         specifier: ^2.1.11
-        version: 2.1.11(hono@5.0.0)
+        version: 2.1.11(hono@5.0.3)
       '@hono/zod-openapi':
         specifier: ^1.6.4
-        version: 1.6.4(hono@5.0.0)(zod@4.6.7)
+        version: 1.6.4(hono@5.0.3)(zod@4.6.7)
       '@sentry/hono':
         specifier: 11.23.0
-        version: 11.23.0(@sentry/node@11.23.0(rollup@4.67.5))(hono@5.0.0)
+        version: 11.23.0(@sentry/node@11.23.0(rollup@4.67.5))(hono@5.0.3)
       '@sentry/node':
         specifier: 11.23.0
         version: 11.23.0(rollup@4.67.5)
@@ -206,8 +206,8 @@ importers:
         specifier: ^191.0.0
         version: 191.0.0
       hono:
-        specifier: ^5.0.0
-        version: 5.0.0
+        specifier: 5.0.3
+        version: 5.0.3
       pino:
         specifier: ^10.4.0
         version: 10.4.0
@@ -3477,8 +3477,8 @@ packages:
     resolution: {integrity: sha512-T2UbfbBEF32wiepXIsMlTW9+dDYC6wMh/t/vYA4tuOMKqWz/n3vr1NFSxQiyP+zk2mXsoMA/i/7qV6LKut1t1A==}
     engines: {node: '>= 0.4'}
 
-  hono@5.0.0:
-    resolution: {integrity: sha512-+EP4+PFiq78pifh+iQKBQFkavoP37i+ZAPaV1cVdU+fpBRe25Sp1M2pwZb01Ixt5d3GL5Hndtv9V9pGHgw7hxw==}
+  hono@5.0.3:
+    resolution: {integrity: sha512-2xMH6gh8+aX9cAOtx+IflNZIwEHP5tvs7ENACWW07kyAIAdSqKl3XkfcTvZLfIgmAuPvhOSVcCW6toMOMpHANw==}
     engines: {node: '>=22.12.0'}
 
   hookable@5.5.3:
@@ -4962,25 +4962,25 @@ snapshots:
       '@inquirer/select': 5.3.2(@types/node@26.6.11)
       commander: 14.0.3
       esbuild: 0.25.12
-      hono: 5.0.0
+      hono: 5.0.3
     transitivePeerDependencies:
       - '@types/node'
 
-  '@hono/node-server@2.1.11(hono@5.0.0)':
+  '@hono/node-server@2.1.11(hono@5.0.3)':
     dependencies:
-      hono: 5.0.0
+      hono: 5.0.3
 
-  '@hono/zod-openapi@1.6.4(hono@5.0.0)(zod@4.6.7)':
+  '@hono/zod-openapi@1.6.4(hono@5.0.3)(zod@4.6.7)':
     dependencies:
       '@asteasolutions/zod-to-openapi': 9.1.0(zod@4.6.7)
-      '@hono/zod-validator': 0.9.1(hono@5.0.0)(zod@4.6.7)
-      hono: 5.0.0
+      '@hono/zod-validator': 0.9.1(hono@5.0.3)(zod@4.6.7)
+      hono: 5.0.3
       openapi3-ts: 4.6.2
       zod: 4.6.7
 
-  '@hono/zod-validator@0.9.1(hono@5.0.0)(zod@4.6.7)':
+  '@hono/zod-validator@0.9.1(hono@5.0.3)(zod@4.6.7)':
     dependencies:
-      hono: 5.0.0
+      hono: 5.0.3
       zod: 4.6.7
 
   '@inquirer/ansi@2.1.2': {}
@@ -5760,13 +5760,13 @@ snapshots:
     dependencies:
       '@sentry/core': 11.23.0
 
-  '@sentry/hono@11.23.0(@sentry/node@11.23.0(rollup@4.67.5))(hono@5.0.0)':
+  '@sentry/hono@11.23.0(@sentry/node@11.23.0(rollup@4.67.5))(hono@5.0.3)':
     dependencies:
       '@opentelemetry/api': 1.10.0
       '@sentry/conventions': 0.37.0
       '@sentry/core': 11.23.0
       '@sentry/server-utils': 11.23.0
-      hono: 5.0.0
+      hono: 5.0.3
     optionalDependencies:
       '@sentry/node': 11.23.0(rollup@4.67.5)
 
@@ -7094,7 +7094,7 @@ snapshots:
     dependencies:
       function-bind: 1.1.2
 
-  hono@5.0.0: {}
+  hono@5.0.3: {}
 
   hookable@5.5.3: {}
 
