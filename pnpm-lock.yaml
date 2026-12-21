@@ -264,8 +264,8 @@ importers:
         specifier: 2.0.3
         version: 2.0.3(pinia@4.1.1(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.48(typescript@6.0.3)))(vue@3.5.48(typescript@6.0.3))
       '@pinia/colada-plugin-retry':
-        specifier: 1.0.3
-        version: 1.0.3(@pinia/colada@2.0.3(pinia@4.1.1(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.48(typescript@6.0.3)))(vue@3.5.48(typescript@6.0.3)))
+        specifier: 1.0.4
+        version: 1.0.4(@pinia/colada@2.0.3(pinia@4.1.1(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.48(typescript@6.0.3)))(vue@3.5.48(typescript@6.0.3)))
       '@sentry/vue':
         specifier: 11.28.0
         version: 11.28.0(vue@3.5.48(typescript@6.0.3))
@@ -1814,10 +1814,10 @@ packages:
     resolution: {integrity: sha512-Ypt8KeRYw+4jUtlPirfcHWMrn5ms12VrrFPD+Mds477/7tJxG1Kcz2Yrg2nVcTQEUx/GdlhS+BUg1kmxNm04Ug==}
     engines: {node: ^12.22.0 || ^14.17.0 || >=16.0.0}
 
-  '@pinia/colada-plugin-retry@1.0.3':
-    resolution: {integrity: sha512-kyPJv8BQ++yXNoBC9SMYokvOB7KRqLp62lnQlXuVBBP5fpVQL3UCjKfjdMUz2+e9s8f6X9UIvaEluwHair0jGA==}
+  '@pinia/colada-plugin-retry@1.0.4':
+    resolution: {integrity: sha512-rEM+xvBjUxqqwxTZ07WtxHEIublPEkHEMyAllKPYSlEVMF0eqYPwQuTAiW7YOzvJKPR1hEN/fp+/ACJEgbRVgg==}
     peerDependencies:
-      '@pinia/colada': '>=1.4.6'
+      '@pinia/colada': '>=2.0.2'
 
   '@pinia/colada@2.0.3':
     resolution: {integrity: sha512-y2HlApd+LmRU3P3h+JE+cYOHQSWpm9zVSFD/xO6XkisI1GxH/UR/I34Jqp/hZgDslNQci3fftpFrQ0vWFrhPtQ==}
@@ -5598,7 +5598,7 @@ snapshots:
 
   '@oxlint/plugins@1.78.0': {}
 
-  '@pinia/colada-plugin-retry@1.0.3(@pinia/colada@2.0.3(pinia@4.1.1(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.48(typescript@6.0.3)))(vue@3.5.48(typescript@6.0.3)))':
+  '@pinia/colada-plugin-retry@1.0.4(@pinia/colada@2.0.3(pinia@4.1.1(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.48(typescript@6.0.3)))(vue@3.5.48(typescript@6.0.3)))':
     dependencies:
       '@pinia/colada': 2.0.3(pinia@4.1.1(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.48(typescript@6.0.3)))(vue@3.5.48(typescript@6.0.3))
 
