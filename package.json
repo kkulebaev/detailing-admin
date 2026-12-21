@@ -21,7 +21,7 @@
     "prepare": "[ -d .git ] && lefthook install || true"
   },
   "devDependencies": {
-    "fallow": "3.54.0",
+    "fallow": "3.59.1",
     "lefthook": "2.3.3",
     "oxfmt": "0.83.0",
     "oxlint": "1.98.0",
