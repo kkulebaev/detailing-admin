@@ -25,6 +25,7 @@ import {
 } from '@/lib/service-breakdown'
 import { formatPastedPhone, usePhoneInput } from '@/composables/use-phone-input'
 import { useDaysOffWarning } from '@/composables/use-days-off-warning'
+import { useDiscount } from '@/composables/use-discount'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import {
   AlertDialog,
@@ -39,6 +40,7 @@ import { Button } from '@/components/ui/button'
 import { fieldErrorsByField } from '@/lib/form-errors'
 import FormDialogFooter from '@/components/FormDialogFooter.vue'
 import PhoneField from '@/components/PhoneField.vue'
+import DiscountField from '@/components/DiscountField.vue'
 import { Calendar } from '@/components/ui/calendar'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -105,7 +107,11 @@ const breakdown = ref<ServiceBreakdownRow[]>([])
 // Текст услуги до перехода на прайс: показываем, чтобы было с чем сверить выбор.
 const textBeforeLines = ref('')
 const hadLines = ref(false)
-const discount = ref(0)
+// Сумма до скидки, от нее считается процентная скидка: итог пикера после правки услуг,
+// а до нее — сумма и скидка записи на момент открытия.
+const grossAmount = ref(0)
+const discount = useDiscount(grossAmount)
+const originalDiscount = ref(0)
 const originalAmount = ref<number | null>(null)
 // Пикер показывает актуальные названия из прайса и сам расставляет строки, так что
 // пересобранная разбивка может отличаться от сохраненной без всякой правки. Пока
@@ -152,7 +158,7 @@ const currentAmount = computed(() => {
 const servicesAmount = computed<number | null>(() => {
   if (serviceMode.value !== 'lines' || breakdown.value.length === 0) return null
   const subtotal = breakdown.value.reduce((acc, r) => acc + r.price * r.quantity, 0)
-  return Math.max(0, subtotal - discount.value)
+  return Math.max(0, subtotal - discount.amount.value)
 })
 
 const amountChanged = computed(
@@ -171,7 +177,41 @@ function setAmount(value: number) {
 function onServicesTotal(total: number | null) {
   servicesDirty.value = true
   if (total === null) return
-  setAmount(Math.max(0, total - discount.value))
+  grossAmount.value = total
+  setAmount(Math.max(0, total - discount.amount.value))
+}
+
+// В поле суммы уже итог со скидкой, поэтому смена скидки сдвигает его на разницу:
+// так ручная правка суммы не затирается пересчетом.
+function shiftAmountByDiscount(before: number) {
+  const delta = before - discount.amount.value
+  if (delta === 0 || currentAmount.value === null) return
+  setAmount(Math.max(0, currentAmount.value + delta))
+}
+
+function onDiscountInput(e: Event) {
+  const before = discount.amount.value
+  discount.onInput(e)
+  shiftAmountByDiscount(before)
+}
+
+function onDiscountUnit(u: 'rub' | 'pct') {
+  const before = discount.amount.value
+  discount.setUnit(u)
+  shiftAmountByDiscount(before)
+}
+
+// Форма записи кладет скидку строкой в примечание; при смене скидки строку заменяем,
+// чтобы примечание не расходилось с суммой.
+const DISCOUNT_NOTE_LINE = /^Скидка \d[\d\s]*(?:%|₽)$/
+function noteWithDiscount(text: string): string {
+  if (discount.amount.value === originalDiscount.value) return text
+  const rest = text
+    .split('\n')
+    .filter((l) => !DISCOUNT_NOTE_LINE.test(l.trim()))
+    .join('\n')
+    .trim()
+  return [rest, discount.noteLine()].filter(Boolean).join('\n')
 }
 
 function switchToPricelist() {
@@ -205,6 +245,8 @@ function formSnapshot(): string {
     service.value,
     note.value,
     amountRaw.value,
+    discount.raw.value,
+    discount.unit.value,
     readiness.value,
     master.value,
     responsible.value ?? null,
@@ -247,7 +289,11 @@ watch(
     breakdown.value = []
     servicesDirty.value = false
     textBeforeLines.value = ''
-    discount.value = b?.discount ?? 0
+    discount.reset()
+    originalDiscount.value = b?.discount ?? 0
+    if (originalDiscount.value > 0)
+      discount.raw.value = groupThousands(String(originalDiscount.value))
+    grossAmount.value = (b?.amount ?? 0) + originalDiscount.value
     originalAmount.value = b?.amount ?? null
     initialSnapshot.value = formSnapshot()
   },
@@ -328,7 +374,7 @@ async function submit() {
     car: car.value.trim(),
     service: lines ? formatServiceCell(lines) : service.value.trim(),
     services: lines,
-    note: note.value,
+    note: noteWithDiscount(note.value),
     amount: digits === '' ? '' : Number.parseInt(digits, 10),
     readiness: readiness.value === READINESS_NONE ? '' : readiness.value,
     master: master.value,
@@ -346,7 +392,11 @@ async function submit() {
   // transform повторно выполняется на бэкенде; отправляем входную форму данных. Формулу шлем, только когда есть строки услуг: без них ее не из чего собрать,
   // и сервер сам решает, оставить ли прежнюю.
   const amountFormula = parsed.data.services
-    ? formatAmountFormula(parsed.data.services, parsed.data.amount + discount.value, discount.value)
+    ? formatAmountFormula(
+        parsed.data.services,
+        parsed.data.amount + discount.amount.value,
+        discount.amount.value,
+      )
     : undefined
   const payload: PatchApiBookingsIdBody = {
     dateFrom: parsed.data.dateFrom,
@@ -361,6 +411,7 @@ async function submit() {
     note: parsed.data.note,
     amount: parsed.data.amount,
     amountFormula,
+    discount: discount.amount.value,
     readiness: parsed.data.readiness,
     master: parsed.data.master,
     responsible: parsed.data.responsible,
@@ -676,11 +727,32 @@ async function submit() {
               пересчитать
             </button>
           </p>
-          <p v-if="serviceMode === 'lines' && discount > 0" class="text-xs text-muted-foreground">
-            Скидка {{ formatAmount(discount) }} ₽ вычитается из суммы по услугам
-          </p>
           <p v-if="fieldErrors.amount" class="text-sm text-destructive">
             {{ fieldErrors.amount }}
+          </p>
+        </div>
+
+        <!-- Скидка -->
+        <div class="grid gap-2">
+          <Label>
+            Скидка <span class="text-muted-foreground font-normal">(необязательно)</span>
+          </Label>
+          <DiscountField
+            compact
+            :unit="discount.unit.value"
+            :raw="discount.raw.value"
+            :disabled="submitting"
+            @input="onDiscountInput"
+            @update:unit="onDiscountUnit"
+          />
+          <p
+            v-if="discount.unit.value === 'pct' && discount.hasDiscount.value"
+            class="text-xs text-muted-foreground"
+          >
+            Скидка {{ formatAmount(discount.amount.value) }} ₽ — уже вычтена из суммы
+          </p>
+          <p v-else-if="discount.hasDiscount.value" class="text-xs text-muted-foreground">
+            Уже вычтена из суммы
           </p>
         </div>
 
