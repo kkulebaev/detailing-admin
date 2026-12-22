@@ -16,7 +16,7 @@ import { formatPhone } from '@/lib/phone'
 import { buildMonthOptions, MONTH_NAMES } from '@/lib/month-options'
 import { useAnalyticsOverviewQuery } from '@/lib/queries'
 import { dayRangeParam, enumParam, useQueryParam } from '@/composables/use-query-param'
-import { useDelayedSkeleton } from '@/composables/use-delayed-skeleton'
+import { useSkeleton } from '@/composables/use-skeleton'
 import type { GetApiAnalyticsOverviewParams } from '@/lib/analytics-api'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -30,6 +30,9 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { RangeCalendar } from '@/components/ui/range-calendar'
 import { Skeleton } from '@/components/ui/skeleton'
+import SkeletonLine from '@/components/SkeletonLine.vue'
+import LoadingText from '@/components/LoadingText.vue'
+import { boneWidth } from '@/lib/bone-width'
 import {
   Table,
   TableBody,
@@ -193,7 +196,7 @@ const { data: queryData, error: queryError, asyncStatus } = useAnalyticsOverview
 // в этот момент false.
 const loading = computed(() => asyncStatus.value === 'loading' && queryData.value === undefined)
 
-const showSkeleton = useDelayedSkeleton(loading)
+const { showSkeleton, handoff } = useSkeleton(loading)
 
 const error = computed<string | null>(() => {
   if (queryError.value) return 'Сетевая ошибка при загрузке аналитики'
@@ -470,179 +473,143 @@ const topRows = computed<AnalyticsTopClient[]>(() => clients.value?.topBySum ?? 
     </Alert>
 
     <template v-else>
-      <!-- Скелетон повторяет обвязку карточек загруженного макета (заголовок +
-           контент с отступами), чтобы его высота совпадала с реальными секциями —
-           голый блок-заглушка был бы ниже карточек графика/KPI и дергал бы
-           страницу вниз при первой загрузке. -->
-      <template v-if="showSkeleton">
-        <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <Card v-for="i in 4" :key="i">
-            <CardHeader>
-              <Skeleton class="h-4 w-24" />
-              <Skeleton class="h-8 w-32" />
-            </CardHeader>
-            <CardContent>
-              <Skeleton class="h-3 w-40" />
-            </CardContent>
-          </Card>
-        </div>
-
-        <Card class="mt-4">
+      <!-- Подписи и обвязка карточек известны заранее, поэтому стоят сразу, а скелетоном
+           подменяются только данные: высота страницы от загрузки не зависит. -->
+      <!-- Ряд KPI -->
+      <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <Card>
           <CardHeader>
-            <div class="flex flex-wrap items-start justify-between gap-2">
-              <div class="space-y-1.5">
-                <Skeleton class="h-5 w-48" />
-                <Skeleton class="h-4 w-64" />
-              </div>
-              <Skeleton class="h-9 w-56" />
-            </div>
+            <CardDescription>Выручка</CardDescription>
+            <CardTitle class="text-2xl tabular-nums"
+              ><LoadingText :loading="showSkeleton" :handoff="handoff" skeleton-class="w-28"
+                >{{ formatAmount(revenueTotal) }} ₽</LoadingText
+              ></CardTitle
+            >
           </CardHeader>
           <CardContent>
-            <Skeleton class="h-80 w-full" />
+            <p class="text-xs text-muted-foreground">По записям со статусом «Выдана»</p>
           </CardContent>
         </Card>
 
-        <Card class="mt-4">
+        <Card>
           <CardHeader>
-            <Skeleton class="h-5 w-24" />
-          </CardHeader>
-          <CardContent class="space-y-6">
-            <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
-              <div v-for="i in 4" :key="i" class="space-y-2">
-                <Skeleton class="h-4 w-20" />
-                <Skeleton class="h-6 w-12" />
-              </div>
-            </div>
-            <Skeleton class="h-12 w-full" />
-            <Skeleton class="h-64 w-full" />
-          </CardContent>
-        </Card>
-      </template>
-
-      <template v-else>
-        <!-- Ряд KPI -->
-        <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <Card>
-            <CardHeader>
-              <CardDescription>Выручка</CardDescription>
-              <CardTitle class="text-2xl tabular-nums"
-                >{{ formatAmount(revenueTotal) }} ₽</CardTitle
-              >
-            </CardHeader>
-            <CardContent>
-              <p class="text-xs text-muted-foreground">По записям со статусом «Выдана»</p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardDescription>Средний чек</CardDescription>
-              <CardTitle class="text-2xl tabular-nums">{{ formatAmount(avgCheck) }} ₽</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p class="text-xs text-muted-foreground">Выручка / количество выданных машин</p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardDescription>Количество выдач</CardDescription>
-              <CardTitle class="text-2xl tabular-nums">{{ completedCount }}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p class="text-xs text-muted-foreground">По записям со статусом «Выдана»</p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardDescription>Δ к предыдущему периоду</CardDescription>
-              <CardTitle
-                class="flex items-center gap-1.5 text-2xl tabular-nums"
-                :class="deltaClass"
-              >
-                <IconSwap>
-                  <component :is="DELTA_ICONS[deltaTrend]" :key="deltaTrend" class="size-5" />
-                </IconSwap>
-                {{ formatPct(revenuePct) }}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p class="text-xs text-muted-foreground">
-                Пред. период: {{ formatAmount(prevTotal) }} ₽
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-
-        <!-- График выручки -->
-        <Card class="mt-4">
-          <CardHeader>
-            <div class="flex flex-wrap items-start justify-between gap-2">
-              <div class="space-y-1.5">
-                <CardTitle>Выручка по периодам</CardTitle>
-                <CardDescription>
-                  Только записи со статусом «Выдана», по дате начала записи
-                </CardDescription>
-              </div>
-              <Tabs :model-value="granularity" @update:model-value="onGranularityChange">
-                <TabsList aria-label="Группировка выручки">
-                  <TabsTrigger value="day">День</TabsTrigger>
-                  <TabsTrigger value="week">Неделя</TabsTrigger>
-                  <TabsTrigger value="month">Месяц</TabsTrigger>
-                </TabsList>
-              </Tabs>
-            </div>
+            <CardDescription>Средний чек</CardDescription>
+            <CardTitle class="text-2xl tabular-nums"
+              ><LoadingText :loading="showSkeleton" :handoff="handoff" skeleton-class="w-24"
+                >{{ formatAmount(avgCheck) }} ₽</LoadingText
+              ></CardTitle
+            >
           </CardHeader>
           <CardContent>
-            <div v-if="series.length" class="relative">
-              <ChartContainer :config="chartConfig" class="h-80" cursor>
-                <!-- autoMargin (в unovis по умолчанию true) дополнительно
+            <p class="text-xs text-muted-foreground">Выручка / количество выданных машин</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardDescription>Количество выдач</CardDescription>
+            <CardTitle class="text-2xl tabular-nums"
+              ><LoadingText :loading="showSkeleton" :handoff="handoff" skeleton-class="w-12">{{
+                completedCount
+              }}</LoadingText></CardTitle
+            >
+          </CardHeader>
+          <CardContent>
+            <p class="text-xs text-muted-foreground">По записям со статусом «Выдана»</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardDescription>Δ к предыдущему периоду</CardDescription>
+            <CardTitle class="flex items-center gap-1.5 text-2xl tabular-nums" :class="deltaClass">
+              <IconSwap v-if="!showSkeleton" :class="{ 'handoff-in': handoff }">
+                <component :is="DELTA_ICONS[deltaTrend]" :key="deltaTrend" class="size-5" />
+              </IconSwap>
+              <LoadingText :loading="showSkeleton" :handoff="handoff" skeleton-class="w-20">{{
+                formatPct(revenuePct)
+              }}</LoadingText>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p class="text-xs text-muted-foreground">
+              <LoadingText :loading="showSkeleton" :handoff="handoff" skeleton-class="w-32"
+                >Пред. период: {{ formatAmount(prevTotal) }} ₽</LoadingText
+              >
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      <!-- График выручки -->
+      <Card class="mt-4">
+        <CardHeader>
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div class="space-y-1.5">
+              <CardTitle>Выручка по периодам</CardTitle>
+              <CardDescription>
+                Только записи со статусом «Выдана», по дате начала записи
+              </CardDescription>
+            </div>
+            <Tabs :model-value="granularity" @update:model-value="onGranularityChange">
+              <TabsList aria-label="Группировка выручки">
+                <TabsTrigger value="day">День</TabsTrigger>
+                <TabsTrigger value="week">Неделя</TabsTrigger>
+                <TabsTrigger value="month">Месяц</TabsTrigger>
+              </TabsList>
+            </Tabs>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <Skeleton v-if="showSkeleton" class="h-80 w-full" />
+          <div v-else-if="series.length" class="relative" :class="{ 'handoff-in': handoff }">
+            <ChartContainer :config="chartConfig" class="h-80" cursor>
+              <!-- autoMargin (в unovis по умолчанию true) дополнительно
                      увеличивает нижний отступ под текст тиков оси X, как только
                      тот перестает быть пустым, молча перекрывая `margin.bottom`
                      ниже и рассинхронизируя его с отступом `bottom-7` у
                      Y-оверлея. Отключение оставляет главным `margin`. -->
-                <VisXYContainer
-                  :data="series"
-                  :margin="{ top: 8, right: 8, bottom: 28, left: 8 }"
-                  :auto-margin="false"
-                  :y-domain="[0, yScale.domainMax]"
-                >
-                  <VisLine :x="xAccessor" :y="yAccessor" color="var(--color-revenue)" />
-                  <ChartTooltip />
-                  <!-- С 1.9 crosshair по умолчанию перехватывает свайп, и страница
+              <VisXYContainer
+                :data="series"
+                :margin="{ top: 8, right: 8, bottom: 28, left: 8 }"
+                :auto-margin="false"
+                :y-domain="[0, yScale.domainMax]"
+              >
+                <VisLine :x="xAccessor" :y="yAccessor" color="var(--color-revenue)" />
+                <ChartTooltip />
+                <!-- С 1.9 crosshair по умолчанию перехватывает свайп, и страница
                        аналитики на телефоне перестает прокручиваться, если палец
                        попал на график. Имя только в camelCase: обертка @unovis/vue
                        отдает атрибуты в конфиг без camelize, и follow-touch-move
                        молча игнорируется. -->
-                  <ChartCrosshair
-                    color="var(--color-revenue)"
-                    :template="crosshairTemplate"
-                    :followTouchMove="false"
-                  />
-                  <VisAxis
-                    type="x"
-                    position="bottom"
-                    :grid-line="true"
-                    :tick-line="false"
-                    :domain-line="false"
-                    :tick-values="xTickValues"
-                    :tick-format="xTickFormat"
-                    :tick-text-align="xTickTextAlign"
-                    :tick-text-hide-overlapping="true"
-                  />
-                  <VisAxis
-                    type="y"
-                    position="left"
-                    :grid-line="true"
-                    :tick-line="false"
-                    :domain-line="false"
-                    :tick-values="yTickValues"
-                    :tick-format="noTick"
-                  />
-                </VisXYContainer>
-              </ChartContainer>
-              <!-- Повторяет собственный margin у VisXYContainer, чтобы подписи
+                <ChartCrosshair
+                  color="var(--color-revenue)"
+                  :template="crosshairTemplate"
+                  :followTouchMove="false"
+                />
+                <VisAxis
+                  type="x"
+                  position="bottom"
+                  :grid-line="true"
+                  :tick-line="false"
+                  :domain-line="false"
+                  :tick-values="xTickValues"
+                  :tick-format="xTickFormat"
+                  :tick-text-align="xTickTextAlign"
+                  :tick-text-hide-overlapping="true"
+                />
+                <VisAxis
+                  type="y"
+                  position="left"
+                  :grid-line="true"
+                  :tick-line="false"
+                  :domain-line="false"
+                  :tick-values="yTickValues"
+                  :tick-format="noTick"
+                />
+              </VisXYContainer>
+            </ChartContainer>
+            <!-- Повторяет собственный margin у VisXYContainer, чтобы подписи
                    точно совпадали с областью графика и стояли прямо над своей
                    линией сетки, а не в отдельном поле оси. `bottom-7` (28px)
                    совпадает с увеличенным нижним отступом контейнера, который
@@ -652,90 +619,122 @@ const topRows = computed<AnalyticsTopClient[]>(() => clients.value?.topBySum ?? 
                    данных у левого края (частое дело при дневной
                    гранулярности) не проводила линию прямо
                    сквозь цифры. -->
-              <div class="pointer-events-none absolute inset-x-2 top-2 bottom-7 text-xs">
-                <span
-                  v-for="tick in yScale.ticks"
-                  :key="tick.value"
-                  class="absolute left-0 rounded-sm bg-card px-1 tabular-nums text-muted-foreground"
-                  :style="{ top: `${tick.topPct}%`, transform: 'translateY(calc(-100% - 4px))' }"
-                >
-                  {{ tick.label }}
-                </span>
-              </div>
+            <div class="pointer-events-none absolute inset-x-2 top-2 bottom-7 text-xs">
+              <span
+                v-for="tick in yScale.ticks"
+                :key="tick.value"
+                class="absolute left-0 rounded-sm bg-card px-1 tabular-nums text-muted-foreground"
+                :style="{ top: `${tick.topPct}%`, transform: 'translateY(calc(-100% - 4px))' }"
+              >
+                {{ tick.label }}
+              </span>
             </div>
-            <p v-else class="text-sm text-muted-foreground">Нет данных за период</p>
-          </CardContent>
-        </Card>
+          </div>
+          <p v-else class="text-sm text-muted-foreground">Нет данных за период</p>
+        </CardContent>
+      </Card>
 
-        <!-- Клиенты -->
-        <Card class="mt-4">
-          <CardHeader>
-            <CardTitle>Клиенты</CardTitle>
-          </CardHeader>
-          <CardContent class="space-y-6">
-            <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
-              <div>
-                <p class="text-sm text-muted-foreground">Всего</p>
-                <p class="text-xl font-semibold tabular-nums">{{ totalClients }}</p>
-              </div>
-              <div>
-                <p class="text-sm text-muted-foreground">Новые</p>
-                <p class="text-xl font-semibold tabular-nums">{{ clients?.newCount ?? 0 }}</p>
-              </div>
-              <div>
-                <p class="text-sm text-muted-foreground">Повторные</p>
-                <p class="text-xl font-semibold tabular-nums">{{ clients?.returningCount ?? 0 }}</p>
-              </div>
-              <div>
-                <p class="text-sm text-muted-foreground">Повторные, %</p>
-                <p class="text-xl font-semibold tabular-nums">{{ repeatRateLabel }}</p>
-              </div>
+      <!-- Клиенты -->
+      <Card class="mt-4">
+        <CardHeader>
+          <CardTitle>Клиенты</CardTitle>
+        </CardHeader>
+        <CardContent class="space-y-6">
+          <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <div>
+              <p class="text-sm text-muted-foreground">Всего</p>
+              <p class="text-xl font-semibold tabular-nums">
+                <LoadingText :loading="showSkeleton" :handoff="handoff" skeleton-class="w-12">{{
+                  totalClients
+                }}</LoadingText>
+              </p>
             </div>
+            <div>
+              <p class="text-sm text-muted-foreground">Новые</p>
+              <p class="text-xl font-semibold tabular-nums">
+                <LoadingText :loading="showSkeleton" :handoff="handoff" skeleton-class="w-10">{{
+                  clients?.newCount ?? 0
+                }}</LoadingText>
+              </p>
+            </div>
+            <div>
+              <p class="text-sm text-muted-foreground">Повторные</p>
+              <p class="text-xl font-semibold tabular-nums">
+                <LoadingText :loading="showSkeleton" :handoff="handoff" skeleton-class="w-10">{{
+                  clients?.returningCount ?? 0
+                }}</LoadingText>
+              </p>
+            </div>
+            <div>
+              <p class="text-sm text-muted-foreground">Повторные, %</p>
+              <p class="text-xl font-semibold tabular-nums">
+                <LoadingText :loading="showSkeleton" :handoff="handoff" skeleton-class="w-12">{{
+                  repeatRateLabel
+                }}</LoadingText>
+              </p>
+            </div>
+          </div>
 
-            <!-- Визуально отделено от новых/вернувшихся: здесь считаются записи
+          <!-- Визуально отделено от новых/вернувшихся: здесь считаются записи
                  без привязанного клиента, а не третья категория клиентов. -->
-            <div class="rounded-md border border-dashed border-border p-3 text-sm">
+          <div class="rounded-md border border-dashed border-border p-3 text-sm">
+            <SkeletonLine v-if="showSkeleton" class="w-52" />
+            <span v-else :class="{ 'handoff-in': handoff }">
               <span class="text-muted-foreground">Без клиента: </span>
               <span class="font-medium tabular-nums">{{ clients?.noClientCount ?? 0 }}</span>
               <span class="text-muted-foreground"> записей за период</span>
-            </div>
+            </span>
+          </div>
 
-            <div>
-              <p class="mb-3 text-sm font-medium">Топ клиентов по сумме</p>
+          <div>
+            <p class="mb-3 text-sm font-medium">Топ клиентов по сумме</p>
 
-              <Table container-class="rounded-md border border-border">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead class="px-2 sm:px-4">Клиент</TableHead>
-                    <TableHead class="px-2 sm:px-4">Телефон</TableHead>
-                    <TableHead class="px-2 text-right sm:px-4">Сумма ₽</TableHead>
-                    <TableHead class="px-2 text-right sm:px-4">Визитов</TableHead>
+            <Table container-class="rounded-md border border-border">
+              <TableHeader>
+                <TableRow>
+                  <TableHead class="px-2 sm:px-4">Клиент</TableHead>
+                  <TableHead class="px-2 sm:px-4">Телефон</TableHead>
+                  <TableHead class="px-2 text-right sm:px-4">Сумма ₽</TableHead>
+                  <TableHead class="px-2 text-right sm:px-4">Визитов</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody :class="{ handoff }">
+                <template v-if="showSkeleton">
+                  <TableRow v-for="i in 5" :key="i" aria-hidden="true">
+                    <TableCell class="px-2 sm:px-4"
+                      ><SkeletonLine :class="boneWidth(i)"
+                    /></TableCell>
+                    <TableCell class="px-2 sm:px-4"><SkeletonLine class="w-32" /></TableCell>
+                    <TableCell class="px-2 sm:px-4"
+                      ><SkeletonLine class="ml-auto w-14"
+                    /></TableCell>
+                    <TableCell class="px-2 sm:px-4"><SkeletonLine class="ml-auto w-5" /></TableCell>
                   </TableRow>
-                </TableHeader>
-                <TableBody>
-                  <TableEmpty v-if="!topRows.length" :colspan="4">Нет данных за период</TableEmpty>
-                  <template v-else>
-                    <TableRow v-for="row in topRows" :key="row.clientId">
-                      <TableCell class="max-w-32 px-2 whitespace-normal sm:max-w-56 sm:px-4">
-                        {{ row.name || '—' }}
-                      </TableCell>
-                      <TableCell class="px-2 tabular-nums sm:px-4">{{
-                        formatPhone(row.phone)
-                      }}</TableCell>
-                      <TableCell class="px-2 text-right tabular-nums sm:px-4">
-                        {{ formatAmount(row.sum) }}
-                      </TableCell>
-                      <TableCell class="px-2 text-right tabular-nums sm:px-4">{{
-                        row.visits
-                      }}</TableCell>
-                    </TableRow>
-                  </template>
-                </TableBody>
-              </Table>
-            </div>
-          </CardContent>
-        </Card>
-      </template>
+                </template>
+                <TableEmpty v-else-if="!topRows.length" :colspan="4"
+                  >Нет данных за период</TableEmpty
+                >
+                <template v-else>
+                  <TableRow v-for="row in topRows" :key="row.clientId">
+                    <TableCell class="max-w-32 px-2 whitespace-normal sm:max-w-56 sm:px-4">
+                      {{ row.name || '—' }}
+                    </TableCell>
+                    <TableCell class="px-2 tabular-nums sm:px-4">{{
+                      formatPhone(row.phone)
+                    }}</TableCell>
+                    <TableCell class="px-2 text-right tabular-nums sm:px-4">
+                      {{ formatAmount(row.sum) }}
+                    </TableCell>
+                    <TableCell class="px-2 text-right tabular-nums sm:px-4">{{
+                      row.visits
+                    }}</TableCell>
+                  </TableRow>
+                </template>
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
     </template>
   </div>
 </template>
