@@ -9,7 +9,13 @@ import { Button } from '@/components/ui/button'
 import { fieldErrorsByPath } from '@/lib/form-errors'
 import FormDialogFooter from '@/components/FormDialogFooter.vue'
 import PhoneField from '@/components/PhoneField.vue'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
@@ -150,6 +156,7 @@ async function submit() {
     <DialogContent class="sm:max-w-md">
       <DialogHeader>
         <DialogTitle>{{ isEdit ? 'Редактировать клиента' : 'Новый клиент' }}</DialogTitle>
+        <DialogDescription class="sr-only">Имя, телефон и автомобили клиента</DialogDescription>
       </DialogHeader>
 
       <form class="grid gap-4 py-2" @submit.prevent="submit">

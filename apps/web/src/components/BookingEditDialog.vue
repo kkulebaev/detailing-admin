@@ -42,7 +42,13 @@ import FormDialogFooter from '@/components/FormDialogFooter.vue'
 import PhoneField from '@/components/PhoneField.vue'
 import DiscountField from '@/components/DiscountField.vue'
 import { Calendar } from '@/components/ui/calendar'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
@@ -450,6 +456,7 @@ async function submit() {
     <DialogContent class="max-h-svh overflow-y-auto">
       <DialogHeader>
         <DialogTitle>Редактировать запись</DialogTitle>
+        <DialogDescription class="sr-only">Дата, клиент, услуги и оплата</DialogDescription>
       </DialogHeader>
 
       <form class="grid gap-4 py-2" @submit.prevent="submit">
