@@ -1,16 +1,4 @@
-import {
-  and,
-  asc,
-  desc,
-  eq,
-  gte,
-  isNull,
-  isNotNull,
-  lte,
-  notInArray,
-  sql,
-  type SQL,
-} from 'drizzle-orm'
+import { and, asc, desc, eq, gte, isNotNull, lte, notInArray, sql, type SQL } from 'drizzle-orm'
 import type { AnalyticsGranularity } from '@detailing-admin/shared'
 import { getDb, type Db } from './client.js'
 import { bookings, clients } from './schema.js'
@@ -71,16 +59,12 @@ interface SeriesParams extends RangeParams {
   granularity: AnalyticsGranularity
 }
 
-// Итоги периода за один проход. `noClientCount` (записи без связанного клиента) едет
-// здесь же — это число записей периода, а не клиентов, поэтому оно отделено
-// от запроса удержания и его новых/вернувшихся клиентов.
 export function buildTotalsQuery(db: Db, p: RangeParams) {
   return db
     .select({
       total: sql<string>`coalesce(sum(${bookings.amount}) filter (where ${revenueCond}), 0)`,
       completedCount: sql<string>`count(*) filter (where ${revenueCond})`,
       bookingsCount: sql<string>`count(*)`,
-      noClientCount: sql<string>`count(*) filter (where ${isNull(bookings.clientId)})`,
     })
     .from(bookings)
     .where(dateRange(p.fromIso, p.toIso))
@@ -191,7 +175,7 @@ export interface RawTopClient {
 }
 
 export interface RawAnalytics {
-  totals: { total: string; completedCount: string; bookingsCount: string; noClientCount: string }
+  totals: { total: string; completedCount: string; bookingsCount: string }
   prevTotal: string
   series: { bucket: string; revenue: string; count: string }[]
   retention: { newCount: string; returningCount: string }
@@ -213,7 +197,6 @@ export async function getAnalyticsOverview(p: AnalyticsParams): Promise<RawAnaly
       total: '0',
       completedCount: '0',
       bookingsCount: '0',
-      noClientCount: '0',
     },
     prevTotal: prevRow?.total ?? '0',
     series,

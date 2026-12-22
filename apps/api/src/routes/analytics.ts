@@ -143,7 +143,6 @@ router.openapi(
     const total = Number(raw.totals.total)
     const completedCount = Number(raw.totals.completedCount)
     const bookingsCount = Number(raw.totals.bookingsCount)
-    const noClientCount = Number(raw.totals.noClientCount)
     const prevTotal = Number(raw.prevTotal)
     const newCount = Number(raw.retention.newCount)
     const returningCount = Number(raw.retention.returningCount)
@@ -194,7 +193,6 @@ router.openapi(
         clients: {
           newCount,
           returningCount,
-          noClientCount,
           repeatRate,
           topBySum: raw.topBySum.map(mapTop),
         },

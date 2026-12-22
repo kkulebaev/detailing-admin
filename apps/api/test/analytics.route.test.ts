@@ -44,7 +44,7 @@ import { adminCookie, employeeCookie } from './auth-helpers.js'
 // обязан привести их к числам (AC13). Две июльские корзины и один пропуск выручки,
 // чтобы проверить заполнение нулями (AC14).
 const RAW: RawAnalytics = {
-  totals: { total: '150000', completedCount: '3', bookingsCount: '5', noClientCount: '1' },
+  totals: { total: '150000', completedCount: '3', bookingsCount: '5' },
   prevTotal: '100000',
   series: [
     { bucket: '2026-07-01', revenue: '90000', count: '3' },
@@ -102,7 +102,6 @@ describe('GET /api/analytics/overview', () => {
     expect(body.clients).toMatchObject({
       newCount: 2,
       returningCount: 3,
-      noClientCount: 1,
       repeatRate: 60,
     })
     expect(body.clients.topBySum[0]).toEqual({
@@ -162,7 +161,7 @@ describe('GET /api/analytics/overview', () => {
 
   it('пустой период → avgCheck 0, revenuePct null, repeatRate null, серия заполнена нулями (AC9, AC10)', async () => {
     vi.mocked(getAnalyticsOverview).mockResolvedValue({
-      totals: { total: '0', completedCount: '0', bookingsCount: '0', noClientCount: '0' },
+      totals: { total: '0', completedCount: '0', bookingsCount: '0' },
       prevTotal: '0',
       series: [],
       retention: { newCount: '0', returningCount: '0' },

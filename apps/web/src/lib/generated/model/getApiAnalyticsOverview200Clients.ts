@@ -10,7 +10,6 @@ import type { GetApiAnalyticsOverview200ClientsTopBySumItem } from './getApiAnal
 export type GetApiAnalyticsOverview200Clients = {
   newCount: number;
   returningCount: number;
-  noClientCount: number;
   /** @nullable */
   repeatRate: number | null;
   topBySum: GetApiAnalyticsOverview200ClientsTopBySumItem[];

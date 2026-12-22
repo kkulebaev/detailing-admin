@@ -418,8 +418,7 @@ function crosshairTemplate(d: AnalyticsSeriesPoint): string {
 
 // ── Блок клиентов ────────────────────────────────────────────────────────
 const clients = computed(() => overview.value?.clients ?? null)
-// Только клиенты с привязкой (новые + вернувшиеся); noClientCount — это записи без
-// привязанного клиента, а не группа клиентов, поэтому в итог он не входит.
+// Записи без привязанного клиента сюда не входят.
 const totalClients = computed(() => {
   const c = clients.value
   return c ? c.newCount + c.returningCount : 0
@@ -696,17 +695,6 @@ const topRows = computed<AnalyticsTopClient[]>(() => clients.value?.topBySum ?? 
                 }}</LoadingText>
               </p>
             </div>
-          </div>
-
-          <!-- Визуально отделено от новых/вернувшихся: здесь считаются записи
-                 без привязанного клиента, а не третья категория клиентов. -->
-          <div class="rounded-md border border-dashed border-border p-3 text-sm">
-            <SkeletonLine v-if="showSkeleton" class="w-52" />
-            <span v-else :class="{ 'handoff-in': handoff }">
-              <span class="text-muted-foreground">Без клиента: </span>
-              <span class="font-medium tabular-nums">{{ clients?.noClientCount ?? 0 }}</span>
-              <span class="text-muted-foreground"> записей за период</span>
-            </span>
           </div>
 
           <div>

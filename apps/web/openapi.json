@@ -12169,9 +12169,6 @@
                         "returningCount": {
                           "type": "number"
                         },
-                        "noClientCount": {
-                          "type": "number"
-                        },
                         "repeatRate": {
                           "type": "number",
                           "nullable": true
@@ -12211,7 +12208,6 @@
                       "required": [
                         "newCount",
                         "returningCount",
-                        "noClientCount",
                         "repeatRate",
                         "topBySum"
                       ]

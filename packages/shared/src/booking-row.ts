@@ -148,7 +148,6 @@ export const analyticsOverviewOkSchema = z.object({
   clients: z.object({
     newCount: z.number(),
     returningCount: z.number(),
-    noClientCount: z.number(),
     // null, когда нет клиентов, к которым можно отнести записи (пустой знаменатель).
     repeatRate: z.number().nullable(),
     topBySum: z.array(analyticsTopClientSchema),
