@@ -35,6 +35,21 @@ describe('bookingSchema', () => {
     expect(result.success).toBe(false)
   })
 
+  it.each(['31.02.2027', '31.04.2027', '00.01.2027', '01.13.2027'])(
+    'отклоняет несуществующую дату %s и не бросает',
+    (date) => {
+      for (const input of [
+        { dateFrom: date },
+        { dateTo: date },
+        { dateFrom: date, dateTo: date },
+      ]) {
+        const result = bookingSchema.safeParse({ ...validBase, ...input })
+        assert(!result.success)
+        expect(result.error.issues[0]?.message).toBe('Такой даты не существует')
+      }
+    },
+  )
+
   it('transform телефона дает канонический вид E.164', () => {
     const result = bookingSchema.safeParse({ ...validBase, phone: '8 999 123 45 67' })
     assert(result.success)

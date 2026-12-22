@@ -18,9 +18,15 @@ export type GetApiBookingsParams = {
    * @nullable
    */
   offset?: number | null;
-  /** @pattern ^\d{2}\.\d{2}\.\d{4}$ */
+  /**
+   * @maxLength 10
+   * @pattern ^\d{2}\.\d{2}\.\d{4}$
+   */
   dateFrom?: string;
-  /** @pattern ^\d{2}\.\d{2}\.\d{4}$ */
+  /**
+   * @maxLength 10
+   * @pattern ^\d{2}\.\d{2}\.\d{4}$
+   */
   dateTo?: string;
   /** @maxLength 2000 */
   master?: string;

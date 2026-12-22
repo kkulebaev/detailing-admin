@@ -9,6 +9,6 @@
 export type GetApiSalariesEntriesParams = {
   /** @pattern ^[1-9]\d*$ */
   masterId: string;
-  /** @pattern ^\d{4}-(0[1-9]|1[0-2])$ */
+  /** @pattern ^[1-9]\d{3}-(0[1-9]|1[0-2])$ */
   month: string;
 };

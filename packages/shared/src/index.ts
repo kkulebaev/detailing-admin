@@ -5,6 +5,7 @@ export { parseDdmmyyyy, formatDdmmyyyy, ddmmyyyyToIso } from './date.js'
 export { normalizePhone } from './phone.js'
 export {
   bookingSchema,
+  ddmmyyyySchema,
   bookingServiceLineSchema,
   carClassSchema,
   DEFAULT_CAR_CLASS,

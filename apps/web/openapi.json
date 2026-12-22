@@ -1394,6 +1394,7 @@
           {
             "schema": {
               "type": "string",
+              "maxLength": 10,
               "pattern": "^\\d{2}\\.\\d{2}\\.\\d{4}$"
             },
             "required": false,
@@ -1403,6 +1404,7 @@
           {
             "schema": {
               "type": "string",
+              "maxLength": 10,
               "pattern": "^\\d{2}\\.\\d{2}\\.\\d{4}$"
             },
             "required": false,
@@ -9438,7 +9440,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+              "pattern": "^[1-9]\\d{3}-(0[1-9]|1[0-2])$"
             },
             "required": true,
             "name": "month",
@@ -9860,7 +9862,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+              "pattern": "^[1-9]\\d{3}-(0[1-9]|1[0-2])$"
             },
             "required": true,
             "name": "month",
@@ -11997,6 +11999,7 @@
           {
             "schema": {
               "type": "string",
+              "maxLength": 10,
               "pattern": "^\\d{2}\\.\\d{2}\\.\\d{4}$"
             },
             "required": true,
@@ -12006,6 +12009,7 @@
           {
             "schema": {
               "type": "string",
+              "maxLength": 10,
               "pattern": "^\\d{2}\\.\\d{2}\\.\\d{4}$"
             },
             "required": true,
@@ -12463,7 +12467,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+              "pattern": "^[1-9]\\d{3}-(0[1-9]|1[0-2])$"
             },
             "required": true,
             "name": "month",

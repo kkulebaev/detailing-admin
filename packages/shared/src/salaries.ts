@@ -23,7 +23,7 @@ export const isoDateSchema = z
 // [YYYY-MM-01, следующий месяц) выводит monthRange() ниже.
 export const monthSchema = z
   .string()
-  .regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Месяц должен быть в формате ГГГГ-ММ')
+  .regex(/^[1-9]\d{3}-(0[1-9]|1[0-2])$/, 'Месяц должен быть в формате ГГГГ-ММ')
 
 const workHoursNote = z.string().max(500)
 // Шаг в 15 минут сохраняет точность пересчета минуты↔часы туда и обратно в UI.

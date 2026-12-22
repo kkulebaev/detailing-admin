@@ -3,10 +3,21 @@ import { READINESS } from './enums.js'
 import { parseDdmmyyyy } from './date.js'
 import { normalizePhone } from './phone.js'
 
-const ddmmyyyy = z
+function isRealDate(s: string): boolean {
+  try {
+    parseDdmmyyyy(s)
+    return true
+  } catch {
+    return false
+  }
+}
+
+// `abort`: дальше по цепочке дату разбирает parseDdmmyyyy, а он на 31.02 бросает.
+export const ddmmyyyySchema = z
   .string()
   .max(10)
   .regex(/^\d{2}\.\d{2}\.\d{4}$/, 'Укажите дату в формате ДД.ММ.ГГГГ')
+  .refine(isRealDate, { error: 'Такой даты не существует', abort: true })
 const hhmm = z
   .string()
   .max(5)
@@ -44,8 +55,8 @@ export type BookingServiceLine = z.infer<typeof bookingServiceLineSchema>
 
 export const bookingSchema = z
   .object({
-    dateFrom: ddmmyyyy,
-    dateTo: ddmmyyyy.optional(),
+    dateFrom: ddmmyyyySchema,
+    dateTo: ddmmyyyySchema.optional(),
     time: hhmm,
     timeTo: hhmm.optional(),
     name: z.string().min(1, 'Укажите имя').max(120),

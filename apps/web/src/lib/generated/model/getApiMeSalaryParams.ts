@@ -7,6 +7,6 @@
  */
 
 export type GetApiMeSalaryParams = {
-  /** @pattern ^\d{4}-(0[1-9]|1[0-2])$ */
+  /** @pattern ^[1-9]\d{3}-(0[1-9]|1[0-2])$ */
   month: string;
 };

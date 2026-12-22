@@ -9,6 +9,7 @@ import {
   bookingMutationOkSchema,
   bookingReadinessInputSchema,
   bookingsListOkSchema,
+  ddmmyyyySchema,
   ddmmyyyyToIso,
   formatDdmmyyyy,
   notFoundErrorSchema,
@@ -120,14 +121,8 @@ const listQuerySchema = z.object({
   offset: z.coerce.number().int().min(0).default(0),
   // Фильтры по дате приходят в формате UI DD.MM.YYYY; обработчик переводит их в
   // ISO перед запросом. Неверный формат — 400, а не молчаливо проигнорированный фильтр.
-  dateFrom: z
-    .string()
-    .regex(/^\d{2}\.\d{2}\.\d{4}$/)
-    .optional(),
-  dateTo: z
-    .string()
-    .regex(/^\d{2}\.\d{2}\.\d{4}$/)
-    .optional(),
+  dateFrom: ddmmyyyySchema.optional(),
+  dateTo: ddmmyyyySchema.optional(),
   // Несколько мастеров — через запятую, как статусы ниже; запятой в имени мастера не бывает.
   master: commaList(2000)
     .pipe(z.array(z.string().max(120)).max(50))

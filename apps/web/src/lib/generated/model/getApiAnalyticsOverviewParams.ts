@@ -8,9 +8,15 @@
 import type { GetApiAnalyticsOverviewGranularity } from './getApiAnalyticsOverviewGranularity';
 
 export type GetApiAnalyticsOverviewParams = {
-  /** @pattern ^\d{2}\.\d{2}\.\d{4}$ */
+  /**
+   * @maxLength 10
+   * @pattern ^\d{2}\.\d{2}\.\d{4}$
+   */
   from: string;
-  /** @pattern ^\d{2}\.\d{2}\.\d{4}$ */
+  /**
+   * @maxLength 10
+   * @pattern ^\d{2}\.\d{2}\.\d{4}$
+   */
   to: string;
   granularity?: GetApiAnalyticsOverviewGranularity;
 };

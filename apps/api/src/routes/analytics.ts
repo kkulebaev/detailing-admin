@@ -2,6 +2,7 @@ import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi'
 import {
   StatusCodes,
   analyticsOverviewOkSchema,
+  ddmmyyyySchema,
   ddmmyyyyToIso,
   type AnalyticsGranularity,
 } from '@detailing-admin/shared'
@@ -20,8 +21,8 @@ type Vars = { requestId: string }
 
 const overviewQuerySchema = z.object({
   // UI шлет DD.MM.YYYY; до слоя БД переводим в ISO. Неверный формат — 400.
-  from: z.string().regex(/^\d{2}\.\d{2}\.\d{4}$/),
-  to: z.string().regex(/^\d{2}\.\d{2}\.\d{4}$/),
+  from: ddmmyyyySchema,
+  to: ddmmyyyySchema,
   granularity: z.enum(['day', 'week', 'month']).default('day'),
 })
 
