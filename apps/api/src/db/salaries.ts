@@ -60,12 +60,13 @@ export async function listSalaries(month: string): Promise<SalaryRow[]> {
   // в ₽·мин). Деление до целых рублей и единственное округление делаются в JS
   // (salaryFromMinutesRateSum), намеренно НЕ в SQL: целочисленные суммы в SQL
   // полностью обходят усечение int/int в Postgres, и один и тот же чистый хелпер
-  // обслуживает и итог в заголовке, и детальный вид (без расхождений).
+  // обслуживает и итог в заголовке, и детальный вид (без расхождений). bigint: само
+  // произведение int4 × int4 может выйти за int4 еще до суммы.
   const agg = db
     .select({
       masterId: workHours.masterId,
       totalMinutes: sql<string>`sum(${workHours.minutes})`.as('total_minutes'),
-      minutesRateSum: sql<string>`sum(${workHours.minutes} * ${workHours.rateSnapshot})`.as(
+      minutesRateSum: sql<string>`sum(${workHours.minutes}::bigint * ${workHours.rateSnapshot})`.as(
         'minutes_rate_sum',
       ),
     })
