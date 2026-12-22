@@ -2,6 +2,7 @@ import type { Context } from 'hono'
 import { HTTPException } from 'hono/http-exception'
 import { z } from '@hono/zod-openapi'
 import {
+  MAX_INT4,
   StatusCodes,
   dbUnavailableErrorSchema,
   internalErrorSchema,
@@ -38,6 +39,7 @@ export const positiveIntParam = z
   .string()
   .regex(/^[1-9]\d*$/)
   .transform((v) => Number(v))
+  .refine((v) => v <= MAX_INT4)
 
 export const idParamSchema = z.object({ id: positiveIntParam })
 

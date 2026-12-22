@@ -1006,7 +1006,8 @@
                           "type": "integer",
                           "nullable": true,
                           "minimum": 0,
-                          "exclusiveMinimum": true
+                          "exclusiveMinimum": true,
+                          "maximum": 2147483647
                         },
                         "section": {
                           "type": "string",
@@ -1511,7 +1512,8 @@
                                   "type": "integer",
                                   "nullable": true,
                                   "minimum": 0,
-                                  "exclusiveMinimum": true
+                                  "exclusiveMinimum": true,
+                                  "maximum": 2147483647
                                 },
                                 "section": {
                                   "type": "string",
@@ -1849,7 +1851,8 @@
                           "type": "integer",
                           "nullable": true,
                           "minimum": 0,
-                          "exclusiveMinimum": true
+                          "exclusiveMinimum": true,
+                          "maximum": 2147483647
                         },
                         "section": {
                           "type": "string",
@@ -2051,7 +2054,8 @@
                                 "type": "integer",
                                 "nullable": true,
                                 "minimum": 0,
-                                "exclusiveMinimum": true
+                                "exclusiveMinimum": true,
+                                "maximum": 2147483647
                               },
                               "section": {
                                 "type": "string",
@@ -2598,7 +2602,8 @@
                                 "type": "integer",
                                 "nullable": true,
                                 "minimum": 0,
-                                "exclusiveMinimum": true
+                                "exclusiveMinimum": true,
+                                "maximum": 2147483647
                               },
                               "section": {
                                 "type": "string",
@@ -2995,7 +3000,8 @@
                                 "type": "integer",
                                 "nullable": true,
                                 "minimum": 0,
-                                "exclusiveMinimum": true
+                                "exclusiveMinimum": true,
+                                "maximum": 2147483647
                               },
                               "section": {
                                 "type": "string",
@@ -3348,7 +3354,8 @@
                                       "type": "integer",
                                       "nullable": true,
                                       "minimum": 0,
-                                      "exclusiveMinimum": true
+                                      "exclusiveMinimum": true,
+                                      "maximum": 2147483647
                                     },
                                     "section": {
                                       "type": "string",
@@ -4228,7 +4235,8 @@
                                 "type": "integer",
                                 "nullable": true,
                                 "minimum": 0,
-                                "exclusiveMinimum": true
+                                "exclusiveMinimum": true,
+                                "maximum": 2147483647
                               },
                               "section": {
                                 "type": "string",
@@ -4965,7 +4973,8 @@
                                   "type": "integer",
                                   "nullable": true,
                                   "minimum": 0,
-                                  "exclusiveMinimum": true
+                                  "exclusiveMinimum": true,
+                                  "maximum": 2147483647
                                 },
                                 "section": {
                                   "type": "string",
@@ -7351,7 +7360,8 @@
                   "sectionId": {
                     "type": "integer",
                     "minimum": 0,
-                    "exclusiveMinimum": true
+                    "exclusiveMinimum": true,
+                    "maximum": 2147483647
                   },
                   "name": {
                     "type": "string",
@@ -7753,7 +7763,8 @@
                   "sectionId": {
                     "type": "integer",
                     "minimum": 0,
-                    "exclusiveMinimum": true
+                    "exclusiveMinimum": true,
+                    "maximum": 2147483647
                   },
                   "name": {
                     "type": "string",
@@ -8784,7 +8795,8 @@
                     "items": {
                       "type": "integer",
                       "minimum": 0,
-                      "exclusiveMinimum": true
+                      "exclusiveMinimum": true,
+                      "maximum": 2147483647
                     }
                   }
                 },
@@ -9653,11 +9665,13 @@
                   "masterId": {
                     "type": "integer",
                     "minimum": 0,
-                    "exclusiveMinimum": true
+                    "exclusiveMinimum": true,
+                    "maximum": 2147483647
                   },
                   "hourlyRate": {
                     "type": "integer",
-                    "minimum": 1
+                    "minimum": 1,
+                    "maximum": 100000
                   }
                 },
                 "required": [
@@ -10119,7 +10133,8 @@
                   "masterId": {
                     "type": "integer",
                     "minimum": 0,
-                    "exclusiveMinimum": true
+                    "exclusiveMinimum": true,
+                    "maximum": 2147483647
                   },
                   "workDate": {
                     "type": "string",
@@ -10764,7 +10779,8 @@
                   "masterId": {
                     "type": "integer",
                     "minimum": 0,
-                    "exclusiveMinimum": true
+                    "exclusiveMinimum": true,
+                    "maximum": 2147483647
                   },
                   "payoutDate": {
                     "type": "string",
@@ -11465,13 +11481,15 @@
                                 "type": "integer",
                                 "nullable": true,
                                 "minimum": 0,
-                                "exclusiveMinimum": true
+                                "exclusiveMinimum": true,
+                                "maximum": 2147483647
                               },
                               "serviceId": {
                                 "type": "integer",
                                 "nullable": true,
                                 "minimum": 0,
-                                "exclusiveMinimum": true
+                                "exclusiveMinimum": true,
+                                "maximum": 2147483647
                               },
                               "kind": {
                                 "type": "string",
@@ -11503,13 +11521,15 @@
                                 "type": "integer",
                                 "nullable": true,
                                 "minimum": 0,
-                                "exclusiveMinimum": true
+                                "exclusiveMinimum": true,
+                                "maximum": 2147483647
                               },
                               "serviceId": {
                                 "type": "integer",
                                 "nullable": true,
                                 "minimum": 0,
-                                "exclusiveMinimum": true
+                                "exclusiveMinimum": true,
+                                "maximum": 2147483647
                               },
                               "kind": {
                                 "type": "string",
@@ -11651,13 +11671,15 @@
                               "type": "integer",
                               "nullable": true,
                               "minimum": 0,
-                              "exclusiveMinimum": true
+                              "exclusiveMinimum": true,
+                              "maximum": 2147483647
                             },
                             "serviceId": {
                               "type": "integer",
                               "nullable": true,
                               "minimum": 0,
-                              "exclusiveMinimum": true
+                              "exclusiveMinimum": true,
+                              "maximum": 2147483647
                             },
                             "kind": {
                               "type": "string",
@@ -11685,13 +11707,15 @@
                               "type": "integer",
                               "nullable": true,
                               "minimum": 0,
-                              "exclusiveMinimum": true
+                              "exclusiveMinimum": true,
+                              "maximum": 2147483647
                             },
                             "serviceId": {
                               "type": "integer",
                               "nullable": true,
                               "minimum": 0,
-                              "exclusiveMinimum": true
+                              "exclusiveMinimum": true,
+                              "maximum": 2147483647
                             },
                             "kind": {
                               "type": "string",
@@ -11752,13 +11776,15 @@
                                 "type": "integer",
                                 "nullable": true,
                                 "minimum": 0,
-                                "exclusiveMinimum": true
+                                "exclusiveMinimum": true,
+                                "maximum": 2147483647
                               },
                               "serviceId": {
                                 "type": "integer",
                                 "nullable": true,
                                 "minimum": 0,
-                                "exclusiveMinimum": true
+                                "exclusiveMinimum": true,
+                                "maximum": 2147483647
                               },
                               "kind": {
                                 "type": "string",
@@ -11790,13 +11816,15 @@
                                 "type": "integer",
                                 "nullable": true,
                                 "minimum": 0,
-                                "exclusiveMinimum": true
+                                "exclusiveMinimum": true,
+                                "maximum": 2147483647
                               },
                               "serviceId": {
                                 "type": "integer",
                                 "nullable": true,
                                 "minimum": 0,
-                                "exclusiveMinimum": true
+                                "exclusiveMinimum": true,
+                                "maximum": 2147483647
                               },
                               "kind": {
                                 "type": "string",
@@ -15470,7 +15498,8 @@
                         "masterId": {
                           "type": "integer",
                           "minimum": 0,
-                          "exclusiveMinimum": true
+                          "exclusiveMinimum": true,
+                          "maximum": 2147483647
                         },
                         "date": {
                           "type": "string",

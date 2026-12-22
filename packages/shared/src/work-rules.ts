@@ -6,6 +6,7 @@ import {
   validationErrorSchema,
 } from './api.js'
 import { MAX_SERVICE_PRICE } from './booking.js'
+import { idSchema } from './int4.js'
 
 // Вид работ мастера: что он умеет делать и сколько за это получает. Правило ставится
 // на раздел прайса целиком или на отдельную услугу; правило услуги сильнее правила
@@ -19,7 +20,7 @@ export const MAX_WORK_RULES = 300
 // Фикс задается на каждый класс кузова I–IV, как цены в прайсе: элемент [0] — класс I.
 export const FIXED_CLASS_COUNT = 4
 
-const targetId = z.number().int().positive()
+const targetId = idSchema
 const fixedAmount = z.number().int().nonnegative().max(MAX_SERVICE_PRICE)
 
 const ruleTarget = {

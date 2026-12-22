@@ -85,10 +85,12 @@ describe('rateInputSchema', () => {
   it('отклоняет нецелый или неположительный masterId', () => {
     expect(rateInputSchema.safeParse({ masterId: 0, hourlyRate: 500 }).success).toBe(false)
     expect(rateInputSchema.safeParse({ masterId: 1.5, hourlyRate: 500 }).success).toBe(false)
+    expect(rateInputSchema.safeParse({ masterId: 3e9, hourlyRate: 500 }).success).toBe(false)
   })
 
   it('отклоняет дробную ставку', () => {
     expect(rateInputSchema.safeParse({ masterId: 1, hourlyRate: 500.5 }).success).toBe(false)
+    expect(rateInputSchema.safeParse({ masterId: 1, hourlyRate: 100_001 }).success).toBe(false)
   })
 })
 

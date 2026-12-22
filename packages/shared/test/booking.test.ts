@@ -50,6 +50,12 @@ describe('bookingSchema', () => {
     },
   )
 
+  it('отклоняет числа, которые не влезут в базу', () => {
+    const line = { serviceId: 3e9, section: 'Кузов', name: 'Мойка', price: 1, quantity: 1 }
+    expect(bookingSchema.safeParse({ ...validBase, amount: 3e9 }).success).toBe(false)
+    expect(bookingSchema.safeParse({ ...validBase, services: [line] }).success).toBe(false)
+  })
+
   it('transform телефона дает канонический вид E.164', () => {
     const result = bookingSchema.safeParse({ ...validBase, phone: '8 999 123 45 67' })
     assert(result.success)

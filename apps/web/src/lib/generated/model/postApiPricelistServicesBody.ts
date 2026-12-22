@@ -7,7 +7,10 @@
  */
 
 export type PostApiPricelistServicesBody = {
-  /** @exclusiveMinimum 0 */
+  /**
+     * @maximum 2147483647
+     * @exclusiveMinimum 0
+     */
   sectionId: number;
   /**
      * @minLength 1

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { READINESS } from './enums.js'
 import { parseDdmmyyyy } from './date.js'
+import { idSchema } from './int4.js'
 import { normalizePhone } from './phone.js'
 
 function isRealDate(s: string): boolean {
@@ -40,12 +41,13 @@ export const MAX_BOOKING_SERVICES = 100
 // Пределы совпадают с полями пикера: цена — до 8 цифр, количество — до 99.
 export const MAX_SERVICE_PRICE = 99_999_999
 export const MAX_SERVICE_QUANTITY = 99
+export const MAX_BOOKING_AMOUNT = 999_999_999
 
 // Строка услуги записи — снимок «как выбрали»: раздел, название и цена за единицу
 // на момент записи. `serviceId` — производная связь с прайсом; null, если услуги
 // в прайсе уже нет, тогда строка держится на снимке.
 export const bookingServiceLineSchema = z.object({
-  serviceId: z.number().int().positive().nullable(),
+  serviceId: idSchema.nullable(),
   section: z.string().trim().min(1).max(120),
   name: z.string().trim().min(1).max(200),
   price: z.number().int().nonnegative().max(MAX_SERVICE_PRICE),
@@ -74,7 +76,8 @@ export const bookingSchema = z
     note: z.string().max(2000).default(''),
     amount: z
       .union([z.literal(''), z.number().int().nonnegative()])
-      .refine((v) => typeof v === 'number', { error: 'Укажите сумму' }),
+      .refine((v) => typeof v === 'number', { error: 'Укажите сумму' })
+      .refine((v) => v <= MAX_BOOKING_AMOUNT, { error: 'Слишком большая сумма' }),
     // Необязательная арифметическая раскладка для ячейки «Сумма», напр. "=2000+3000-950".
     // Если есть, пишется в колонку H как есть (Sheets вычисляет ее под
     // USER_ENTERED); авторитетным числом остается `amount`. Ограничена цифрами

@@ -7,8 +7,14 @@
  */
 
 export type PatchApiSalariesRatesBody = {
-  /** @exclusiveMinimum 0 */
+  /**
+     * @maximum 2147483647
+     * @exclusiveMinimum 0
+     */
   masterId: number;
-  /** @minimum 1 */
+  /**
+     * @minimum 1
+     * @maximum 100000
+     */
   hourlyRate: number;
 };

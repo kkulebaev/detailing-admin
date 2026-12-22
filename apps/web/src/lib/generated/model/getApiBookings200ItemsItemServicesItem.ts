@@ -8,6 +8,7 @@
 
 export type GetApiBookings200ItemsItemServicesItem = {
   /**
+     * @maximum 2147483647
      * @exclusiveMinimum 0
      * @nullable
      */

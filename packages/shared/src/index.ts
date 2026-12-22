@@ -2,6 +2,7 @@ export type { Readiness } from './enums.js'
 export { READINESS, READINESS_FILTER_NONE } from './enums.js'
 export { StatusCodes } from './http-status-codes.js'
 export { parseDdmmyyyy, formatDdmmyyyy, ddmmyyyyToIso } from './date.js'
+export { MAX_INT4, idSchema } from './int4.js'
 export { normalizePhone } from './phone.js'
 export {
   bookingSchema,

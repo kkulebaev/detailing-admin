@@ -8,6 +8,7 @@
 
 export type PatchApiBookingsIdReadiness200BookingServicesItem = {
   /**
+     * @maximum 2147483647
      * @exclusiveMinimum 0
      * @nullable
      */

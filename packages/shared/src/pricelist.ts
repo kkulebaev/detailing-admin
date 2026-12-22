@@ -6,6 +6,7 @@ import {
   validationErrorSchema,
 } from './api.js'
 import type { CarClass } from './booking.js'
+import { MAX_INT4 } from './int4.js'
 
 // Схемы доменных объектов — повторяют то, что API сериализует из строк Drizzle.
 
@@ -138,7 +139,7 @@ export const PRICE_CLASS_FIELDS = [
 
 export const serviceInputSchema = z
   .object({
-    sectionId: z.number().int().positive('Выберите раздел'),
+    sectionId: z.number().int().positive('Выберите раздел').max(MAX_INT4),
     name: z.string().trim().min(1, 'Укажите название услуги').max(200),
     description: z.string().max(2000).nullable().default(null),
     countable: z.boolean().default(false),

@@ -7,6 +7,9 @@
  */
 
 export type PatchApiMastersReorderBody = {
-  /** @items.exclusiveMinimum 0 */
+  /**
+     * @items.maximum 2147483647
+     * @items.exclusiveMinimum 0
+     */
   ids: number[];
 };

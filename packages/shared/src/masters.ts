@@ -5,6 +5,7 @@ import {
   notFoundErrorSchema,
   validationErrorSchema,
 } from './api.js'
+import { idSchema } from './int4.js'
 
 // Доменный объект — повторяет строку таблицы `masters` в том виде, как ее сериализует API.
 export const masterSchema = z.object({
@@ -37,7 +38,7 @@ export const masterInputSchema = z.object({
 export type MasterInput = z.infer<typeof masterInputSchema>
 
 export const reorderInputSchema = z.object({
-  ids: z.array(z.number().int().positive()),
+  ids: z.array(idSchema),
 })
 
 export type ReorderInput = z.infer<typeof reorderInputSchema>

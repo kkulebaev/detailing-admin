@@ -6,6 +6,7 @@ import {
   validationErrorSchema,
 } from './api.js'
 import { isoDateSchema } from './salaries.js'
+import { idSchema } from './int4.js'
 import { studioClosedErrorSchema } from './studio-hours.js'
 
 // Хватает на квартал: странице нужен месяц, форме записи — месяцы ее дат.
@@ -75,7 +76,7 @@ export const scheduleBookingsResponseSchema = z.union([
 ])
 
 export const scheduleDayInputSchema = z.object({
-  masterId: z.number().int().positive(),
+  masterId: idSchema,
   date: isoDateSchema,
   working: z.boolean(),
 })

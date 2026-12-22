@@ -6,6 +6,7 @@ import {
   validationErrorSchema,
 } from './api.js'
 import { shiftIsoDate } from './date.js'
+import { idSchema } from './int4.js'
 
 // Строгая календарная дата ISO (YYYY-MM-DD). Regex фиксирует форму; refine
 // отсекает невозможные даты (напр. 2026-02-31): прогоняет через Date туда и обратно
@@ -40,17 +41,20 @@ const payoutAmount = z
   .max(10_000_000, 'Слишком большая сумма')
   .refine((v) => v !== 0, 'Сумма не может быть нулевой')
 
+// Страхует от лишних цифр: такая ставка навсегда попала бы в снимки часов.
+export const MAX_HOURLY_RATE = 100_000
+
 export const rateInputSchema = z.object({
-  masterId: z.number().int().positive(),
+  masterId: idSchema,
   // min(1): нулевая ставка молча обнулила бы зарплату через нулевой снапшот; состояние
   // «ставки нет» кодируется отсутствием строки в master_rates, но никогда не нулем.
-  hourlyRate: z.number().int().min(1),
+  hourlyRate: z.number().int().min(1).max(MAX_HOURLY_RATE, 'Слишком большая ставка'),
 })
 
 export type RateInput = z.infer<typeof rateInputSchema>
 
 export const workHoursInputSchema = z.object({
-  masterId: z.number().int().positive(),
+  masterId: idSchema,
   workDate: isoDateSchema,
   hours: workHours,
   note: workHoursNote.optional(),
@@ -77,7 +81,7 @@ export type SelfWorkHoursInput = z.infer<typeof selfWorkHoursInputSchema>
 // Разовые выплаты, не связанные с отработанными часами: премии, компенсации и
 // (отрицательные) удержания. Ставка не участвует — сумма самостоятельна.
 export const payoutInputSchema = z.object({
-  masterId: z.number().int().positive(),
+  masterId: idSchema,
   payoutDate: isoDateSchema,
   amount: payoutAmount,
   note: payoutNote.optional(),

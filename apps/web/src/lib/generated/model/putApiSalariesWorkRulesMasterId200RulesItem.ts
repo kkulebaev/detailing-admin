@@ -8,11 +8,13 @@
 
 export type PutApiSalariesWorkRulesMasterId200RulesItem = {
   /**
+     * @maximum 2147483647
      * @exclusiveMinimum 0
      * @nullable
      */
   sectionId: number | null;
   /**
+     * @maximum 2147483647
      * @exclusiveMinimum 0
      * @nullable
      */
@@ -26,11 +28,13 @@ export type PutApiSalariesWorkRulesMasterId200RulesItem = {
   masterId: number;
 } | {
   /**
+     * @maximum 2147483647
      * @exclusiveMinimum 0
      * @nullable
      */
   sectionId: number | null;
   /**
+     * @maximum 2147483647
      * @exclusiveMinimum 0
      * @nullable
      */

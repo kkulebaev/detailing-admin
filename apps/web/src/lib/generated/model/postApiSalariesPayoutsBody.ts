@@ -7,7 +7,10 @@
  */
 
 export type PostApiSalariesPayoutsBody = {
-  /** @exclusiveMinimum 0 */
+  /**
+     * @maximum 2147483647
+     * @exclusiveMinimum 0
+     */
   masterId: number;
   /** @pattern ^\d{4}-\d{2}-\d{2}$ */
   payoutDate: string;
