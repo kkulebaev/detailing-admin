@@ -44,7 +44,11 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
+import SkeletonLine from '@/components/SkeletonLine.vue'
+import SkeletonIcons from '@/components/SkeletonIcons.vue'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useSkeleton } from '@/composables/use-skeleton'
+import { boneWidth } from '@/lib/bone-width'
 
 const { data: queryData, error: queryError, asyncStatus } = useMastersQuery()
 const invalidateMasters = useInvalidateMasters()
@@ -64,7 +68,16 @@ watch(
   { immediate: true },
 )
 
-const loading = computed(() => asyncStatus.value === 'loading' && queryData.value === undefined)
+const { data: rulesData, asyncStatus: rulesStatus } = useWorkRulesQuery()
+
+// Виды работ добавляют в строку вторую линию, поэтому ждем оба ответа: иначе список
+// раздвигался бы уже после появления.
+const loading = computed(
+  () =>
+    (asyncStatus.value === 'loading' && queryData.value === undefined) ||
+    (rulesStatus.value === 'loading' && rulesData.value === undefined),
+)
+const { showSkeleton, handoff } = useSkeleton(loading)
 
 const error = computed<string | null>(() => {
   if (queryError.value) return 'Сетевая ошибка при загрузке мастеров'
@@ -77,7 +90,6 @@ const error = computed<string | null>(() => {
 const dialogOpen = ref(false)
 const editing = ref<Master | null>(null)
 
-const { data: rulesData } = useWorkRulesQuery()
 const invalidateWorkRules = useInvalidateWorkRules()
 const { data: pricelistData } = usePricelistQuery()
 const sections = computed<PricelistSection[]>(() =>
@@ -220,12 +232,15 @@ const {
       <header class="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div class="grid gap-1">
           <h1 class="text-2xl font-semibold">Мастера</h1>
-          <p v-if="!loading && !error" class="text-sm text-muted-foreground">
-            {{
-              reorderMode
-                ? 'Порядок, в котором мастера показываются в форме записи и графике'
-                : countLabel
-            }}
+          <p v-if="!error" class="text-sm text-muted-foreground">
+            <SkeletonLine v-if="showSkeleton" class="w-24" />
+            <template v-else>
+              {{
+                reorderMode
+                  ? 'Порядок, в котором мастера показываются в форме записи и графике'
+                  : countLabel
+              }}
+            </template>
           </p>
         </div>
         <div class="flex items-center gap-2">
@@ -254,17 +269,19 @@ const {
       </Alert>
 
       <div v-else class="overflow-hidden rounded-lg border border-border">
-        <template v-if="loading">
+        <template v-if="showSkeleton">
           <div
             v-for="i in 5"
             :key="i"
-            class="flex items-center gap-3 border-b border-border px-4 py-3 last:border-b-0"
+            class="flex items-center gap-3 border-b border-border px-4 py-3.5 last:border-b-0"
+            aria-hidden="true"
           >
             <Skeleton class="size-10 rounded-full" />
-            <div class="grid flex-1 gap-2">
-              <Skeleton class="h-4 w-40" />
-              <Skeleton class="h-3 w-64 max-w-full" />
+            <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+              <SkeletonLine class="w-40" />
+              <SkeletonLine class="text-xs" :class="boneWidth(i)" />
             </div>
+            <SkeletonIcons :count="1" />
           </div>
         </template>
 
@@ -275,7 +292,7 @@ const {
           Список мастеров пуст
         </p>
 
-        <template v-else>
+        <div v-else :class="{ handoff }">
           <div
             v-for="(master, idx) in rows"
             :key="master.id"
@@ -371,7 +388,7 @@ const {
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
-        </template>
+        </div>
       </div>
     </div>
 
