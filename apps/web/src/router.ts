@@ -7,6 +7,7 @@ import {
 } from 'vue-router'
 import type { Role } from '@detailing-admin/shared'
 import { homeRouteFor } from '@/lib/home-route'
+import { scrollPosition } from '@/lib/scroll-behavior'
 import { useAuthStore } from '@/stores/auth'
 
 const APP_NAME = 'Dazzle Detailing'
@@ -112,7 +113,12 @@ const routes: RouteRecordRaw[] = [
 // роутер (memory history + свежие замыкания guard'ов) на каждый кейс; `router` ниже —
 // единственный экземпляр, который монтирует само приложение.
 export function createAppRouter(history: RouterHistory = createWebHistory()): Router {
-  const appRouter = createRouter({ history, routes })
+  const appRouter = createRouter({
+    history,
+    routes,
+    scrollBehavior: (to, from, saved) =>
+      scrollPosition(to, from, saved, () => appRouter.currentRoute.value === to),
+  })
 
   appRouter.beforeEach(async (to) => {
     const auth = useAuthStore()
