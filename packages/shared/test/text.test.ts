@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { carInputSchema, clientInputSchema } from '../src/client.js'
 import { payoutInputSchema, workHoursInputSchema } from '../src/salaries.js'
+import { scheduleUpdateInputSchema } from '../src/schedule.js'
 
 describe('текст, который не примет база', () => {
   it('NUL отклоняется в заметках и данных клиента', () => {
@@ -22,5 +23,14 @@ describe('текст, который не примет база', () => {
     const fits = (plate: string) => carInputSchema.safeParse({ makeModel: 'BMW', plate }).success
     expect(fits('ß'.repeat(16))).toBe(true)
     expect(fits('ß'.repeat(17))).toBe(false)
+  })
+})
+
+describe('scheduleUpdateInputSchema', () => {
+  it('отклоняет день мастера, указанный дважды', () => {
+    const day = { masterId: 1, date: '2027-05-04', working: true }
+    const ok = (days: unknown[]) => scheduleUpdateInputSchema.safeParse({ days }).success
+    expect(ok([day, { ...day, working: false }])).toBe(false)
+    expect(ok([day, { ...day, masterId: 2 }, { ...day, date: '2027-05-05' }])).toBe(true)
   })
 })

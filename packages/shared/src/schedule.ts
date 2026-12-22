@@ -89,7 +89,14 @@ export const SCHEDULE_MAX_CHANGES = 1000
 // Админ отмечает дни черновиком и сохраняет пачкой: одна транзакция, так что
 // график не остается сохраненным наполовину.
 export const scheduleUpdateInputSchema = z.object({
-  days: z.array(scheduleDayInputSchema).min(1).max(SCHEDULE_MAX_CHANGES),
+  days: z
+    .array(scheduleDayInputSchema)
+    .min(1)
+    .max(SCHEDULE_MAX_CHANGES)
+    .refine(
+      (days) => new Set(days.map((d) => `${d.masterId}|${d.date}`)).size === days.length,
+      'День мастера указан дважды',
+    ),
 })
 
 export type ScheduleUpdateInput = z.infer<typeof scheduleUpdateInputSchema>
