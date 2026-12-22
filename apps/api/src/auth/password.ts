@@ -49,6 +49,9 @@ export async function verifyPassword(password: string, stored: string): Promise<
 
   const salt = Buffer.from(saltHex, 'hex')
   const expected = Buffer.from(hashHex, 'hex')
+  // Buffer.from молча обрывает разбор на первом не-hex символе, а с пустым хэшем
+  // timingSafeEqual ниже принял бы любой пароль.
+  if (expected.length === 0 || expected.length * 2 !== hashHex.length) return false
   // Выводим ключ длины сохраненного хэша, чтобы timingSafeEqual получил буферы
   // одинаковой длины (при несовпадении он бросает ошибку), а старые хэши с другим
   // keylen по-прежнему проверялись.

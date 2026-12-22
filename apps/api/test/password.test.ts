@@ -35,6 +35,15 @@ describe('хеширование паролей', () => {
     await expect(verifyPassword('whatever', malformed)).resolves.toBe(false)
   })
 
+  it.each(['', 'zz', `${'ab'.repeat(32)}zz`])(
+    'не принимает любой пароль при поврежденном хеше "%s"',
+    async (hash) => {
+      expect(await verifyPassword('любой', `scrypt:16384:8:1:${'0'.repeat(32)}:${hash}`)).toBe(
+        false,
+      )
+    },
+  )
+
   it('dummyVerify завершается без исключения', async () => {
     await expect(dummyVerify('anything')).resolves.toBeUndefined()
   })
