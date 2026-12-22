@@ -159,10 +159,14 @@ export async function deleteMaster(id: number): Promise<void> {
 export async function reorderMasters(ids: number[]): Promise<Master[]> {
   const db = getDb()
   return db.transaction(async (tx) => {
+    // Блокировка в одном порядке для всех: обновляя строки каждый в своем порядке, две
+    // перестановки сразу взаимно заблокировались бы.
     const existing = await tx
       .select({ id: masters.id })
       .from(masters)
       .where(eq(masters.archived, false))
+      .orderBy(masters.id)
+      .for('update')
     const existingIds = new Set(existing.map((r) => r.id))
     const postedIds = new Set(ids)
     const sameSize = postedIds.size === ids.length && existingIds.size === postedIds.size

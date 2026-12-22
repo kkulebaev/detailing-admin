@@ -48,6 +48,7 @@ function makeFakeDb(opts: {
     c.where = passthrough
     c.orderBy = passthrough
     c.limit = passthrough
+    c.for = passthrough
     c.returning = passthrough
     c.set = (v: Record<string, unknown>) => {
       capture.sets.push(v)
