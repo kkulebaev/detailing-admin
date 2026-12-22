@@ -33,6 +33,7 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar'
 import { usePendingScheduleRequestsQuery, useUnreadNotificationsQuery } from '@/lib/queries'
+import { appVersion } from '@/lib/app-version'
 import { registerServiceWorker, setAppBadge } from '@/lib/push'
 import { useAuthStore } from '@/stores/auth'
 
@@ -173,6 +174,7 @@ async function onLogout() {
         </SidebarGroupContent>
       </SidebarGroup>
     </SidebarContent>
+    <p class="px-4 py-2 text-xs text-muted-foreground tabular-nums">Версия {{ appVersion }}</p>
     <SidebarFooter class="border-t border-border">
       <SidebarMenu>
         <SidebarMenuItem>

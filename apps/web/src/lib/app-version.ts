@@ -11,3 +11,7 @@ export function formatAppVersion(commit?: string, builtAt?: string): string | nu
   })
   return `${short} · ${day}`
 }
+
+export const appVersion =
+  formatAppVersion(import.meta.env.VITE_COMMIT_SHA, import.meta.env.VITE_BUILT_AT) ??
+  (import.meta.env.DEV ? 'для разработки' : 'неизвестна')
