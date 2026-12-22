@@ -918,7 +918,20 @@ describe('PATCH & DELETE /api/bookings/{id}', () => {
     )
   })
 
-  it('PATCH все равно возвращает 200 с пустой ссылкой на машину, если selectCarId падает (best-effort)', async () => {
+  it('PATCH при сбое upsertClient не сообщает «клиента нет»: связь решает updateBooking', async () => {
+    vi.mocked(upsertClient).mockRejectedValueOnce(new Error('db blip'))
+    const res = await patch(VALID_PAYLOAD)
+    expect(res.status).toBe(200)
+    expect(vi.mocked(updateBooking)).toHaveBeenCalledWith(
+      ID,
+      expect.any(Object),
+      undefined,
+      undefined,
+      ADMIN_ACTOR,
+    )
+  })
+
+  it('PATCH возвращает 200 и оставляет связь с машиной на updateBooking, если selectCarId падает', async () => {
     vi.mocked(upsertClient).mockResolvedValue({
       outcome: 'updated',
       client: { id: 'client-uuid-1', phone: '+79991234567', name: 'Иван', createdAt: new Date() },
@@ -930,7 +943,7 @@ describe('PATCH & DELETE /api/bookings/{id}', () => {
       ID,
       expect.any(Object),
       'client-uuid-1',
-      null,
+      undefined,
       ADMIN_ACTOR,
     )
   })

@@ -598,6 +598,31 @@ describe('id-ссылка на мастера в updateBooking', () => {
     expect(capture.inserts[0]).toEqual([{ bookingId: 'bk1', masterId: 1, position: 0 }])
   })
 
+  it.each([
+    ['телефон прежний', {}, { clientId: 'client-1', carId: 'car-9' }],
+    ['сменилась машина', { car: 'Lada' }, { clientId: 'client-1', carId: null }],
+    ['сменился телефон', { phone: '+79990000000' }, { clientId: null, carId: null }],
+  ])('неизвестная связь с клиентом: %s', async (_name, over, links) => {
+    const { phone, car, plate } = makeBooking()
+    const before = {
+      id: 'bk1',
+      master: ['Мастер А'],
+      phone,
+      car: [car, plate].filter(Boolean).join(', '),
+      clientId: 'client-1',
+      carId: 'car-9',
+    }
+    const { db, capture } = makeWriteDb({
+      selectResults: [[], [before]],
+      updateResults: [[before]],
+      insertResults: [[]],
+    })
+    vi.mocked(getDb).mockReturnValue(db)
+
+    await updateBooking('bk1', makeBooking(over), undefined, undefined, ACTOR)
+    expect(capture.sets[0]).toMatchObject(links)
+  })
+
   it('возвращает обновленную строку, даже если перезапись junction падает (best-effort)', async () => {
     const updatedRow = { id: 'bk1', master: ['Мастер А'] }
     const { db } = makeWriteDb({

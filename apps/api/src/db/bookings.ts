@@ -532,12 +532,14 @@ async function lockBooking(tx: Tx, id: string): Promise<Booking | undefined> {
  * `responsible_id` обновляются атомарно вместе
  * с полями; связующая таблица переписывается (delete + повторный insert) в той же
  * транзакции, но в точке сохранения, сбой которой проглатывается — PATCH все равно
- * возвращает 200 (id-связь производная и восстанавливается backfill'ом). */
+ * возвращает 200 (id-связь производная и восстанавливается backfill'ом).
+ * `clientId`/`carId` undefined — связь выяснить не удалось: прежняя остается, пока телефон
+ * (для машины — еще и сама машина) не менялся, иначе она указывала бы на чужую строку. */
 export async function updateBooking(
   id: string,
   b: WireBooking,
-  clientId: string | null,
-  carId: string | null,
+  clientId: string | null | undefined,
+  carId: string | null | undefined,
   actor: AuditActor,
 ): Promise<BookingWithCreator | null> {
   const db = getDb()
@@ -556,13 +558,19 @@ export async function updateBooking(
       fields.amountFormula = fields.amount === before.amount ? before.amountFormula : null
     }
     if (b.discount === undefined) fields.discount = before.discount
+    const samePhone = fields.phone === before.phone
+    const sameCar = samePhone && fields.car === before.car
+    const links = {
+      clientId: clientId !== undefined ? clientId : samePhone ? before.clientId : null,
+      carId: carId !== undefined ? carId : sameCar ? before.carId : null,
+    }
     if (b.services !== undefined) {
       await tx.delete(bookingServices).where(eq(bookingServices.bookingId, id))
       await insertServiceLines(tx, id, b.services)
     }
     const [after] = await tx
       .update(bookings)
-      .set({ ...fields, clientId, carId, responsibleId })
+      .set({ ...fields, ...links, responsibleId })
       .where(eq(bookings.id, id))
       .returning()
     const changes = diffBookings(before, after)

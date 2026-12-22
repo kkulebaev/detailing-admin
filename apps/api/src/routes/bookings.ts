@@ -586,22 +586,28 @@ router.openapi(
 
     const { id } = c.req.valid('param')
     const booking = c.req.valid('json')
-    // Заново связываем клиента (телефон мог измениться); best-effort — null при
-    // пустом/ненормализуемом телефоне или временном сбое upsert (снимок
-    // имени/телефона все равно обновляется).
-    let clientId: string | null = null
+    // Заново связываем клиента (телефон мог измениться). null — телефона нет, undefined —
+    // временный сбой: его нельзя путать с «клиента нет», иначе правка отвязала бы запись.
+    let clientId: string | null | undefined
     try {
       const up = await upsertClient(booking.phone, booking.name)
       clientId = up.client?.id ?? null
-    } catch {
-      /* оставляем null */
+    } catch (err) {
+      baseLogger.warn(
+        {
+          event: 'booking.client_upsert_failed',
+          request_id: requestId,
+          message: errorMessage(err),
+        },
+        'Client upsert failed — booking updated without relinking',
+      )
     }
     // Best-effort повторная связь с машиной только на чтение: находит лишь машину, уже
     // лежащую в `client_cars` (без upsert — PATCH не должен копить строки машин). null
-    // без клиента, при сбое или ненайденной машине; истиной остается снимок.
+    // без клиента или при ненайденной машине, undefined при сбое; истиной остается снимок.
     const carId = clientId
-      ? await selectCarId(clientId, booking.car, booking.plate ?? '').catch(() => null)
-      : null
+      ? await selectCarId(clientId, booking.car, booking.plate ?? '').catch(() => undefined)
+      : clientId
     const updated = await updateBooking(id, booking, clientId, carId, auditActor(c.get('user')))
     if (!updated) {
       return notFound(c)
