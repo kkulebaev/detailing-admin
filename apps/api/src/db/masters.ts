@@ -1,5 +1,6 @@
 import { and, eq, inArray, sql } from 'drizzle-orm'
 import { getDb } from './client.js'
+import { mapConstraints } from './constraints.js'
 import { masters, users, type Master } from './schema.js'
 
 type MasterMutationError =
@@ -90,20 +91,28 @@ async function nextPosition(): Promise<number> {
   return max + 1
 }
 
+const TAKEN = {
+  masters_name_unique: () => new MasterError('duplicate_name'),
+  masters_user_id_active_uq: () => new MasterError('duplicate_user'),
+}
+
 export async function createMaster(input: MasterInput): Promise<Master> {
   const db = getDb()
   await assertNameFree(input.name)
   await assertUserLinkable(input.userId)
 
   const position = await nextPosition()
-  const [row] = await db
-    .insert(masters)
-    .values({
-      name: input.name,
-      userId: input.userId,
-      position,
-    })
-    .returning()
+  const [row] = await mapConstraints(
+    db
+      .insert(masters)
+      .values({
+        name: input.name,
+        userId: input.userId,
+        position,
+      })
+      .returning(),
+    TAKEN,
+  )
   return row
 }
 
@@ -118,11 +127,14 @@ export async function updateMaster(id: number, patch: MasterPatch): Promise<Mast
   if (patch.name !== undefined) await assertNameFree(patch.name, id)
   await assertUserLinkable(patch.userId, id)
 
-  const [row] = await db
-    .update(masters)
-    .set(patch)
-    .where(and(eq(masters.id, id), eq(masters.archived, false)))
-    .returning()
+  const [row] = await mapConstraints(
+    db
+      .update(masters)
+      .set(patch)
+      .where(and(eq(masters.id, id), eq(masters.archived, false)))
+      .returning(),
+    TAKEN,
+  )
   if (!row) throw new MasterError('not_found')
   return row
 }

@@ -58,7 +58,13 @@ function makeFakeDb(opts: {
       return c
     }
     c.then = (res: (v: unknown) => unknown, rej?: (e: unknown) => unknown) =>
-      Promise.resolve(resolve()).then(res, rej)
+      Promise.resolve()
+        .then(resolve)
+        .then((v) => {
+          if (v instanceof Error) throw v
+          return v
+        })
+        .then(res, rej)
     return c
   }
 
@@ -120,6 +126,35 @@ describe('createMaster (T2)', () => {
       name: 'Новый Мастер',
       position: 5,
     })
+  })
+})
+
+// Так Drizzle оборачивает ошибку postgres-js.
+const violation = (constraint: string) =>
+  new Error('Failed query', {
+    cause: Object.assign(new Error('violates constraint'), { constraint_name: constraint }),
+  })
+
+describe('гонка двух сохранений', () => {
+  const userId = '0b3c6f0e-6f8b-4a8e-9d2f-1c2b3a4d5e6f'
+  const create = (constraint: string) => {
+    const { db } = makeFakeDb({
+      selectResults: [[], [{ id: userId }], [], [{ max: 0 }]],
+      insertResults: [violation(constraint)],
+    })
+    _setDbForTest(db)
+    return createMaster({ name: 'Петр', userId })
+  }
+
+  it.each([
+    ['masters_name_unique', 'duplicate_name'],
+    ['masters_user_id_active_uq', 'duplicate_user'],
+  ])('нарушение %s становится %s', async (constraint, code) => {
+    await expect(create(constraint)).rejects.toMatchObject({ code })
+  })
+
+  it('прочие ошибки базы не маскирует', async () => {
+    await expect(create('другое')).rejects.toThrow('Failed query')
   })
 })
 
