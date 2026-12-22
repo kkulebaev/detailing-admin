@@ -2,6 +2,7 @@
 import { computed, ref, shallowRef, watch } from 'vue'
 import { Calendar as CalendarIcon, Minus, TrendingDown, TrendingUp } from '@lucide/vue'
 import IconSwap from '@/components/IconSwap.vue'
+import ProgressLine from '@/components/ProgressLine.vue'
 import type { DateRange, DateValue } from 'reka-ui'
 import { CalendarDate, getLocalTimeZone, parseDate, today } from '@internationalized/date'
 import { useMediaQuery } from '@vueuse/core'
@@ -16,6 +17,7 @@ import { formatPhone } from '@/lib/phone'
 import { buildMonthOptions, MONTH_NAMES } from '@/lib/month-options'
 import { useAnalyticsOverviewQuery } from '@/lib/queries'
 import { dayRangeParam, enumParam, useQueryParam } from '@/composables/use-query-param'
+import { usePending } from '@/composables/use-pending'
 import { useSkeleton } from '@/composables/use-skeleton'
 import type { GetApiAnalyticsOverviewParams } from '@/lib/analytics-api'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -189,7 +191,12 @@ const params = computed<GetApiAnalyticsOverviewParams>(() => ({
   granularity: granularity.value,
 }))
 
-const { data: queryData, error: queryError, asyncStatus } = useAnalyticsOverviewQuery(params)
+const {
+  data: queryData,
+  error: queryError,
+  asyncStatus,
+  isPlaceholderData,
+} = useAnalyticsOverviewQuery(params)
 
 // Скелетон только при самой первой загрузке — фоновые перезапросы оставляют
 // на экране цифры предыдущего периода (placeholderData), поэтому `loading`
@@ -197,6 +204,9 @@ const { data: queryData, error: queryError, asyncStatus } = useAnalyticsOverview
 const loading = computed(() => asyncStatus.value === 'loading' && queryData.value === undefined)
 
 const { showSkeleton, handoff } = useSkeleton(loading)
+
+// Другой период или фильтр: на экране еще прошлые данные.
+const { progress, dimmed } = usePending(isPlaceholderData)
 
 const error = computed<string | null>(() => {
   if (queryError.value) return 'Сетевая ошибка при загрузке аналитики'
@@ -424,6 +434,7 @@ const topRows = computed<AnalyticsTopClient[]>(() => clients.value?.topBySum ?? 
 
 <template>
   <div class="text-foreground p-2 sm:p-8">
+    <ProgressLine :active="progress" label="Обновление данных" />
     <header class="mb-6 flex flex-wrap items-start justify-between gap-4">
       <h1 class="text-2xl font-semibold">Аналитика</h1>
     </header>
@@ -476,7 +487,11 @@ const topRows = computed<AnalyticsTopClient[]>(() => clients.value?.topBySum ?? 
       <!-- Подписи и обвязка карточек известны заранее, поэтому стоят сразу, а скелетоном
            подменяются только данные: высота страницы от загрузки не зависит. -->
       <!-- Ряд KPI -->
-      <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div
+        class="grid grid-cols-2 gap-4 transition-opacity duration-200 lg:grid-cols-4"
+        :class="{ 'opacity-60': dimmed }"
+        :aria-busy="dimmed"
+      >
         <Card>
           <CardHeader>
             <CardDescription>Выручка</CardDescription>
@@ -560,7 +575,11 @@ const topRows = computed<AnalyticsTopClient[]>(() => clients.value?.topBySum ?? 
             </Tabs>
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent
+          class="transition-opacity duration-200"
+          :class="{ 'opacity-60': dimmed }"
+          :aria-busy="dimmed"
+        >
           <Skeleton v-if="showSkeleton" class="h-80 w-full" />
           <div v-else-if="series.length" class="relative" :class="{ 'handoff-in': handoff }">
             <ChartContainer :config="chartConfig" class="h-80" cursor>
@@ -639,7 +658,11 @@ const topRows = computed<AnalyticsTopClient[]>(() => clients.value?.topBySum ?? 
         <CardHeader>
           <CardTitle>Клиенты</CardTitle>
         </CardHeader>
-        <CardContent class="space-y-6">
+        <CardContent
+          class="space-y-6 transition-opacity duration-200"
+          :class="{ 'opacity-60': dimmed }"
+          :aria-busy="dimmed"
+        >
           <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
             <div>
               <p class="text-sm text-muted-foreground">Всего</p>

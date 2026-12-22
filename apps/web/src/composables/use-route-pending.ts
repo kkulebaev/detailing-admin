@@ -1,6 +1,6 @@
-import { computed, onScopeDispose, ref } from 'vue'
+import { onScopeDispose, ref } from 'vue'
 import { isNavigationFailure, NavigationFailureType, useRouter } from 'vue-router'
-import { useDelayedFlag } from '@/composables/use-delayed-flag'
+import { usePending } from '@/composables/use-pending'
 
 export function useRoutePending() {
   const router = useRouter()
@@ -21,9 +21,5 @@ export function useRoutePending() {
   ]
   onScopeDispose(() => stops.forEach((stop) => stop()))
 
-  const progress = useDelayedFlag(navigating)
-  // Полоса доживает свой минимум, а готовую страницу затемнять уже нельзя.
-  const dimmed = computed(() => navigating.value && progress.value)
-
-  return { progress, dimmed }
+  return usePending(navigating)
 }

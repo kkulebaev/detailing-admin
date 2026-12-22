@@ -5,7 +5,7 @@ import { RouterView, useRoute, useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
 import { Toaster } from '@/components/ui/sonner'
 import AppLayout from '@/components/AppLayout.vue'
-import RouteProgress from '@/components/RouteProgress.vue'
+import ProgressLine from '@/components/ProgressLine.vue'
 import { useLinkPrefetch } from '@/composables/use-link-prefetch'
 import { useRoutePending } from '@/composables/use-route-pending'
 
@@ -27,7 +27,7 @@ useRouter().onError(() => {
 <template>
   <ConfigProvider :scroll-body="false">
     <Toaster position="top-center" rich-colors />
-    <RouteProgress :active="progress" />
+    <ProgressLine :active="progress" label="Загрузка страницы" />
     <AppLayout v-if="!isPublic" :dimmed="dimmed">
       <RouterView />
     </AppLayout>

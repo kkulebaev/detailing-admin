@@ -50,6 +50,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useOffsetPagination } from '@/composables/use-offset-pagination'
 import { useDeleteConfirm } from '@/composables/use-delete-confirm'
 import { useDebouncedSearch } from '@/composables/use-debounced-search'
+import { usePending } from '@/composables/use-pending'
 import { useSkeleton } from '@/composables/use-skeleton'
 import {
   isIsoDay,
@@ -61,6 +62,7 @@ import {
   type QueryParamOptions,
 } from '@/composables/use-query-param'
 import IconSwap from '@/components/IconSwap.vue'
+import ProgressLine from '@/components/ProgressLine.vue'
 import BookingDetailsDialog from './BookingDetailsDialog.vue'
 import DeletedBookingsDialog from './DeletedBookingsDialog.vue'
 import BookingJournalDialog from './BookingJournalDialog.vue'
@@ -453,7 +455,12 @@ watchFilters([monthKey, dayCal, masterFilter, readinessFilter, searchDebounced, 
   resetToFirstPage()
 })
 
-const { data: queryData, error: queryError, asyncStatus } = useBookingsQuery(params)
+const {
+  data: queryData,
+  error: queryError,
+  asyncStatus,
+  isPlaceholderData,
+} = useBookingsQuery(params)
 
 const items = computed<BookingRow[]>(() => {
   const r = queryData.value
@@ -471,6 +478,9 @@ keepWithin(total)
 const loading = computed(() => asyncStatus.value === 'loading' && queryData.value === undefined)
 
 const { showSkeleton, handoff } = useSkeleton(loading)
+
+// Другой период или фильтр: на экране еще прошлые данные.
+const { progress, dimmed } = usePending(isPlaceholderData)
 
 const error = computed<string | null>(() => {
   if (queryError.value) return 'Сетевая ошибка при загрузке записей'
@@ -664,6 +674,7 @@ function formatCreatedAt(iso: string): string {
   <!-- Мобильный: обычный поток страницы (строк влезает мало — пусть прокручивается вся страница).
        md+: flex-колонка фиксированной высоты, чтобы прокручивались только строки внутри. -->
   <div class="text-foreground p-2 sm:p-8 md:flex md:h-svh md:flex-col">
+    <ProgressLine :active="progress" label="Обновление данных" />
     <div class="md:flex md:min-h-0 md:flex-1 md:flex-col">
       <header class="mb-6 shrink-0 flex flex-wrap items-start justify-between gap-4">
         <h1 class="text-2xl font-semibold">Записи</h1>
@@ -972,7 +983,11 @@ function formatCreatedAt(iso: string): string {
             <TableHead v-if="canEdit" class="px-4 text-right">Действия</TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody :class="{ handoff }">
+        <TableBody
+          class="transition-opacity duration-200"
+          :class="{ handoff, 'opacity-60': dimmed }"
+          :aria-busy="dimmed"
+        >
           <BookingsSkeletonRows
             v-if="showSkeleton"
             :compact="compact"

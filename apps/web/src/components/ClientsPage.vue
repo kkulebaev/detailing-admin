@@ -28,6 +28,7 @@ import { useClientsQuery, useInvalidateClients } from '@/lib/queries'
 import { useOffsetPagination } from '@/composables/use-offset-pagination'
 import { useDeleteConfirm } from '@/composables/use-delete-confirm'
 import { useDebouncedSearch } from '@/composables/use-debounced-search'
+import { usePending } from '@/composables/use-pending'
 import { useSkeleton } from '@/composables/use-skeleton'
 import {
   enumParam,
@@ -37,6 +38,7 @@ import {
   watchFilters,
 } from '@/composables/use-query-param'
 import IconSwap from '@/components/IconSwap.vue'
+import ProgressLine from '@/components/ProgressLine.vue'
 import ClientFormDialog from './ClientFormDialog.vue'
 import ClientDetailDialog from './ClientDetailDialog.vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -127,7 +129,12 @@ watchFilters([searchDebounced, sort, dir], () => {
   resetToFirstPage()
 })
 
-const { data: queryData, error: queryError, asyncStatus } = useClientsQuery(params)
+const {
+  data: queryData,
+  error: queryError,
+  asyncStatus,
+  isPlaceholderData,
+} = useClientsQuery(params)
 const invalidateClients = useInvalidateClients()
 
 // ── Карточка клиента (Sheet, управляемый маршрутом) ─────────────────────────
@@ -166,6 +173,9 @@ keepWithin(total)
 const loading = computed(() => asyncStatus.value === 'loading' && queryData.value === undefined)
 
 const { showSkeleton, handoff } = useSkeleton(loading)
+
+// Другой период или фильтр: на экране еще прошлые данные.
+const { progress, dimmed } = usePending(isPlaceholderData)
 
 const error = computed<string | null>(() => {
   if (queryError.value) return 'Сетевая ошибка при загрузке клиентов'
@@ -306,6 +316,7 @@ const {
   <!-- Мобильный: обычный поток страницы (строк влезает мало — пусть прокручивается вся страница).
        md+: flex-колонка фиксированной высоты, чтобы прокручивались только строки внутри. -->
   <div class="text-foreground p-2 sm:p-8 md:flex md:h-svh md:flex-col">
+    <ProgressLine :active="progress" label="Обновление данных" />
     <DefineEmptyBody>
       <EmptyHeader>
         <EmptyMedia variant="icon">
@@ -429,7 +440,11 @@ const {
             <TableHead class="px-4 text-right">Действия</TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody :class="{ handoff }">
+        <TableBody
+          class="transition-opacity duration-200"
+          :class="{ handoff, 'opacity-60': dimmed }"
+          :aria-busy="dimmed"
+        >
           <template v-if="showSkeleton">
             <TableRow v-for="i in 10" :key="i" aria-hidden="true">
               <TableCell class="px-4"><SkeletonLine class="w-5" /></TableCell>
@@ -562,7 +577,12 @@ const {
              поэтому копирование живет в самой карточке клиента, а список машин
              просто перечислен и обрезан по ширине. Кнопки правки и удаления
              остаются: в карточке клиента их нет. -->
-        <div v-else :class="{ handoff }">
+        <div
+          v-else
+          class="transition-opacity duration-200"
+          :class="{ handoff, 'opacity-60': dimmed }"
+          :aria-busy="dimmed"
+        >
           <div
             v-for="row in data"
             :key="row.id"

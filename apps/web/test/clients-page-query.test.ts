@@ -11,6 +11,7 @@ const state = await vi.hoisted(async () => {
   return {
     params: null as ComputedRef<GetApiClientsParams> | null,
     total: ref(1),
+    isPlaceholderData: ref(false),
   }
 })
 
@@ -35,6 +36,7 @@ vi.mock('@/lib/queries', async () => {
         })),
         error: ref(null),
         asyncStatus: ref('idle'),
+        isPlaceholderData: computed(() => state.isPlaceholderData.value),
       }
     },
     useInvalidateClients: () => vi.fn(),
@@ -126,6 +128,27 @@ describe('ClientsPage — строка таблицы', () => {
     await userEvent.keyboard(' ')
 
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/clients/c1'))
+  })
+})
+
+describe('ClientsPage — ожидание', () => {
+  afterEach(() => {
+    state.isPlaceholderData.value = false
+  })
+
+  it('приглушает прошлые строки, пока грузится новый список', async () => {
+    await page.viewport(1280, 800)
+    await mountAt('/clients')
+    const progress = page.getByRole('progressbar', { name: 'Обновление данных' })
+    await expect.element(progress).not.toBeInTheDocument()
+
+    state.isPlaceholderData.value = true
+    await expect.element(progress).toBeInTheDocument()
+    await expect.element(page.getByRole('rowgroup').last()).toHaveAttribute('aria-busy', 'true')
+
+    state.isPlaceholderData.value = false
+    await expect.element(page.getByRole('rowgroup').last()).toHaveAttribute('aria-busy', 'false')
+    await expect.element(progress).not.toBeInTheDocument()
   })
 })
 

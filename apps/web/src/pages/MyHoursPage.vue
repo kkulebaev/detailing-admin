@@ -16,6 +16,7 @@ import { formatAmount, formatSigned } from '@/lib/money'
 import { formatIsoDate } from '@/lib/date'
 import { formatEntryAmount, formatHours } from '@/lib/salary-format'
 import WorkHoursFormDialog from '@/components/WorkHoursFormDialog.vue'
+import ProgressLine from '@/components/ProgressLine.vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import ConfirmDeleteDialog from '@/components/ConfirmDeleteDialog.vue'
 import MonthSelect from '@/components/MonthSelect.vue'
@@ -25,6 +26,7 @@ import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/ca
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import SkeletonLine from '@/components/SkeletonLine.vue'
 import LoadingText from '@/components/LoadingText.vue'
+import { usePending } from '@/composables/use-pending'
 import { useSkeleton } from '@/composables/use-skeleton'
 import { boneWidth } from '@/lib/bone-width'
 
@@ -34,7 +36,12 @@ const month = ref(currentMonthKey())
 useQueryParam('month', month, monthParam(monthOptions, currentMonthKey))
 
 const invalidateMySalary = useInvalidateMySalary()
-const { data: queryData, error: queryError, asyncStatus } = useMySalaryQuery(month)
+const {
+  data: queryData,
+  error: queryError,
+  asyncStatus,
+  isPlaceholderData,
+} = useMySalaryQuery(month)
 
 const salary = computed(() => {
   const r = queryData.value
@@ -53,6 +60,9 @@ const loading = computed(
   () => asyncStatus.value === 'loading' && queryData.value === undefined && !queryError.value,
 )
 const { showSkeleton, handoff } = useSkeleton(loading)
+
+// Другой период или фильтр: на экране еще прошлые данные.
+const { progress, dimmed } = usePending(isPlaceholderData)
 
 const selfWindow = computed(() =>
   salary.value
@@ -118,6 +128,7 @@ const {
 
 <template>
   <div class="text-foreground p-2 sm:p-8">
+    <ProgressLine :active="progress" label="Обновление данных" />
     <div class="mx-auto max-w-2xl">
       <header class="mb-6">
         <h1 class="text-2xl font-semibold">Мои часы</h1>
@@ -162,7 +173,11 @@ const {
           Ставка еще не задана — внести часы можно будет после того, как администратор ее укажет
         </p>
 
-        <section class="mb-6 grid grid-cols-2 gap-3">
+        <section
+          class="mb-6 grid grid-cols-2 gap-3 transition-opacity duration-200"
+          :class="{ 'opacity-60': dimmed }"
+          :aria-busy="dimmed"
+        >
           <Card>
             <CardHeader class="p-3">
               <CardDescription>Часы</CardDescription>
@@ -261,7 +276,12 @@ const {
             <Inbox class="size-4" /> Нет часов и выплат за месяц
           </div>
 
-          <ul v-else class="divide-y rounded-md border" :class="{ handoff }">
+          <ul
+            v-else
+            class="divide-y rounded-md border transition-opacity duration-200"
+            :class="{ handoff, 'opacity-60': dimmed }"
+            :aria-busy="dimmed"
+          >
             <li
               v-for="entry in [...salary.entries].reverse()"
               :key="`${entry.kind}-${entry.id}`"

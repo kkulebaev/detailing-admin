@@ -40,6 +40,7 @@ vi.mock('@/lib/queries', async () => {
         data: ref({ ok: true, items: ROWS, total: 30 }),
         error: ref(null),
         asyncStatus: ref('idle'),
+        isPlaceholderData: ref(false),
       }
     },
     useMastersQuery: () => ({ data: ref(undefined) }),

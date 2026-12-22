@@ -15,6 +15,7 @@ import { useSalariesQuery, useInvalidateSalaries, useInvalidateSalaryEntries } f
 import { buildMonthOptions, currentMonthKey, formatMonthAccusative } from '@/lib/month-options'
 import { monthParam, useQueryParam } from '@/composables/use-query-param'
 import { useDeleteConfirm } from '@/composables/use-delete-confirm'
+import { usePending } from '@/composables/use-pending'
 import { useSkeleton } from '@/composables/use-skeleton'
 import { formatAmount, formatSigned } from '@/lib/money'
 import { formatIsoDate } from '@/lib/date'
@@ -25,6 +26,7 @@ import RateFormDialog from './RateFormDialog.vue'
 import WorkHoursFormDialog from './WorkHoursFormDialog.vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import ConfirmDeleteDialog from '@/components/ConfirmDeleteDialog.vue'
+import ProgressLine from '@/components/ProgressLine.vue'
 import MonthSelect from '@/components/MonthSelect.vue'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
@@ -56,7 +58,12 @@ useQueryParam('month', month, monthParam(monthOptions, currentMonthKey))
 const invalidateSalaries = useInvalidateSalaries()
 const invalidateSalaryEntries = useInvalidateSalaryEntries()
 
-const { data: queryData, error: queryError, asyncStatus } = useSalariesQuery(month)
+const {
+  data: queryData,
+  error: queryError,
+  asyncStatus,
+  isPlaceholderData,
+} = useSalariesQuery(month)
 
 const rows = computed<SalaryRow[]>(() => {
   const r = queryData.value
@@ -76,6 +83,9 @@ const monthTotal = computed(() => rows.value.reduce((acc, r) => acc + r.total, 0
 const loading = computed(() => asyncStatus.value === 'loading' && queryData.value === undefined)
 
 const { showSkeleton, handoff } = useSkeleton(loading)
+
+// Другой период или фильтр: на экране еще прошлые данные.
+const { progress, dimmed } = usePending(isPlaceholderData)
 
 const isEmpty = computed(
   () =>
@@ -264,13 +274,18 @@ function entryNoun(entry: SalaryEntry): string {
 
 <template>
   <div class="text-foreground p-2 sm:p-8 md:flex md:h-svh md:flex-col">
+    <ProgressLine :active="progress" label="Обновление данных" />
     <div class="md:flex md:min-h-0 md:flex-1 md:flex-col">
       <header class="mb-6 shrink-0 flex flex-wrap items-start justify-between gap-4">
         <h1 class="text-2xl font-semibold">Зарплаты</h1>
 
         <!-- Подпись берется из `dataMonth`, а не `month`: пока на экране еще прошлый
              месяц, она говорит, к какому месяцу относится это число. -->
-        <div v-if="!error" class="flex flex-col items-end gap-1">
+        <div
+          v-if="!error"
+          class="flex flex-col items-end gap-1 transition-opacity duration-200"
+          :class="{ 'opacity-60': dimmed }"
+        >
           <span class="text-xs text-muted-foreground">
             Всего к выплате<template v-if="dataMonth">
               за {{ formatMonthAccusative(dataMonth) }}</template
@@ -347,7 +362,11 @@ function entryNoun(entry: SalaryEntry): string {
             <TableHead class="px-4 text-right">Действия</TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody :class="{ handoff }">
+        <TableBody
+          class="transition-opacity duration-200"
+          :class="{ handoff, 'opacity-60': dimmed }"
+          :aria-busy="dimmed"
+        >
           <template v-if="showSkeleton">
             <TableRow v-for="i in 6" :key="i" class="border-t-2 border-t-border" aria-hidden="true">
               <TableCell class="px-4"><SkeletonLine :class="boneWidth(i)" /></TableCell>
@@ -522,7 +541,12 @@ function entryNoun(entry: SalaryEntry): string {
           </EmptyHeader>
         </Empty>
 
-        <div v-else :class="{ handoff }">
+        <div
+          v-else
+          class="transition-opacity duration-200"
+          :class="{ handoff, 'opacity-60': dimmed }"
+          :aria-busy="dimmed"
+        >
           <div
             v-for="row in rows"
             :key="row.masterId"

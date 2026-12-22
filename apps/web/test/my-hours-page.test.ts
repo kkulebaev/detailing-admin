@@ -13,7 +13,12 @@ const data = await vi.hoisted(async () => {
 vi.mock('@/lib/queries', async () => {
   const { ref } = await vi.importActual<typeof import('vue')>('vue')
   return {
-    useMySalaryQuery: () => ({ data, error: ref(null), asyncStatus: ref('idle') }),
+    useMySalaryQuery: () => ({
+      data,
+      error: ref(null),
+      asyncStatus: ref('idle'),
+      isPlaceholderData: ref(false),
+    }),
     useInvalidateMySalary: () => vi.fn(),
   }
 })
