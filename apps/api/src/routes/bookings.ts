@@ -353,7 +353,10 @@ router.use('/', async (c, next) => {
 
   const state = getBootState()
   if (state === 'ok') {
-    await next()
+    // Двойное нажатие шлет два запроса с одним ключом: второй ждет первого и берет его
+    // ответ из кэша, иначе оба дописали бы строку в лист.
+    const key = c.req.header('Idempotency-Key')
+    await (key ? idempotency.withKeyLock(key, next) : next())
     return
   }
 

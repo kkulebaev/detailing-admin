@@ -32,6 +32,20 @@ export function delete_(key: string): void {
   cache.delete(key)
 }
 
+const locks = new Map<string, Promise<void>>()
+
+/** Выполняет `fn` с одним ключом строго по очереди. */
+export async function withKeyLock(key: string, fn: () => Promise<void>): Promise<void> {
+  const run = (locks.get(key) ?? Promise.resolve()).then(fn)
+  const settled = run.catch(() => {})
+  locks.set(key, settled)
+  try {
+    await run
+  } finally {
+    if (locks.get(key) === settled) locks.delete(key)
+  }
+}
+
 /** Очищает кэш — только для тестов. */
 export function _clearForTest(): void {
   cache.clear()

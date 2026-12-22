@@ -184,6 +184,32 @@ describe('POST /api/bookings', () => {
     expect(vi.mocked(appendBooking)).toHaveBeenCalledTimes(1)
   })
 
+  it('два одновременных запроса с одним ключом дописывают в лист одну строку', async () => {
+    const headers = { 'Idempotency-Key': 'double-tap' }
+    const responses = await Promise.all([
+      post(app, VALID_PAYLOAD, headers),
+      post(app, VALID_PAYLOAD, headers),
+    ])
+    const bodies = await Promise.all(responses.map((r) => r.json()))
+    expect(bodies.map((b) => b.idempotent)).toEqual([false, true])
+    expect(vi.mocked(appendBooking)).toHaveBeenCalledTimes(1)
+  })
+
+  it('после сбоя Sheets ждавший запрос с тем же ключом пробует сам', async () => {
+    vi.mocked(appendBooking).mockResolvedValueOnce({
+      ok: false,
+      latencyMs: 5,
+      statusCode: 503,
+      message: 'down',
+    })
+    const headers = { 'Idempotency-Key': 'double-tap-fail' }
+    const responses = await Promise.all([
+      post(app, VALID_PAYLOAD, headers),
+      post(app, VALID_PAYLOAD, headers),
+    ])
+    expect(responses.map((r) => r.status).toSorted()).toEqual([201, 502])
+  })
+
   it('разные Idempotency-Key дают два вызова Sheets', async () => {
     await post(app, VALID_PAYLOAD, { 'Idempotency-Key': 'key-a' })
     await post(app, VALID_PAYLOAD, { 'Idempotency-Key': 'key-b' })
