@@ -56,6 +56,12 @@ describe('bookingSchema', () => {
     expect(bookingSchema.safeParse({ ...validBase, services: [line] }).success).toBe(false)
   })
 
+  it('ограничивает марку вместе с номером', () => {
+    const car = 'B'.repeat(190)
+    expect(bookingSchema.safeParse({ ...validBase, car, plate: 'А123АА77' }).success).toBe(true)
+    expect(bookingSchema.safeParse({ ...validBase, car, plate: 'А123АА777' }).success).toBe(false)
+  })
+
   it('transform телефона дает канонический вид E.164', () => {
     const result = bookingSchema.safeParse({ ...validBase, phone: '8 999 123 45 67' })
     assert(result.success)

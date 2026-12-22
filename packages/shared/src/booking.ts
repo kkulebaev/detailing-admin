@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { READINESS } from './enums.js'
+import { joinCar } from './car.js'
 import { parseDdmmyyyy } from './date.js'
 import { idSchema } from './int4.js'
 import { normalizePhone } from './phone.js'
@@ -42,6 +43,8 @@ export const MAX_BOOKING_SERVICES = 100
 export const MAX_SERVICE_PRICE = 99_999_999
 export const MAX_SERVICE_QUANTITY = 99
 export const MAX_BOOKING_AMOUNT = 999_999_999
+// Колонка bookings.car хранит марку вместе с номером.
+const MAX_JOINED_CAR = 200
 
 // Строка услуги записи — снимок «как выбрали»: раздел, название и цена за единицу
 // на момент записи. `serviceId` — производная связь с прайсом; null, если услуги
@@ -122,6 +125,13 @@ export const bookingSchema = z
     carClass: carClassSchema,
   })
   .superRefine((v, ctx) => {
+    if (joinCar(v.car, v.plate).length > MAX_JOINED_CAR) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['car'],
+        message: `Марка вместе с номером длиннее ${MAX_JOINED_CAR} символов`,
+      })
+    }
     if (v.dateTo) {
       const from = parseDdmmyyyy(v.dateFrom)
       const to = parseDdmmyyyy(v.dateTo)
