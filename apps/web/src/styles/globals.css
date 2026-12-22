@@ -24,6 +24,87 @@
   --muted-foreground: oklch(0.45 0 0);
 }
 
+/* Кость скелетона. Место занято сразу, а видна она через 300 мс — столько же ждет
+   useDelayedFlag, и быстрый ответ не мигает. Блик привязан к окну, а не к элементу
+   (background-attachment), поэтому по всем костям идет одна общая волна. */
+@utility bone {
+  background-color: color-mix(in oklab, var(--primary) 9%, transparent);
+  background-image: linear-gradient(
+    100deg,
+    transparent 40%,
+    color-mix(in oklab, var(--background) 55%, transparent) 50%,
+    transparent 60%
+  );
+  background-size: 200vw 100%;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  animation:
+    bone-in 200ms ease-out 300ms backwards,
+    bone-sheen 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    background-image: none;
+    animation: bone-in 1ms 300ms backwards;
+  }
+}
+
+@keyframes bone-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes bone-sheen {
+  from {
+    background-position: -120vw 0;
+  }
+  to {
+    background-position: 20vw 0;
+  }
+}
+
+@utility handoff-in {
+  animation: handoff-in 320ms cubic-bezier(0.2, 0, 0, 1) backwards;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* Контент проступает на месте скелетона сверху вниз. Анимируется содержимое строк, а
+   не сами строки: их рамки уже стояли у скелетона и не должны моргнуть. */
+@utility handoff {
+  & > * > * {
+    @apply handoff-in;
+  }
+  & > :nth-child(2) > * {
+    animation-delay: 20ms;
+  }
+  & > :nth-child(3) > * {
+    animation-delay: 40ms;
+  }
+  & > :nth-child(4) > * {
+    animation-delay: 60ms;
+  }
+  & > :nth-child(5) > * {
+    animation-delay: 80ms;
+  }
+  & > :nth-child(6) > * {
+    animation-delay: 100ms;
+  }
+  & > :nth-child(n + 7) > * {
+    animation-delay: 120ms;
+  }
+}
+
+@keyframes handoff-in {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateY(3px);
+  }
+}
+
 /* Только прозрачность: transform на странице сдвинул бы ее fixed-панели. */
 @utility page-enter {
   & > * {
