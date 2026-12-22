@@ -21,7 +21,10 @@ import ConfirmDeleteDialog from '@/components/ConfirmDeleteDialog.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { Skeleton } from '@/components/ui/skeleton'
+import SkeletonLine from '@/components/SkeletonLine.vue'
+import SkeletonIcons from '@/components/SkeletonIcons.vue'
+import { useSkeleton } from '@/composables/use-skeleton'
+import { boneWidth } from '@/lib/bone-width'
 import {
   Table,
   TableBody,
@@ -45,6 +48,7 @@ const sections = computed<PricelistSection[]>(() => {
 })
 
 const loading = computed(() => asyncStatus.value === 'loading' && queryData.value === undefined)
+const { showSkeleton, handoff } = useSkeleton(loading)
 
 const error = computed<string | null>(() => {
   if (queryError.value) return 'Сетевая ошибка при загрузке прайс-листа'
@@ -243,8 +247,11 @@ const {
       <header class="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 class="text-2xl font-semibold">Прайс-лист</h1>
-          <p v-if="!loading && !error" class="mt-1 text-sm text-muted-foreground">
-            Разделов: {{ sections.length }} · Услуг: {{ totalServices }}
+          <p v-if="!error" class="mt-1 text-sm text-muted-foreground">
+            <SkeletonLine v-if="showSkeleton" class="w-44" />
+            <template v-else>
+              Разделов: {{ sections.length }} · Услуг: {{ totalServices }}
+            </template>
           </p>
         </div>
         <div class="flex gap-2">
@@ -290,17 +297,29 @@ const {
               <TableHead class="px-4 text-right">Действия</TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody>
-            <template v-if="loading">
-              <TableRow v-for="i in 6" :key="i">
-                <TableCell class="px-4"><Skeleton class="h-4 w-48" /></TableCell>
-                <TableCell v-for="c in CLASS_COLUMNS" :key="c" class="px-4 text-right">
-                  <Skeleton class="h-4 w-24 ml-auto" />
-                </TableCell>
-                <TableCell class="px-4 text-right"><Skeleton class="h-4 w-14 ml-auto" /></TableCell>
-                <TableCell class="px-4"><Skeleton class="h-4 w-8 md:w-40" /></TableCell>
-                <TableCell class="px-4 text-right"><Skeleton class="h-4 w-16 ml-auto" /></TableCell>
-              </TableRow>
+          <TableBody :class="{ handoff }">
+            <template v-if="showSkeleton">
+              <template v-for="group in 2" :key="group">
+                <TableRow class="bg-muted/30 hover:bg-muted/30" aria-hidden="true">
+                  <TableHead colspan="8" class="px-4 text-xs">
+                    <div class="flex items-center justify-between gap-2">
+                      <SkeletonLine class="w-32" />
+                      <div class="flex items-center gap-1"><SkeletonIcons :count="3" /></div>
+                    </div>
+                  </TableHead>
+                </TableRow>
+                <TableRow v-for="i in 5" :key="i" class="align-top" aria-hidden="true">
+                  <TableCell class="px-4"><SkeletonLine :class="boneWidth(i + group)" /></TableCell>
+                  <TableCell v-for="c in CLASS_COLUMNS" :key="c" class="px-4">
+                    <SkeletonLine class="ml-auto w-16" />
+                  </TableCell>
+                  <TableCell class="px-4"><SkeletonLine class="ml-auto w-14" /></TableCell>
+                  <TableCell class="px-4 text-xs"><SkeletonLine class="w-8 md:w-40" /></TableCell>
+                  <TableCell class="px-4 text-right">
+                    <div class="inline-flex gap-1"><SkeletonIcons :count="2" /></div>
+                  </TableCell>
+                </TableRow>
+              </template>
             </template>
             <TableEmpty v-else-if="sections.length === 0" :colspan="8">
               Прайс-лист пуст
@@ -396,14 +415,16 @@ const {
            с ценами по классам сеткой 2×2 под названием. Примечание остается под
            кнопкой: у большинства услуг это несколько строк текста. -->
       <div v-else class="overflow-hidden rounded-md border border-border">
-        <template v-if="loading">
+        <!-- Разделы изначально свернуты, поэтому грузятся только их шапки. -->
+        <template v-if="showSkeleton">
           <div
-            v-for="i in 6"
+            v-for="i in 8"
             :key="i"
-            class="flex items-center gap-3 border-b border-border px-3 py-3 last:border-b-0"
+            class="flex items-center gap-1 border-b border-border bg-muted/50 py-1.5 pr-1 pl-2 last:border-b-0"
+            aria-hidden="true"
           >
-            <Skeleton class="h-4 flex-1" />
-            <Skeleton class="h-4 w-16" />
+            <div class="min-w-0 flex-1 pl-6 text-xs"><SkeletonLine :class="boneWidth(i)" /></div>
+            <SkeletonIcons :count="3" />
           </div>
         </template>
 
@@ -414,7 +435,7 @@ const {
           Прайс-лист пуст
         </p>
 
-        <template v-else>
+        <div v-else :class="{ handoff }">
           <div
             v-for="section in sections"
             :key="section.id"
@@ -524,7 +545,7 @@ const {
               </div>
             </template>
           </div>
-        </template>
+        </div>
       </div>
     </div>
 
