@@ -6,6 +6,7 @@ import {
   validationErrorSchema,
 } from './api.js'
 import { idSchema } from './int4.js'
+import { hasNoNul, NUL_ERROR } from './text.js'
 
 // Доменный объект — повторяет строку таблицы `masters` в том виде, как ее сериализует API.
 export const masterSchema = z.object({
@@ -26,6 +27,7 @@ const masterName = z
   .min(1, 'Укажите имя мастера')
   .max(120)
   .refine((v) => !/^[=+\-@]/.test(v), 'Недопустимое имя')
+  .refine(hasNoNul, NUL_ERROR)
   // Фильтр записей передает несколько мастеров одной строкой через запятую.
   .refine((v) => !v.includes(','), 'Имя не должно содержать запятую')
 

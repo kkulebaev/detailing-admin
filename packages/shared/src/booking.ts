@@ -4,6 +4,7 @@ import { joinCar } from './car.js'
 import { parseDdmmyyyy } from './date.js'
 import { idSchema } from './int4.js'
 import { normalizePhone } from './phone.js'
+import { hasNoNul, NUL_ERROR } from './text.js'
 
 function isRealDate(s: string): boolean {
   try {
@@ -125,6 +126,12 @@ export const bookingSchema = z
     carClass: carClassSchema,
   })
   .superRefine((v, ctx) => {
+    // Иначе строка дошла бы до листа, но не до базы.
+    const texts = [v.name, v.car, v.plate, v.service, v.note, v.responsible, ...v.master]
+    for (const s of v.services ?? []) texts.push(s.section, s.name)
+    if (texts.some((t) => t !== undefined && !hasNoNul(t))) {
+      ctx.addIssue({ code: 'custom', path: [], message: NUL_ERROR })
+    }
     if (joinCar(v.car, v.plate).length > MAX_JOINED_CAR) {
       ctx.addIssue({
         code: 'custom',

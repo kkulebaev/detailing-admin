@@ -1,5 +1,7 @@
 import { z } from 'zod'
+import { normalizeCarKey } from './car.js'
 import { normalizePhone } from './phone.js'
+import { hasNoNul, NUL_ERROR } from './text.js'
 import { bookingRowSchema } from './booking-row.js'
 import {
   dbUnavailableErrorSchema,
@@ -146,15 +148,27 @@ export const clientLookupResponseSchema = z.union([
 // (сохраненная строка с `id`), это форма для записи: без id, номер необязателен. db-слой
 // нормализует и дедуплицирует — здесь проверяется только непустая марка/модель.
 export const carInputSchema = z.object({
-  makeModel: z.string().trim().min(1, 'Укажите марку и модель').max(200),
-  plate: z.string().trim().max(32).default(''),
+  makeModel: z
+    .string()
+    .trim()
+    .min(1, 'Укажите марку и модель')
+    .max(200)
+    .refine(hasNoNul, NUL_ERROR),
+  plate: z
+    .string()
+    .trim()
+    .max(32)
+    .refine(hasNoNul, NUL_ERROR)
+    // Хранится в верхнем регистре, а он бывает длиннее: «ß» → «SS».
+    .refine((v) => normalizeCarKey(v, true).length <= 32, 'Слишком длинный номер')
+    .default(''),
 })
 
 export type CarInput = z.infer<typeof carInputSchema>
 
 export const clientInputSchema = z
   .object({
-    name: z.string().max(120).default(''),
+    name: z.string().max(120).refine(hasNoNul, NUL_ERROR).default(''),
     phone: z.string().min(1, 'Укажите номер телефона').max(40),
     // Семантика полной замены: присланный список авторитетен, синхронизация в БД
     // приводит строки клиента ровно к этому набору.

@@ -7,6 +7,7 @@ import {
 } from './api.js'
 import type { CarClass } from './booking.js'
 import { MAX_INT4 } from './int4.js'
+import { hasNoNul, NUL_ERROR } from './text.js'
 
 // Схемы доменных объектов — повторяют то, что API сериализует из строк Drizzle.
 
@@ -123,7 +124,7 @@ const requiredPrice = z.number().int().nonnegative().max(100_000_000)
 export const MAX_SERVICE_DURATION_MINUTES = 200 * 60
 
 export const sectionInputSchema = z.object({
-  name: z.string().trim().min(1, 'Укажите название раздела').max(120),
+  name: z.string().trim().min(1, 'Укажите название раздела').max(120).refine(hasNoNul, NUL_ERROR),
 })
 
 export type SectionInput = z.infer<typeof sectionInputSchema>
@@ -140,8 +141,8 @@ export const PRICE_CLASS_FIELDS = [
 export const serviceInputSchema = z
   .object({
     sectionId: z.number().int().positive('Выберите раздел').max(MAX_INT4),
-    name: z.string().trim().min(1, 'Укажите название услуги').max(200),
-    description: z.string().max(2000).nullable().default(null),
+    name: z.string().trim().min(1, 'Укажите название услуги').max(200).refine(hasNoNul, NUL_ERROR),
+    description: z.string().max(2000).refine(hasNoNul, NUL_ERROR).nullable().default(null),
     countable: z.boolean().default(false),
     durationMinutes: z
       .number()

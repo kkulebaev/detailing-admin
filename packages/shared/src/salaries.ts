@@ -7,6 +7,7 @@ import {
 } from './api.js'
 import { shiftIsoDate } from './date.js'
 import { idSchema } from './int4.js'
+import { hasNoNul, NUL_ERROR } from './text.js'
 
 // Строгая календарная дата ISO (YYYY-MM-DD). Regex фиксирует форму; refine
 // отсекает невозможные даты (напр. 2026-02-31): прогоняет через Date туда и обратно
@@ -26,11 +27,11 @@ export const monthSchema = z
   .string()
   .regex(/^[1-9]\d{3}-(0[1-9]|1[0-2])$/, 'Месяц должен быть в формате ГГГГ-ММ')
 
-const workHoursNote = z.string().max(500)
+const workHoursNote = z.string().max(500).refine(hasNoNul, NUL_ERROR)
 // Шаг в 15 минут сохраняет точность пересчета минуты↔часы туда и обратно в UI.
 const workHours = z.number().positive().max(24).multipleOf(0.25)
 
-const payoutNote = z.string().max(500)
+const payoutNote = z.string().max(500).refine(hasNoNul, NUL_ERROR)
 // Целые рубли со знаком. min/max попадают в OpenAPI как minimum/maximum и заодно
 // страхуют от случайно вписанной лишней цифры. Правило «не ноль» живет в refine
 // (который в спецификацию не попадает) и продублировано CHECK в БД.

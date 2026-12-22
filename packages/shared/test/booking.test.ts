@@ -56,6 +56,10 @@ describe('bookingSchema', () => {
     expect(bookingSchema.safeParse({ ...validBase, services: [line] }).success).toBe(false)
   })
 
+  it('отклоняет NUL в тексте', () => {
+    expect(bookingSchema.safeParse({ ...validBase, note: 'a\0b' }).success).toBe(false)
+  })
+
   it('ограничивает марку вместе с номером', () => {
     const car = 'B'.repeat(190)
     expect(bookingSchema.safeParse({ ...validBase, car, plate: 'А123АА77' }).success).toBe(true)

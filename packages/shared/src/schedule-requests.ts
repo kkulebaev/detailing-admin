@@ -8,6 +8,7 @@ import {
 import { shiftIsoDate } from './date.js'
 import { isoDateSchema } from './salaries.js'
 import { studioClosedErrorSchema } from './studio-hours.js'
+import { hasNoNul, NUL_ERROR } from './text.js'
 
 // Заявка — правка, а не целый график: квартала изменений хватает с запасом.
 export const SCHEDULE_REQUEST_MAX_DAYS = 93
@@ -106,7 +107,7 @@ export const scheduleRequestsResponseSchema = z.union([
 ])
 
 export const scheduleRequestRejectInputSchema = z.object({
-  comment: z.string().trim().max(500).optional(),
+  comment: z.string().trim().max(500).refine(hasNoNul, NUL_ERROR).optional(),
 })
 
 export type ScheduleRequestRejectInput = z.infer<typeof scheduleRequestRejectInputSchema>
