@@ -3,12 +3,15 @@ import type { HTMLAttributes } from "vue"
 import { reactiveOmit } from "@vueuse/core"
 import { cn } from "cn"
 
+// Vue склеивает обработчики из v-bind="componentField" и @input в массив.
+type Listener<E extends Event> = ((event: E) => void) | ((event: E) => void)[]
+
 const props = defineProps<{
   class?: HTMLAttributes["class"]
-  onInput?: (event: Event) => void
-  onKeydown?: (event: KeyboardEvent) => void
-  onPaste?: (event: ClipboardEvent) => void
-  onFocus?: (event: FocusEvent) => void
+  onInput?: Listener<Event>
+  onKeydown?: Listener<KeyboardEvent>
+  onPaste?: Listener<ClipboardEvent>
+  onFocus?: Listener<FocusEvent>
   autocomplete?: string
 } & {
   type?: string
@@ -23,7 +26,8 @@ const props = defineProps<{
   autofocus?: boolean
 }>()
 
-const nativeAttrs = reactiveOmit(props, "class")
+// Vue принимает массив обработчиков и на <input>, но в типах HTML-атрибутов его нет.
+const nativeAttrs: Record<string, unknown> = reactiveOmit(props, "class")
 
 const modelValue = defineModel<string>({ default: '' })
 </script>
