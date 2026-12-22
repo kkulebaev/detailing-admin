@@ -108,3 +108,23 @@ describe('ClientsPage — фильтры в адресе', () => {
     await expect.poll(() => router.currentRoute.value.query.page).toBe('2')
   })
 })
+
+describe('ClientsPage — строка таблицы', () => {
+  it('открывает карточку пробелом, и Vue не ругается на два обработчика клавиш', async () => {
+    // На узком экране вместо таблицы карточки.
+    await page.viewport(1280, 800)
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const router = await mountAt('/clients')
+    const row = page.getByRole('button', { name: 'Открыть карточку клиента Иван' })
+    await expect.element(row).toBeVisible()
+    expect(row.element().tagName).toBe('TR')
+    const warnings = warn.mock.calls.flat().join(' ')
+    warn.mockRestore()
+    expect(warnings).not.toContain('Invalid prop')
+
+    row.element().focus()
+    await userEvent.keyboard(' ')
+
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/clients/c1'))
+  })
+})

@@ -5,10 +5,12 @@ import { cn } from "cn"
 
 const props = defineProps<{
   class?: HTMLAttributes["class"]
-  onKeydown?: (event: KeyboardEvent) => void
+  // Массив приходит, когда на строке два обработчика: @keydown.enter и @keydown.space.
+  onKeydown?: ((event: KeyboardEvent) => void) | ((event: KeyboardEvent) => void)[]
 } & { title?: string }>()
 
-const nativeAttrs = reactiveOmit(props, "class")
+// Vue принимает массив обработчиков и на <tr>, но в типах HTML-атрибутов его нет.
+const nativeAttrs: Record<string, unknown> = reactiveOmit(props, "class")
 </script>
 
 <template>
