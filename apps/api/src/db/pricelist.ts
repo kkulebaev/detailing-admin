@@ -1,5 +1,6 @@
 import { eq, sql } from 'drizzle-orm'
 import { getDb } from './client.js'
+import { mapConstraints } from './constraints.js'
 import { sections, services, type NewService, type Section, type Service } from './schema.js'
 
 interface PricelistSection {
@@ -44,7 +45,9 @@ export async function createSection(name: string): Promise<Section> {
   const db = getDb()
   const existing = await findSectionByName(name)
   if (existing) throw new PricelistError('duplicate_name')
-  const [row] = await db.insert(sections).values({ name }).returning()
+  const [row] = await mapConstraints(db.insert(sections).values({ name }).returning(), {
+    sections_name_unique: () => new PricelistError('duplicate_name'),
+  })
   return row
 }
 
@@ -52,7 +55,12 @@ export async function updateSection(id: number, name: string): Promise<Section> 
   const db = getDb()
   const duplicate = await findSectionByName(name)
   if (duplicate && duplicate.id !== id) throw new PricelistError('duplicate_name')
-  const [row] = await db.update(sections).set({ name }).where(eq(sections.id, id)).returning()
+  const [row] = await mapConstraints(
+    db.update(sections).set({ name }).where(eq(sections.id, id)).returning(),
+    {
+      sections_name_unique: () => new PricelistError('duplicate_name'),
+    },
+  )
   if (!row) throw new PricelistError('not_found')
   return row
 }
@@ -64,7 +72,12 @@ export async function deleteSection(id: number): Promise<void> {
     .from(services)
     .where(eq(services.sectionId, id))
   if (count > 0) throw new PricelistError('has_services')
-  const result = await db.delete(sections).where(eq(sections.id, id)).returning({ id: sections.id })
+  const result = await mapConstraints(
+    db.delete(sections).where(eq(sections.id, id)).returning({ id: sections.id }),
+    {
+      services_section_id_sections_id_fk: () => new PricelistError('has_services'),
+    },
+  )
   if (result.length === 0) throw new PricelistError('not_found')
 }
 
@@ -81,7 +94,9 @@ async function ensureSectionExists(id: number): Promise<void> {
 export async function createService(input: NewService): Promise<Service> {
   const db = getDb()
   await ensureSectionExists(input.sectionId)
-  const [row] = await db.insert(services).values(input).returning()
+  const [row] = await mapConstraints(db.insert(services).values(input).returning(), {
+    services_section_id_sections_id_fk: () => new PricelistError('not_found'),
+  })
   return row
 }
 
@@ -92,7 +107,12 @@ export async function updateService(id: number, input: ServiceUpdate): Promise<S
   if (input.sectionId !== undefined) {
     await ensureSectionExists(input.sectionId)
   }
-  const [row] = await db.update(services).set(input).where(eq(services.id, id)).returning()
+  const [row] = await mapConstraints(
+    db.update(services).set(input).where(eq(services.id, id)).returning(),
+    {
+      services_section_id_sections_id_fk: () => new PricelistError('not_found'),
+    },
+  )
   if (!row) throw new PricelistError('not_found')
   return row
 }
