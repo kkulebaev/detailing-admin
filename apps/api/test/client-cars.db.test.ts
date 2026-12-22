@@ -13,6 +13,7 @@ vi.mock('../src/env.js', () => ({
   },
 }))
 
+import type { Tx } from '../src/db/audit.js'
 import { _setDbForTest, type Db } from '../src/db/client.js'
 import {
   upsertClientCar,
@@ -244,8 +245,7 @@ describe('listCarsByClientIds', () => {
 })
 
 // Фейковая транзакция для syncClientCars: select() → существующие строки; delete().where()
-// и insert().values().onConflictDoNothing() запоминают свои аргументы. transaction()
-// вызывает колбэк с этим же фейком (одного соединения достаточно).
+// и insert().values().onConflictDoNothing() запоминают свои аргументы.
 function makeSyncDb(existing: { id: string; makeModel: string; plate: string }[]) {
   const captured: {
     deleteWhere: unknown
@@ -267,18 +267,14 @@ function makeSyncDb(existing: { id: string; makeModel: string; plate: string }[]
       },
     }),
   }
-  const db = {
-    transaction: async (fn: (t: unknown) => unknown) => fn(tx),
-  } as unknown as Db
-  return { db, captured }
+  return { tx: tx as unknown as Tx, captured }
 }
 
 describe('syncClientCars', () => {
   it('вставляет недостающие нормализованные пары, когда у клиента их нет', async () => {
-    const { db, captured } = makeSyncDb([])
-    _setDbForTest(db)
+    const { tx, captured } = makeSyncDb([])
 
-    await syncClientCars(CLIENT_ID, [
+    await syncClientCars(tx, CLIENT_ID, [
       { makeModel: 'Toyota  Camry', plate: 'а 123 аа 77' },
       { makeModel: 'BMW X5', plate: '' },
     ])
@@ -290,10 +286,9 @@ describe('syncClientCars', () => {
   })
 
   it('дедуплицирует пары, которые нормализуются в один ключ', async () => {
-    const { db, captured } = makeSyncDb([])
-    _setDbForTest(db)
+    const { tx, captured } = makeSyncDb([])
 
-    await syncClientCars(CLIENT_ID, [
+    await syncClientCars(tx, CLIENT_ID, [
       { makeModel: 'Toyota Camry', plate: 'А123АА77' },
       { makeModel: 'Toyota  Camry', plate: 'а123аа77' },
     ])
@@ -304,10 +299,9 @@ describe('syncClientCars', () => {
   })
 
   it('пропускает записи с пустой маркой/моделью', async () => {
-    const { db, captured } = makeSyncDb([])
-    _setDbForTest(db)
+    const { tx, captured } = makeSyncDb([])
 
-    await syncClientCars(CLIENT_ID, [
+    await syncClientCars(tx, CLIENT_ID, [
       { makeModel: '   ', plate: 'А123АА77' },
       { makeModel: 'Kia Rio', plate: '' },
     ])
@@ -319,13 +313,12 @@ describe('syncClientCars', () => {
 
   it('удаляет больше не нужные строки и сохраняет оставшиеся (без повторного insert)', async () => {
     // Оставляем Toyota, убираем BMW, добавляем Kia.
-    const { db, captured } = makeSyncDb([
+    const { tx, captured } = makeSyncDb([
       { id: 'row-toyota', makeModel: 'Toyota Camry', plate: 'А123АА77' },
       { id: 'row-bmw', makeModel: 'BMW X5', plate: '' },
     ])
-    _setDbForTest(db)
 
-    await syncClientCars(CLIENT_ID, [
+    await syncClientCars(tx, CLIENT_ID, [
       { makeModel: 'Toyota Camry', plate: 'А123АА77' },
       { makeModel: 'Kia Rio', plate: '' },
     ])
@@ -338,24 +331,22 @@ describe('syncClientCars', () => {
   })
 
   it('идемпотентен: повторная синхронизация текущего набора ничего не вставляет и не удаляет', async () => {
-    const { db, captured } = makeSyncDb([
+    const { tx, captured } = makeSyncDb([
       { id: 'row-toyota', makeModel: 'Toyota Camry', plate: 'А123АА77' },
     ])
-    _setDbForTest(db)
 
-    await syncClientCars(CLIENT_ID, [{ makeModel: 'Toyota Camry', plate: 'А123АА77' }])
+    await syncClientCars(tx, CLIENT_ID, [{ makeModel: 'Toyota Camry', plate: 'А123АА77' }])
 
     expect(captured.insertValues).toBeNull()
     expect(captured.deleteWhere).toBeUndefined()
   })
 
   it('удаляет все строки, если передан пустой список', async () => {
-    const { db, captured } = makeSyncDb([
+    const { tx, captured } = makeSyncDb([
       { id: 'row-toyota', makeModel: 'Toyota Camry', plate: 'А123АА77' },
     ])
-    _setDbForTest(db)
 
-    await syncClientCars(CLIENT_ID, [])
+    await syncClientCars(tx, CLIENT_ID, [])
 
     expect(captured.insertValues).toBeNull()
     expect(captured.deleteWhere).toBeDefined()

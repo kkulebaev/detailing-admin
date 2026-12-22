@@ -4,6 +4,7 @@ import { normalizePhone } from '@detailing-admin/shared/phone'
 import type { Car, CarInput, ClientStats } from '@detailing-admin/shared/client'
 import { getDb } from './client.js'
 import { listCarsByClient, syncClientCars } from './client-cars.js'
+import { mapConstraints } from './constraints.js'
 import { REVENUE_READINESS } from './analytics.js'
 import { bookings, clientCars, clients, type Client } from './schema.js'
 
@@ -136,6 +137,10 @@ export async function upsertClient(phone: string, name: string): Promise<UpsertR
   return { outcome: 'unchanged', client: after ?? null }
 }
 
+const PHONE_TAKEN = { clients_phone_unique: () => new ClientError('duplicate_phone') }
+
+// Клиент и машины пишутся одной транзакцией: иначе сбой на машинах отвечал бы ошибкой,
+// оставив клиента, и повтор упирался бы в «телефон занят».
 // Возвращает сохраненного клиента вместе с его актуальными машинами (после синхронизации),
 // чтобы маршрут мог вернуть согласованный набор обратно в диалог.
 export async function createClient(
@@ -146,8 +151,14 @@ export async function createClient(
   const db = getDb()
   const [existing] = await db.select().from(clients).where(eq(clients.phone, phone)).limit(1)
   if (existing) throw new ClientError('duplicate_phone')
-  const [row] = await db.insert(clients).values({ phone, name }).returning()
-  await syncClientCars(row.id, cars)
+  const row = await mapConstraints(
+    db.transaction(async (tx) => {
+      const [inserted] = await tx.insert(clients).values({ phone, name }).returning()
+      await syncClientCars(tx, inserted.id, cars)
+      return inserted
+    }),
+    PHONE_TAKEN,
+  )
   return { client: row, cars: await listCarsByClient(row.id) }
 }
 
@@ -164,9 +175,19 @@ export async function updateClient(
     .where(and(eq(clients.phone, phone), ne(clients.id, id)))
     .limit(1)
   if (duplicate) throw new ClientError('duplicate_phone')
-  const [row] = await db.update(clients).set({ phone, name }).where(eq(clients.id, id)).returning()
-  if (!row) throw new ClientError('not_found')
-  await syncClientCars(row.id, cars)
+  const row = await mapConstraints(
+    db.transaction(async (tx) => {
+      const [updated] = await tx
+        .update(clients)
+        .set({ phone, name })
+        .where(eq(clients.id, id))
+        .returning()
+      if (!updated) throw new ClientError('not_found')
+      await syncClientCars(tx, updated.id, cars)
+      return updated
+    }),
+    PHONE_TAKEN,
+  )
   return { client: row, cars: await listCarsByClient(row.id) }
 }
 
@@ -220,6 +241,9 @@ export async function deleteClient(id: string): Promise<void> {
     .where(eq(bookings.clientId, id))
     .limit(1)
   if (linked) throw new ClientError('has_bookings')
-  const result = await db.delete(clients).where(eq(clients.id, id)).returning({ id: clients.id })
+  const result = await mapConstraints(
+    db.delete(clients).where(eq(clients.id, id)).returning({ id: clients.id }),
+    { bookings_client_id_clients_id_fk: () => new ClientError('has_bookings') },
+  )
   if (result.length === 0) throw new ClientError('not_found')
 }

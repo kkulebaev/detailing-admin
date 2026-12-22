@@ -47,7 +47,13 @@ function makeFakeDb(opts: { selectResults: unknown[]; deleteResults: unknown[] }
     c.limit = passthrough
     c.returning = passthrough
     c.then = (res: (v: unknown) => unknown, rej?: (e: unknown) => unknown) =>
-      Promise.resolve(resolve()).then(res, rej)
+      Promise.resolve()
+        .then(resolve)
+        .then((v) => {
+          if (v instanceof Error) throw v
+          return v
+        })
+        .then(res, rej)
     return c
   }
 
@@ -108,16 +114,30 @@ function makeMutationDb(opts: {
     c.values = passthrough
     c.returning = passthrough
     c.then = (res: (v: unknown) => unknown, rej?: (e: unknown) => unknown) =>
-      Promise.resolve(resolve()).then(res, rej)
+      Promise.resolve()
+        .then(resolve)
+        .then((v) => {
+          if (v instanceof Error) throw v
+          return v
+        })
+        .then(res, rej)
     return c
   }
 
-  return {
+  const db = {
     select: () => chain(() => selectQ.shift()),
     insert: () => chain(() => insertQ.shift()),
     update: () => chain(() => updateQ.shift()),
+    transaction: async (fn: (tx: unknown) => unknown) => fn(db),
   } as unknown as Db
+  return db
 }
+
+// Так Drizzle оборачивает ошибку postgres-js.
+const violation = (constraint: string) =>
+  new Error('Failed query', {
+    cause: Object.assign(new Error('violates constraint'), { constraint_name: constraint }),
+  })
 
 const ROW = {
   id: CLIENT_ID,
@@ -137,6 +157,26 @@ describe('createClient', () => {
     })
   })
 
+  it('параллельная вставка того же телефона — duplicate_phone, а не сбой', async () => {
+    _setDbForTest(
+      makeMutationDb({ selectResults: [[]], insertResults: [violation('clients_phone_unique')] }),
+    )
+    await expect(createClient('+79001234567', 'Иван', [])).rejects.toMatchObject({
+      code: 'duplicate_phone',
+    })
+  })
+
+  it('сбой на машинах откатывает клиента: ошибка выходит из транзакции', async () => {
+    const db = makeMutationDb({ selectResults: [[]], insertResults: [[ROW]] })
+    const transaction = vi.spyOn(db, 'transaction')
+    _setDbForTest(db)
+    vi.mocked(syncClientCars).mockRejectedValueOnce(new Error('cars'))
+
+    await expect(createClient('+79001234567', 'Иван', [])).rejects.toThrow('cars')
+    expect(transaction).toHaveBeenCalledTimes(1)
+    await expect(transaction.mock.results[0]!.value).rejects.toThrow('cars')
+  })
+
   it('вставляет клиента, синхронизирует машины и возвращает сверенный набор', async () => {
     _setDbForTest(makeMutationDb({ selectResults: [[]], insertResults: [[ROW]] }))
     vi.mocked(listCarsByClient).mockResolvedValueOnce([CAR])
@@ -146,7 +186,7 @@ describe('createClient', () => {
     ])
 
     expect(result).toEqual({ client: ROW, cars: [CAR] })
-    expect(vi.mocked(syncClientCars)).toHaveBeenCalledWith(CLIENT_ID, [
+    expect(vi.mocked(syncClientCars)).toHaveBeenCalledWith(expect.anything(), CLIENT_ID, [
       { makeModel: 'Toyota Camry', plate: 'А123АА77' },
     ])
   })
@@ -222,7 +262,7 @@ describe('updateClient', () => {
     ])
 
     expect(result).toEqual({ client: ROW, cars: [CAR] })
-    expect(vi.mocked(syncClientCars)).toHaveBeenCalledWith(CLIENT_ID, [
+    expect(vi.mocked(syncClientCars)).toHaveBeenCalledWith(expect.anything(), CLIENT_ID, [
       { makeModel: 'Toyota Camry', plate: 'А123АА77' },
     ])
   })
