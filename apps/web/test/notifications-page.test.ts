@@ -326,6 +326,28 @@ describe('NotificationsPage', () => {
     expect(api.invalidate).toHaveBeenCalled()
   })
 
+  it('«Прочитать все» срабатывает до ответа, а при сбое возвращает отметки', async () => {
+    api.fetchNotifications.mockResolvedValue(ok([note(2), read(1)], false, 1))
+    let fail!: (e: Error) => void
+    api.markAllNotificationsRead.mockReturnValue(new Promise((_, reject) => (fail = reject)))
+    await mountPage()
+
+    await page.getByRole('button', { name: 'Прочитать все' }).click()
+    await expect
+      .element(page.getByRole('button', { name: 'Отметить непрочитанным: Уведомление 2' }))
+      .toBeInTheDocument()
+
+    fail(new Error('network'))
+    await expect
+      .element(page.getByRole('button', { name: 'Отметить прочитанным: Уведомление 2' }))
+      .toBeInTheDocument()
+    await expect
+      .element(page.getByRole('button', { name: 'Отметить непрочитанным: Уведомление 1' }))
+      .toBeInTheDocument()
+    await expect.element(page.getByRole('button', { name: 'Прочитать все' })).toBeVisible()
+    expect(api.toastError).toHaveBeenCalledOnce()
+  })
+
   it('«Показать еще» догружает по курсору последнего id', async () => {
     api.fetchNotifications
       .mockResolvedValueOnce(ok([note(9), note(8)], true))

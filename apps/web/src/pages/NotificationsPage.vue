@@ -132,24 +132,30 @@ function toggle(n: Notification) {
   void mark(n, n.readAt ? null : new Date().toISOString())
 }
 
+// Как и `mark`, не ждет ответа. Счетчик откатываем отдельно от строк: он учитывает и
+// непрочитанные, до которых лента еще не долистана.
 async function readAll() {
   if (markingAll.value) return
   markingAll.value = true
+  const readAt = new Date().toISOString()
+  const marked = items.value.filter((n) => !n.readAt)
+  const beyondList = Math.max(0, unreadCount.value - marked.length)
+  for (const n of marked) n.readAt = readAt
+  unreadCount.value = 0
+
+  let ok = false
   try {
-    const result = await markAllNotificationsRead()
-    if (!result.ok) {
-      toast.error('Не удалось отметить уведомления')
-      return
-    }
-    const now = new Date().toISOString()
-    items.value = items.value.map((n) => (n.readAt ? n : { ...n, readAt: now }))
-    unreadCount.value = 0
-    await invalidateNotifications()
+    ok = (await markAllNotificationsRead()).ok
   } catch {
-    toast.error('Не удалось отметить уведомления')
-  } finally {
-    markingAll.value = false
+    ok = false
   }
+  if (!ok) {
+    unreadCount.value += beyondList
+    for (const n of marked) if (n.readAt === readAt) setRead(n, null)
+    toast.error('Не удалось отметить уведомления')
+  }
+  markingAll.value = false
+  await invalidateNotifications()
 }
 
 const isEmpty = computed(
