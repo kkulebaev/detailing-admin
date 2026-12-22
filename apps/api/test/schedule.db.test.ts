@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest'
+import { afterAll, describe, it, expect, vi } from 'vitest'
 
 vi.mock('../src/env.js', () => ({
   env: {
@@ -12,10 +12,14 @@ vi.mock('../src/env.js', () => ({
   },
 }))
 
+import postgres from 'postgres'
+import { drizzle } from 'drizzle-orm/postgres-js'
 import type { Db } from '../src/db/client.js'
+import * as schema from '../src/db/schema.js'
 import {
   ScheduleError,
   applyScheduleDays,
+  buildScheduleBookingsQuery,
   groupBookingsByDay,
   type ScheduleBookingRow,
 } from '../src/db/schedule.js'
@@ -74,6 +78,25 @@ describe('applyScheduleDays и режим студии', () => {
     ]).catch((e: unknown) => e)
     expect(err).toMatchObject({ code: 'studio_closed', dates: ['2026-12-31'] })
     expect(writes).toEqual([])
+  })
+})
+
+describe('buildScheduleBookingsQuery', () => {
+  // postgres() ленив: toSQL() собирает текст без подключения.
+  const sql = postgres('postgres://placeholder@localhost:5432/placeholder', { max: 1 })
+  const db = drizzle(sql, { schema })
+
+  afterAll(async () => {
+    await sql.end({ timeout: 1 })
+  })
+
+  it('отмена и неявка не занимают мастера', () => {
+    const { sql: text, params } = buildScheduleBookingsQuery(db, '2026-11-01', '2026-11-30').toSQL()
+    const placeholders = /"readiness" not in \(\$(\d+), \$(\d+)\)/.exec(text)
+    expect(placeholders?.slice(1).map((n) => params[Number(n) - 1])).toEqual([
+      'Отмена',
+      'Не приехал',
+    ])
   })
 })
 

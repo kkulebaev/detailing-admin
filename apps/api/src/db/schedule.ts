@@ -1,10 +1,11 @@
-import { and, asc, eq, gte, inArray, lte, or, sql } from 'drizzle-orm'
+import { and, asc, eq, gte, inArray, lte, notInArray, or, sql } from 'drizzle-orm'
 import {
   isoDaysBetween,
   type MasterDayBookings,
   type MasterSchedule,
   type ScheduleDayInput,
 } from '@detailing-admin/shared'
+import { NON_VISIT_READINESS } from './analytics.js'
 import type { Tx } from './audit.js'
 import { getDb, type Db } from './client.js'
 import { bookingMasters, bookings, masterSchedule, masters } from './schema.js'
@@ -93,8 +94,8 @@ export function groupBookingsByDay(
 
 // Только по связям booking_masters: у старых записей без связей их восстанавливает
 // backfill:master-ids. Архивные мастера исключены, как в listSchedule.
-export async function listScheduleBookings(from: string, to: string): Promise<MasterDayBookings[]> {
-  const rows = await getDb()
+export function buildScheduleBookingsQuery(db: Db, from: string, to: string) {
+  return db
     .select({
       id: bookings.id,
       masterId: bookingMasters.masterId,
@@ -111,12 +112,16 @@ export async function listScheduleBookings(from: string, to: string): Promise<Ma
     .where(
       and(
         eq(masters.archived, false),
+        notInArray(bookings.readiness, [...NON_VISIT_READINESS]),
         lte(bookings.dateFrom, to),
         gte(sql`coalesce(${bookings.dateTo}, ${bookings.dateFrom})`, from),
       ),
     )
     .orderBy(asc(bookings.timeFrom), asc(bookings.createdAt))
-  return groupBookingsByDay(rows, from, to)
+}
+
+export async function listScheduleBookings(from: string, to: string): Promise<MasterDayBookings[]> {
+  return groupBookingsByDay(await buildScheduleBookingsQuery(getDb(), from, to), from, to)
 }
 
 // Все или ничего: если хоть один мастер архивный или не найден, не пишется ни один
