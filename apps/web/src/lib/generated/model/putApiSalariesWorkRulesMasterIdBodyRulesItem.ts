@@ -41,7 +41,7 @@ export type PutApiSalariesWorkRulesMasterIdBodyRulesItem = {
   kind: 'fixed';
   /**
      * @items.minimum 0
-     * @items.maximum 99999999
+     * @items.maximum 100000000
      */
   fixedByClass: number[];
 };

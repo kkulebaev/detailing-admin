@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { toast } from 'vue-sonner'
-import { MAX_SERVICE_DURATION_MINUTES, servicePriceForClass } from '@detailing-admin/shared'
+import {
+  MAX_SERVICE_DURATION_MINUTES,
+  MAX_SERVICE_PRICE,
+  servicePriceForClass,
+} from '@detailing-admin/shared'
 import {
   createService,
   updateService,
@@ -105,7 +109,8 @@ function parsePrice(raw: string): ParsedPrice {
   if (trimmed.length === 0) return { ok: false, reason: 'empty' }
   if (!/^\d+$/.test(trimmed)) return { ok: false, reason: 'invalid' }
   const n = Number(trimmed)
-  if (!Number.isInteger(n) || n < 0 || n > 100_000_000) return { ok: false, reason: 'invalid' }
+  if (!Number.isInteger(n) || n < 0 || n > MAX_SERVICE_PRICE)
+    return { ok: false, reason: 'invalid' }
   return { ok: true, value: n }
 }
 

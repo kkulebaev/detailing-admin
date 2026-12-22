@@ -1,4 +1,5 @@
 import { computed, ref, type Ref } from 'vue'
+import { MAX_SERVICE_PRICE } from '@detailing-admin/shared'
 import { groupThousands, maskThousands } from '@/lib/number-mask'
 import { formatAmount } from '@/lib/money'
 import { writeMasked } from '@/lib/input-masks'
@@ -35,7 +36,7 @@ export function useDiscount(baseAmount: Ref<number>) {
       return
     }
     const caretPos = target.selectionStart ?? target.value.length
-    const { value, caret } = maskThousands(target.value, caretPos, 8)
+    const { value, caret } = maskThousands(target.value, caretPos, MAX_SERVICE_PRICE)
     writeMasked(target, value, caret)
     raw.value = value
   }

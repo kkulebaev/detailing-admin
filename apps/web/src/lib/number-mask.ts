@@ -18,10 +18,12 @@ interface MaskedNumber {
 export function maskThousands(
   rawValue: string,
   caretPos: number,
-  maxDigits = Number.POSITIVE_INFINITY,
+  max = Number.POSITIVE_INFINITY,
 ): MaskedNumber {
   const digitsBeforeCaret = rawValue.slice(0, Math.max(0, caretPos)).replace(/\D/g, '').length
-  const digits = rawValue.replace(/\D/g, '').slice(0, maxDigits)
+  let digits = rawValue.replace(/\D/g, '')
+  // Лишняя цифра не вводится, а не превращает число в предел: так видно, что поле полное.
+  while (Number(digits) > max) digits = digits.slice(0, -1)
   const value = groupThousands(digits)
 
   // Ставим каретку сразу после того же числа цифр, за которым она стояла раньше.

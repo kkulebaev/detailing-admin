@@ -162,7 +162,7 @@ describe('parseBookingServices', () => {
   })
 
   it('отказывается от строки, которую не пропустит схема записи', () => {
-    expect(parse('Химчистка: Потолок', '=100000000', 100000000)).toEqual({
+    expect(parse('Химчистка: Потолок', '=100000001', 100000001)).toEqual({
       ok: false,
       reason: 'invalid_line',
     })

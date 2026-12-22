@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { bookingServiceLineSchema, MAX_SERVICE_PRICE } from '../src/booking.js'
 import { formatServiceDuration, serviceInputSchema } from '../src/pricelist.js'
 
 const base = {
@@ -22,6 +23,17 @@ describe('serviceInputSchema.durationMinutes', () => {
 
   it.each([0, -30, 1.5, 200 * 60 + 1])('отклоняет %s', (durationMinutes) => {
     expect(serviceInputSchema.safeParse({ ...base, durationMinutes }).success).toBe(false)
+  })
+})
+
+describe('предел цены услуги', () => {
+  it.each([
+    [MAX_SERVICE_PRICE, true],
+    [MAX_SERVICE_PRICE + 1, false],
+  ])('прайс и запись одинаково относятся к цене %i', (price, ok) => {
+    const line = { serviceId: 1, section: 'Кузов', name: 'Оклейка', price, quantity: 1 }
+    expect(serviceInputSchema.shape.priceClass1Min.safeParse(price).success).toBe(ok)
+    expect(bookingServiceLineSchema.safeParse(line).success).toBe(ok)
   })
 })
 

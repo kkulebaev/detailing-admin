@@ -5,7 +5,7 @@ import {
   notFoundErrorSchema,
   validationErrorSchema,
 } from './api.js'
-import type { CarClass } from './booking.js'
+import { MAX_SERVICE_PRICE, type CarClass } from './booking.js'
 import { MAX_INT4 } from './int4.js'
 import { hasNoNul, NUL_ERROR } from './text.js'
 
@@ -118,7 +118,7 @@ export const pricelistDeleteResponseSchema = z.union([
 
 // Схемы уровня провода — без transform, чтобы orval генерировал чистые TS-типы.
 // Обработка trim и пустых строк переезжает в обработчик роута.
-const requiredPrice = z.number().int().nonnegative().max(100_000_000)
+const requiredPrice = z.number().int().nonnegative().max(MAX_SERVICE_PRICE)
 
 // Многодневные работы (оклейка, керамика) идут десятками часов, но не сотнями.
 export const MAX_SERVICE_DURATION_MINUTES = 200 * 60

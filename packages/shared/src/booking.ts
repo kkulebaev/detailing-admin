@@ -40,8 +40,8 @@ export const DEFAULT_CAR_CLASS: CarClass = 2
 export const MAX_MASTERS = 5
 
 export const MAX_BOOKING_SERVICES = 100
-// Пределы совпадают с полями пикера: цена — до 8 цифр, количество — до 99.
-export const MAX_SERVICE_PRICE = 99_999_999
+// Общий предел для прайса и записи: любую услугу из прайса должно быть можно записать.
+export const MAX_SERVICE_PRICE = 100_000_000
 export const MAX_SERVICE_QUANTITY = 99
 export const MAX_BOOKING_AMOUNT = 999_999_999
 // Колонка bookings.car хранит марку вместе с номером.

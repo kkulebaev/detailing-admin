@@ -25,7 +25,7 @@ export type GetApiBookings200ItemsItemServicesItem = {
   name: string;
   /**
      * @minimum 0
-     * @maximum 99999999
+     * @maximum 100000000
      */
   price: number;
   /**

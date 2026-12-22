@@ -6,7 +6,7 @@ import { usePricelistQuery } from '@/lib/queries'
 import { maskThousands } from '@/lib/number-mask'
 import { pluralize } from '@/lib/plural'
 import type { ServiceBreakdownRow } from '@/lib/service-breakdown'
-import { servicePriceForClass } from '@detailing-admin/shared'
+import { MAX_SERVICE_PRICE, servicePriceForClass } from '@detailing-admin/shared'
 import type { BookingServiceLine, CarClass } from '@detailing-admin/shared'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -188,7 +188,7 @@ function onDetachedPriceInput(key: number, e: Event) {
   const target = e.target
   if (!(target instanceof HTMLInputElement)) return
   const caretPos = target.selectionStart ?? target.value.length
-  const { value, caret } = maskThousands(target.value, caretPos, 8)
+  const { value, caret } = maskThousands(target.value, caretPos, MAX_SERVICE_PRICE)
   if (target.value !== value) {
     target.value = value
     target.setSelectionRange(caret, caret)
@@ -231,7 +231,7 @@ function onPriceInput(id: number, e: Event) {
   const target = e.target
   if (!(target instanceof HTMLInputElement)) return
   const caretPos = target.selectionStart ?? target.value.length
-  const { value, caret } = maskThousands(target.value, caretPos, 8)
+  const { value, caret } = maskThousands(target.value, caretPos, MAX_SERVICE_PRICE)
   if (target.value !== value) {
     target.value = value
     target.setSelectionRange(caret, caret)

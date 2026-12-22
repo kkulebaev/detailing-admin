@@ -62,7 +62,7 @@ export type PostApiBookingsBody = {
   amountFormula?: string;
   /**
      * @minimum 0
-     * @maximum 99999999
+     * @maximum 100000000
      */
   discount?: number;
   readiness?: 'Подтвердил' | 'Не ответил' | 'В работе' | 'Готова к выдаче' | 'Выдана' | 'Отмена' | 'Не приехал' | 'Оплачено' | 'Не оплачено' | '';
