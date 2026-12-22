@@ -62,12 +62,13 @@ const serviceEditing = ref<PricelistService | null>(null)
 const serviceDefaultSectionId = ref<number | null>(null)
 
 // Таблица и мобильный список показывают одни и те же кнопки раздела и услуги.
+// props объявлены явно: иначе Vue считает их атрибутами, а у шаблона нет одного корня.
 const [DefineSectionActions, ReuseSectionActions] = createReusableTemplate<{
   section: PricelistSection
-}>()
+}>({ props: { section: { type: Object, required: true } } })
 const [DefineServiceActions, ReuseServiceActions] = createReusableTemplate<{
   svc: PricelistService
-}>()
+}>({ props: { svc: { type: Object, required: true } } })
 
 type DeleteTarget =
   | { kind: 'section'; id: number; name: string }
