@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { Check, ChevronsUpDown, Minus, Plus, X } from '@lucide/vue'
 import { type PricelistSection, type PricelistService } from '@/lib/pricelist-api'
 import { usePricelistQuery } from '@/lib/queries'
+import { useDelayedFlag } from '@/composables/use-delayed-flag'
 import { maskThousands } from '@/lib/number-mask'
 import { pluralize } from '@/lib/plural'
 import type { ServiceBreakdownRow } from '@/lib/service-breakdown'
@@ -59,6 +60,7 @@ const sections = computed<PricelistSection[]>(() => {
 })
 
 const loading = computed(() => asyncStatus.value === 'loading' && queryData.value === undefined)
+const showLoading = useDelayedFlag(loading)
 
 const loadError = computed<string | null>(() => {
   if (queryError.value) return 'Сетевая ошибка при загрузке прайс-листа'
@@ -479,11 +481,11 @@ watch([sections, () => props.initialLines], applyInitialLines, { immediate: true
           :aria-label="`Услуга: ${triggerLabel}`"
           :aria-expanded="open"
           :aria-invalid="props.invalid"
-          :disabled="loading || !!loadError"
+          :disabled="loading || showLoading || !!loadError"
           class="w-full h-11 justify-between font-normal text-left"
         >
           <span :class="selectedIds.length === 0 ? 'text-muted-foreground' : ''">
-            {{ loading ? 'Загрузка прайс-листа…' : triggerLabel }}
+            {{ showLoading ? 'Загрузка прайс-листа…' : triggerLabel }}
           </span>
           <ChevronsUpDown class="size-4 opacity-50 shrink-0" />
         </Button>

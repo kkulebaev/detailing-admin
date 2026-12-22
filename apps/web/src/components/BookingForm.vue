@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch, onUnmounted, provide } from 'vue'
+import { ref, computed, watch, provide } from 'vue'
 import { onKeyStroke } from '@vueuse/core'
 import { useForm } from 'vee-validate'
 import { toTypedSchema } from '@vee-validate/zod'
@@ -35,6 +35,7 @@ import {
 } from '@/lib/service-breakdown'
 import { usePhoneInput, formatPastedPhone } from '@/composables/use-phone-input'
 import { useClientLookup } from '@/composables/use-client-lookup'
+import { useDelayedFlag } from '@/composables/use-delayed-flag'
 import { useDaysOffWarning } from '@/composables/use-days-off-warning'
 import { useMasterOptions } from '@/composables/use-master-options'
 import { useDiscount } from '@/composables/use-discount'
@@ -118,16 +119,7 @@ const {
   isLoading: clientLookupLoading,
 } = useClientLookup(phoneRaw)
 
-// Показываем спиннер с задержкой, чтобы быстрый/закэшированный поиск (<200 мс) не
-// мелькал им — состояние «ищем» видно только при реально медленном запросе.
-const showLookupSpinner = ref(false)
-let lookupSpinnerTimer: ReturnType<typeof setTimeout> | undefined
-watch(clientLookupLoading, (loading) => {
-  clearTimeout(lookupSpinnerTimer)
-  if (loading) lookupSpinnerTimer = setTimeout(() => (showLookupSpinner.value = true), 200)
-  else showLookupSpinner.value = false
-})
-onUnmounted(() => clearTimeout(lookupSpinnerTimer))
+const showLookupSpinner = useDelayedFlag(clientLookupLoading)
 
 const licensePlate = ref('')
 
