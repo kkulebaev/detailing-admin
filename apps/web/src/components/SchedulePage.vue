@@ -47,6 +47,9 @@ import {
 } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import SkeletonLine from '@/components/SkeletonLine.vue'
+import ScheduleSkeleton from '@/components/ScheduleSkeleton.vue'
+import { useSkeleton } from '@/composables/use-skeleton'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import {
   Select,
@@ -450,9 +453,10 @@ const error = computed<string | null>(() => {
   return null
 })
 
-const showSkeleton = computed(
+const loading = computed(
   () => (!dataReady.value || mastersData.value === undefined) && asyncStatus.value === 'loading',
 )
+const { showSkeleton, handoff } = useSkeleton(loading)
 </script>
 
 <template>
@@ -473,6 +477,10 @@ const showSkeleton = computed(
             </template>
           </span>
         </p>
+        <SkeletonLine
+          v-else-if="showSkeleton && studioHoursData === undefined"
+          class="mt-1 w-52 text-xs"
+        />
       </div>
       <div v-if="canEdit" class="flex shrink-0 flex-wrap gap-2">
         <template v-if="studioDays !== null">
@@ -496,9 +504,13 @@ const showSkeleton = computed(
     <div class="mb-4 flex flex-wrap items-end gap-3">
       <MonthSelect v-model="month" :options="monthOptions" />
 
-      <div v-if="!isWideScreen && masters.length > 0" class="flex w-full flex-col gap-1">
+      <div
+        v-if="!isWideScreen && (showSkeleton || masters.length > 0)"
+        class="flex w-full flex-col gap-1"
+      >
         <span class="text-xs text-muted-foreground">Мастер</span>
-        <Select v-model="selectedMasterId" @update:model-value="onMasterPicked">
+        <Skeleton v-if="masters.length === 0" class="h-8 w-full" />
+        <Select v-else v-model="selectedMasterId" @update:model-value="onMasterPicked">
           <SelectTrigger size="sm" class="w-full">
             <SelectValue />
           </SelectTrigger>
@@ -516,7 +528,14 @@ const showSkeleton = computed(
       <AlertDescription>{{ error }}</AlertDescription>
     </Alert>
 
-    <Skeleton v-else-if="showSkeleton" :class="isWideScreen ? 'h-64 w-full' : 'h-80 w-full'" />
+    <ScheduleSkeleton
+      v-else-if="showSkeleton"
+      :wide="isWideScreen"
+      :days="days"
+      :leading-blanks="leadingBlanks"
+      :master-count="masters.length || 5"
+      :with-modes="canEdit || ownMasterId !== null"
+    />
 
     <p
       v-else-if="masters.length === 0"
@@ -556,7 +575,7 @@ const showSkeleton = computed(
             <th class="px-3 py-2 text-right font-medium">Дней</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody :class="{ handoff }">
           <tr v-for="m in masters" :key="m.id" class="border-b border-border last:border-b-0">
             <!-- Свой мастер отмечен полосой, жирным именем и бейджем, без фона: фон делал строку похожей на
                  неактивную. Полоса — псевдоэлемент, потому что при border-collapse рамка
@@ -639,7 +658,11 @@ const showSkeleton = computed(
     </div>
 
     <!-- Телефон: месяц одного мастера календарем, ячейки под палец. -->
-    <div v-else-if="selectedMaster" class="rounded-md border border-border p-3">
+    <div
+      v-else-if="selectedMaster"
+      class="rounded-md border border-border p-3"
+      :class="{ handoff }"
+    >
       <div v-if="canToggle(selectedMaster.id)" class="mb-3">
         <!-- Залитый сегмент перекликается с залитыми рабочими днями: в каком режиме
              нажатие меняет график, должно быть видно сразу. -->
