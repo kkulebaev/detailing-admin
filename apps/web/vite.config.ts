@@ -1,5 +1,7 @@
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import { defineConfig, loadEnv } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 
@@ -8,6 +10,23 @@ import tailwindcss from '@tailwindcss/vite'
 // иначе прокси зациклится сам на себя.
 const DEV_SERVER_PORT = 5173
 const DEFAULT_API_PROXY_TARGET = 'http://localhost:3000'
+
+const SPLASH_HREF = '/splash.css'
+
+// Cloudflare заменяет no-cache у статики на max-age=14400, и после деплоя браузер часами
+// накладывал бы старые стили на новую разметку заставки. Файлы из public Vite не хеширует.
+function versionSplashCss(): Plugin {
+  return {
+    name: 'version-splash-css',
+    transformIndexHtml(html) {
+      const css = readFileSync(path.resolve(import.meta.dirname, 'public/splash.css'))
+      const hash = createHash('sha256').update(css).digest('hex').slice(0, 8)
+      const link = `href="${SPLASH_HREF}"`
+      if (!html.includes(link)) throw new Error(`index.html has no ${link}`)
+      return html.replace(link, `href="${SPLASH_HREF}?v=${hash}"`)
+    },
+  }
+}
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
@@ -21,7 +40,7 @@ export default defineConfig(({ mode }) => {
   }
 
   return {
-    plugins: [vue(), tailwindcss()],
+    plugins: [vue(), tailwindcss(), versionSplashCss()],
     server: {
       port: DEV_SERVER_PORT,
       proxy: {
