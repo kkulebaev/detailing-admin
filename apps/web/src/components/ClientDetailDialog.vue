@@ -13,6 +13,8 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import SkeletonLine from '@/components/SkeletonLine.vue'
+import { useSkeleton } from '@/composables/use-skeleton'
 import {
   Dialog,
   DialogContent,
@@ -81,8 +83,9 @@ watch(
 )
 onUnmounted(() => clearTimeout(entranceTimer))
 
+const { showSkeleton: loadingSkeleton, handoff } = useSkeleton(isLoading)
 const showSkeleton = computed(
-  () => isLoading.value || (detail.value !== null && !entranceDone.value),
+  () => loadingSkeleton.value || (detail.value !== null && !entranceDone.value),
 )
 
 // ── Навигация при закрытии ──────────────────────────────────────────────────
@@ -204,30 +207,35 @@ const displayName = computed(() => {
            после прихода данных, но до конца анимации появления. -->
         <div v-else-if="showSkeleton" class="space-y-6 p-4" aria-hidden="true">
           <div class="space-y-2">
-            <Skeleton class="h-4 w-20" />
-            <Skeleton class="h-4 w-48" />
+            <SkeletonLine class="w-20 text-sm" />
+            <SkeletonLine class="w-48 text-sm" />
           </div>
           <div class="grid grid-cols-2 gap-3">
-            <Skeleton v-for="i in 2" :key="i" class="h-20 w-full" />
+            <Card v-for="i in 2" :key="i">
+              <CardHeader class="p-3">
+                <SkeletonLine class="w-32 text-sm" />
+                <SkeletonLine class="w-20 text-xl" />
+              </CardHeader>
+            </Card>
           </div>
           <div class="space-y-2">
-            <Skeleton class="mb-2 h-4 w-16" />
-            <div v-for="i in 3" :key="i" class="space-y-2 rounded-md border border-border p-3">
+            <SkeletonLine class="w-16 text-sm" />
+            <div v-for="i in 3" :key="i" class="rounded-md border border-border p-3 text-sm">
               <div class="flex justify-between gap-2">
-                <Skeleton class="h-4 w-24" />
-                <Skeleton class="h-5 w-20 rounded-full" />
+                <SkeletonLine class="w-24" />
+                <Skeleton class="h-5.5 w-20 rounded-full" />
               </div>
-              <Skeleton class="h-4 w-44" />
-              <div class="flex justify-between gap-2">
-                <Skeleton class="h-4 w-28" />
-                <Skeleton class="h-4 w-16" />
+              <SkeletonLine class="mt-1 w-44 leading-snug" />
+              <div class="mt-1 flex justify-between gap-2">
+                <SkeletonLine class="w-28" />
+                <SkeletonLine class="w-16" />
               </div>
             </div>
           </div>
         </div>
 
         <!-- Контент. -->
-        <div v-else-if="detail" class="space-y-6 p-4">
+        <div v-else-if="detail" class="space-y-6 p-4" :class="{ handoff }">
           <!-- Машины -->
           <section>
             <h3 class="mb-2 text-sm font-medium text-muted-foreground">Машины</h3>

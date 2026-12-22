@@ -28,7 +28,7 @@ import { useClientsQuery, useInvalidateClients } from '@/lib/queries'
 import { useOffsetPagination } from '@/composables/use-offset-pagination'
 import { useDeleteConfirm } from '@/composables/use-delete-confirm'
 import { useDebouncedSearch } from '@/composables/use-debounced-search'
-import { useDelayedSkeleton } from '@/composables/use-delayed-skeleton'
+import { useSkeleton } from '@/composables/use-skeleton'
 import {
   enumParam,
   pageParam,
@@ -53,7 +53,9 @@ import {
   EmptyTitle,
 } from '@/components/ui/empty'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { Skeleton } from '@/components/ui/skeleton'
+import SkeletonLine from '@/components/SkeletonLine.vue'
+import SkeletonIcons from '@/components/SkeletonIcons.vue'
+import { boneWidth } from '@/lib/bone-width'
 import {
   Table,
   TableBody,
@@ -163,7 +165,7 @@ keepWithin(total)
 // прежние строки (placeholderData в useClientsQuery), поэтому `loading` тогда false.
 const loading = computed(() => asyncStatus.value === 'loading' && queryData.value === undefined)
 
-const showSkeleton = useDelayedSkeleton(loading)
+const { showSkeleton, handoff } = useSkeleton(loading)
 
 const error = computed<string | null>(() => {
   if (queryError.value) return 'Сетевая ошибка при загрузке клиентов'
@@ -427,15 +429,17 @@ const {
             <TableHead class="px-4 text-right">Действия</TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody>
+        <TableBody :class="{ handoff }">
           <template v-if="showSkeleton">
-            <TableRow v-for="i in 8" :key="i">
-              <TableCell class="px-4"><Skeleton class="h-4 w-6" /></TableCell>
-              <TableCell class="px-4"><Skeleton class="h-4 w-40" /></TableCell>
-              <TableCell class="px-4"><Skeleton class="h-4 w-32" /></TableCell>
-              <TableCell class="px-4"><Skeleton class="h-4 w-20" /></TableCell>
-              <TableCell class="px-4"><Skeleton class="h-4 w-24" /></TableCell>
-              <TableCell class="px-4 text-right"><Skeleton class="h-4 w-16 ml-auto" /></TableCell>
+            <TableRow v-for="i in 10" :key="i" aria-hidden="true">
+              <TableCell class="px-4"><SkeletonLine class="w-5" /></TableCell>
+              <TableCell class="px-4"><SkeletonLine :class="boneWidth(i)" /></TableCell>
+              <TableCell class="px-4"><SkeletonLine class="w-36" /></TableCell>
+              <TableCell class="px-4"><SkeletonLine class="w-20" /></TableCell>
+              <TableCell class="px-4"><SkeletonLine :class="boneWidth(i + 2)" /></TableCell>
+              <TableCell class="px-4 text-right">
+                <div class="inline-flex gap-1"><SkeletonIcons :count="2" /></div>
+              </TableCell>
             </TableRow>
           </template>
           <TableEmpty v-else-if="isEmpty" :colspan="COLUMN_COUNT" class="whitespace-normal">
@@ -534,10 +538,18 @@ const {
           <div
             v-for="i in 8"
             :key="i"
-            class="flex flex-col gap-2 border-b border-border px-3 py-3 last:border-b-0"
+            class="flex items-center gap-3 border-b border-border px-3 py-2.5 last:border-b-0"
+            aria-hidden="true"
           >
-            <Skeleton class="h-4 w-40" />
-            <Skeleton class="h-3.5 w-32" />
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex-1"><SkeletonLine :class="boneWidth(i)" /></div>
+                <SkeletonLine class="w-16 text-xs" />
+              </div>
+              <SkeletonLine class="w-36 text-sm" />
+              <SkeletonLine class="text-xs" :class="boneWidth(i + 2)" />
+            </div>
+            <div class="inline-flex shrink-0"><SkeletonIcons :count="2" /></div>
           </div>
         </template>
 
@@ -550,7 +562,7 @@ const {
              поэтому копирование живет в самой карточке клиента, а список машин
              просто перечислен и обрезан по ширине. Кнопки правки и удаления
              остаются: в карточке клиента их нет. -->
-        <template v-else>
+        <div v-else :class="{ handoff }">
           <div
             v-for="row in data"
             :key="row.id"
@@ -585,7 +597,7 @@ const {
               <ReuseRowActions :row="row" />
             </div>
           </div>
-        </template>
+        </div>
       </div>
 
       <TablePagination
@@ -593,7 +605,7 @@ const {
         v-model:page="page"
         :total="total"
         :items-per-page="LIMIT"
-        :disabled="loading"
+        :loading="showSkeleton"
       />
     </div>
 

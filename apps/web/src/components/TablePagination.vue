@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
 import { ChevronLeft, ChevronRight } from '@lucide/vue'
+import SkeletonLine from '@/components/SkeletonLine.vue'
 import {
   Pagination,
   PaginationContent,
@@ -15,9 +16,9 @@ const props = withDefaults(
   defineProps<{
     total: number
     itemsPerPage: number
-    disabled?: boolean
+    loading?: boolean
   }>(),
-  { disabled: false },
+  { loading: false },
 )
 
 const page = defineModel<number>('page', { required: true })
@@ -65,13 +66,14 @@ const mobileItems = computed<PaginationEntry[]>(() => {
 
 <template>
   <div class="mt-4 shrink-0 flex flex-wrap items-center justify-between gap-1.5 sm:gap-3">
-    <p class="text-sm text-muted-foreground tabular-nums">{{ rangeLabel }}</p>
+    <SkeletonLine v-if="loading" class="w-20 text-sm" />
+    <p v-else class="text-sm text-muted-foreground tabular-nums">{{ rangeLabel }}</p>
     <Pagination
       v-model:page="page"
       :items-per-page="itemsPerPage"
       :total="total"
       :sibling-count="siblingCount"
-      :disabled="disabled"
+      :disabled="loading"
       show-edges
       class="mx-0 w-auto"
     >

@@ -50,7 +50,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useOffsetPagination } from '@/composables/use-offset-pagination'
 import { useDeleteConfirm } from '@/composables/use-delete-confirm'
 import { useDebouncedSearch } from '@/composables/use-debounced-search'
-import { useDelayedSkeleton } from '@/composables/use-delayed-skeleton'
+import { useSkeleton } from '@/composables/use-skeleton'
 import {
   isIsoDay,
   isIsoMonth,
@@ -64,6 +64,7 @@ import IconSwap from '@/components/IconSwap.vue'
 import BookingDetailsDialog from './BookingDetailsDialog.vue'
 import DeletedBookingsDialog from './DeletedBookingsDialog.vue'
 import BookingJournalDialog from './BookingJournalDialog.vue'
+import BookingsSkeletonRows from './BookingsSkeletonRows.vue'
 import ReadinessPicker from './ReadinessPicker.vue'
 import FilterMultiSelect from './FilterMultiSelect.vue'
 import BookingEditDialog from './BookingEditDialog.vue'
@@ -92,7 +93,6 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
-import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table,
   TableBody,
@@ -470,7 +470,7 @@ keepWithin(total)
 // прежние строки (placeholderData в useBookingsQuery), поэтому `loading` тогда false.
 const loading = computed(() => asyncStatus.value === 'loading' && queryData.value === undefined)
 
-const showSkeleton = useDelayedSkeleton(loading)
+const { showSkeleton, handoff } = useSkeleton(loading)
 
 const error = computed<string | null>(() => {
   if (queryError.value) return 'Сетевая ошибка при загрузке записей'
@@ -972,14 +972,14 @@ function formatCreatedAt(iso: string): string {
             <TableHead v-if="canEdit" class="px-4 text-right">Действия</TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody>
-          <template v-if="showSkeleton">
-            <TableRow v-for="i in 8" :key="i">
-              <TableCell v-for="c in columnCount" :key="c" class="px-4">
-                <Skeleton class="h-4 w-full" />
-              </TableCell>
-            </TableRow>
-          </template>
+        <TableBody :class="{ handoff }">
+          <BookingsSkeletonRows
+            v-if="showSkeleton"
+            :compact="compact"
+            :can-see-amounts="canSeeAmounts"
+            :can-edit="canEdit"
+            :is-admin="isAdmin"
+          />
           <TableEmpty v-else-if="isEmpty" :colspan="columnCount" class="whitespace-normal">
             <Empty class="gap-4 p-0">
               <EmptyHeader>
@@ -1198,7 +1198,7 @@ function formatCreatedAt(iso: string): string {
         v-model:page="page"
         :total="total"
         :items-per-page="LIMIT"
-        :disabled="loading"
+        :loading="showSkeleton"
       />
     </div>
 
