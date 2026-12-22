@@ -33,7 +33,6 @@ import {
   respRequestConflict,
   respRequestNotFound,
   scheduleRequestConflict,
-  scheduleRequestInternal,
 } from './schedule-request-responses.js'
 import { shopToday } from '../shop-date.js'
 
@@ -110,19 +109,15 @@ const withdrawRoute = createRoute({
 
 const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   .openapi(listRoute, async (c) => {
-    const requestId = assignRequestId(c)
+    assignRequestId(c)
 
     const today = shopToday()
-    try {
-      const master = await findMasterByUserId(c.get('user').sub)
-      if (!master) {
-        return c.json({ ok: true as const, masterId: null, today, requests: [] }, StatusCodes.OK)
-      }
-      const requests = await listMyScheduleRequests(master.id)
-      return c.json({ ok: true as const, masterId: master.id, today, requests }, StatusCodes.OK)
-    } catch (err) {
-      return scheduleRequestInternal(c, 'me.schedule_requests.list.error', requestId, err)
+    const master = await findMasterByUserId(c.get('user').sub)
+    if (!master) {
+      return c.json({ ok: true as const, masterId: null, today, requests: [] }, StatusCodes.OK)
     }
+    const requests = await listMyScheduleRequests(master.id)
+    return c.json({ ok: true as const, masterId: master.id, today, requests }, StatusCodes.OK)
   })
   .openapi(submitRoute, async (c) => {
     const requestId = assignRequestId(c)
@@ -156,7 +151,7 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
         if (err.code === 'not_found') return rejected(c, 'not_linked')
         if (err.code === 'studio_closed') return studioClosed(c, err.dates)
       }
-      return scheduleRequestInternal(c, 'me.schedule_request.create.error', requestId, err)
+      throw err
     }
   })
   .openapi(withdrawRoute, async (c) => {
@@ -185,7 +180,7 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
         if (err.code === 'not_found') return notFound(c)
         if (err.code === 'already_decided') return scheduleRequestConflict(c, 'already_decided')
       }
-      return scheduleRequestInternal(c, 'me.schedule_request.withdraw.error', requestId, err)
+      throw err
     }
   })
 

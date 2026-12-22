@@ -24,7 +24,6 @@ import {
   respDbUnavailable,
   respInternal,
   notFound,
-  internalError,
   assignRequestId,
   idParamSchema,
 } from '../openapi.js'
@@ -70,14 +69,7 @@ function masterErrorResponse(c: Context, err: unknown) {
       )
     }
   }
-  baseLogger.error(
-    { message: err instanceof Error ? err.message : String(err) },
-    'Master mutation failed',
-  )
-  return c.json(
-    { ok: false as const, error: 'internal' as const },
-    StatusCodes.INTERNAL_SERVER_ERROR,
-  )
+  throw err
 }
 
 const respInvalidOrder = jsonResponse('Invalid reorder set', masterInvalidOrderSchema)
@@ -164,16 +156,12 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   .openapi(listMastersRoute, async (c) => {
     const requestId = assignRequestId(c)
 
-    try {
-      const rows = await listMasters()
-      baseLogger.info(
-        { event: 'masters.list', request_id: requestId, count: rows.length, status: 200 },
-        'Masters listed',
-      )
-      return c.json({ ok: true as const, masters: rows }, StatusCodes.OK)
-    } catch (err) {
-      return internalError(c, 'Masters query failed', 'masters.list.error', requestId, err)
-    }
+    const rows = await listMasters()
+    baseLogger.info(
+      { event: 'masters.list', request_id: requestId, count: rows.length, status: 200 },
+      'Masters listed',
+    )
+    return c.json({ ok: true as const, masters: rows }, StatusCodes.OK)
   })
   .openapi(createMasterRoute, async (c) => {
     const requestId = assignRequestId(c)
@@ -208,18 +196,7 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
           StatusCodes.BAD_REQUEST,
         )
       }
-      baseLogger.error(
-        {
-          event: 'masters.reorder.error',
-          request_id: requestId,
-          message: err instanceof Error ? err.message : String(err),
-        },
-        'Masters reorder failed',
-      )
-      return c.json(
-        { ok: false as const, error: 'internal' as const },
-        StatusCodes.INTERNAL_SERVER_ERROR,
-      )
+      throw err
     }
   })
   .openapi(updateMasterRoute, async (c) => {
@@ -257,14 +234,7 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
       if (err instanceof MasterError && err.code === 'not_found') {
         return notFound(c)
       }
-      baseLogger.error(
-        { message: err instanceof Error ? err.message : String(err) },
-        'Master delete failed',
-      )
-      return c.json(
-        { ok: false as const, error: 'internal' as const },
-        StatusCodes.INTERNAL_SERVER_ERROR,
-      )
+      throw err
     }
   })
 

@@ -46,7 +46,6 @@ import {
   respDbUnavailable,
   respInternal,
   notFound,
-  internalError,
   assignRequestId,
   positiveIntParam,
   idParamSchema,
@@ -69,50 +68,14 @@ const workHoursMutationOk = z.object({ ok: z.literal(true), hours: workHoursSche
 const payoutMutationOk = z.object({ ok: z.literal(true), payout: payoutSchema })
 const deleteOk = z.object({ ok: z.literal(true) })
 
-// not_found → 404, все остальное → 500. Доменные конфликты
+// not_found → 404, все остальное уходит в общий onError. Доменные конфликты
 // (no_rate в POST /hours, master_not_found в PATCH /rates) задают свой статус
 // в каждом маршруте и обрабатываются прямо на месте вызова.
 function salaryErrorFallback(c: Context, err: unknown) {
   if (err instanceof SalaryError && err.code === 'not_found') {
     return notFound(c)
   }
-  baseLogger.error(
-    { message: err instanceof Error ? err.message : String(err) },
-    'Salary mutation failed',
-  )
-  return c.json(
-    { ok: false as const, error: 'internal' as const },
-    StatusCodes.INTERNAL_SERVER_ERROR,
-  )
-}
-
-// not_found → 404; все остальное неожиданно → 500. Отдельно от
-// salaryErrorFallback, чтобы события выплат несли payout_id и собственный тег.
-// Сумма и примечание никогда не логируются.
-function payoutErrorFallback(
-  c: Context,
-  err: unknown,
-  event: string,
-  requestId: string,
-  payoutId: number,
-) {
-  if (err instanceof SalaryError && err.code === 'not_found') {
-    return notFound(c)
-  }
-  baseLogger.error(
-    {
-      event,
-      request_id: requestId,
-      payout_id: payoutId,
-      message: err instanceof Error ? err.message : String(err),
-      status: 500,
-    },
-    'Payout mutation failed',
-  )
-  return c.json(
-    { ok: false as const, error: 'internal' as const },
-    StatusCodes.INTERNAL_SERVER_ERROR,
-  )
+  throw err
 }
 
 // createdAt приходит из Drizzle как Date; для ответа сериализуем в ISO-строку
@@ -288,16 +251,12 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
     const requestId = assignRequestId(c)
 
     const { month } = c.req.valid('query')
-    try {
-      const rows = await listSalaries(month)
-      baseLogger.info(
-        { event: 'salaries.list', request_id: requestId, month, count: rows.length, status: 200 },
-        'Salaries listed',
-      )
-      return c.json({ ok: true as const, month, rows }, StatusCodes.OK)
-    } catch (err) {
-      return internalError(c, 'Salaries query failed', 'salaries.list.error', requestId, err)
-    }
+    const rows = await listSalaries(month)
+    baseLogger.info(
+      { event: 'salaries.list', request_id: requestId, month, count: rows.length, status: 200 },
+      'Salaries listed',
+    )
+    return c.json({ ok: true as const, month, rows }, StatusCodes.OK)
   })
   .openapi(setRateRoute, async (c) => {
     const requestId = assignRequestId(c)
@@ -321,37 +280,20 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
     const requestId = assignRequestId(c)
 
     const { masterId, month } = c.req.valid('query')
-    try {
-      const { hours, payouts } = await listMasterEntries(masterId, month)
-      const entries = mergeSalaryEntries(hours.map(toWire), payouts.map(payoutToWire))
-      baseLogger.info(
-        {
-          event: 'salaries.entries.list',
-          request_id: requestId,
-          master_id: masterId,
-          month,
-          count: entries.length,
-          status: 200,
-        },
-        'Salary entries listed',
-      )
-      return c.json({ ok: true as const, entries }, StatusCodes.OK)
-    } catch (err) {
-      baseLogger.error(
-        {
-          event: 'salaries.entries.list.error',
-          request_id: requestId,
-          master_id: masterId,
-          message: err instanceof Error ? err.message : String(err),
-          status: 500,
-        },
-        'Salary entries query failed',
-      )
-      return c.json(
-        { ok: false as const, error: 'internal' as const },
-        StatusCodes.INTERNAL_SERVER_ERROR,
-      )
-    }
+    const { hours, payouts } = await listMasterEntries(masterId, month)
+    const entries = mergeSalaryEntries(hours.map(toWire), payouts.map(payoutToWire))
+    baseLogger.info(
+      {
+        event: 'salaries.entries.list',
+        request_id: requestId,
+        master_id: masterId,
+        month,
+        count: entries.length,
+        status: 200,
+      },
+      'Salary entries listed',
+    )
+    return c.json({ ok: true as const, entries }, StatusCodes.OK)
   })
   .openapi(createWorkHoursRoute, async (c) => {
     const requestId = assignRequestId(c)
@@ -390,14 +332,7 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
           StatusCodes.BAD_REQUEST,
         )
       }
-      baseLogger.error(
-        { message: err instanceof Error ? err.message : String(err) },
-        'Work hours create failed',
-      )
-      return c.json(
-        { ok: false as const, error: 'internal' as const },
-        StatusCodes.INTERNAL_SERVER_ERROR,
-      )
+      throw err
     }
   })
   .openapi(updateWorkHoursRoute, async (c) => {
@@ -491,20 +426,7 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
       if (err instanceof SalaryError && err.code === 'master_not_found') {
         return notFound(c)
       }
-      baseLogger.error(
-        {
-          event: 'salaries.payout.create.error',
-          request_id: requestId,
-          master_id: masterId,
-          message: err instanceof Error ? err.message : String(err),
-          status: 500,
-        },
-        'Payout create failed',
-      )
-      return c.json(
-        { ok: false as const, error: 'internal' as const },
-        StatusCodes.INTERNAL_SERVER_ERROR,
-      )
+      throw err
     }
   })
   .openapi(updatePayoutRoute, async (c) => {
@@ -541,7 +463,7 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
       )
       return c.json({ ok: true as const, payout: payoutToWire(row) }, StatusCodes.OK)
     } catch (err) {
-      return payoutErrorFallback(c, err, 'salaries.payout.update.error', requestId, id)
+      return salaryErrorFallback(c, err)
     }
   })
   .openapi(deletePayoutRoute, async (c) => {
@@ -563,7 +485,7 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
       )
       return c.json({ ok: true as const }, StatusCodes.OK)
     } catch (err) {
-      return payoutErrorFallback(c, err, 'salaries.payout.delete.error', requestId, id)
+      return salaryErrorFallback(c, err)
     }
   })
 

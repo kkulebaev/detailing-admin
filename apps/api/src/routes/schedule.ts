@@ -41,13 +41,9 @@ import {
   respDbUnavailable,
   respInternal,
   notFound,
-  internalError,
   assignRequestId,
   studioClosed,
 } from '../openapi.js'
-
-const internal = (c: Context, event: string, requestId: string, err: unknown) =>
-  internalError(c, 'Schedule query failed', event, requestId, err)
 
 function scheduleRangeOk(from: string, to: string): boolean {
   const span = scheduleRangeDays(from, to)
@@ -194,7 +190,7 @@ const deleteClosedDayRoute = createRoute({
 
 const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   .openapi(listClosedDaysRoute, async (c) => {
-    const requestId = assignRequestId(c)
+    assignRequestId(c)
 
     const { from, to } = c.req.valid('query')
     const span = scheduleRangeDays(from, to)
@@ -210,97 +206,69 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
         StatusCodes.BAD_REQUEST,
       )
     }
-    try {
-      return c.json(
-        { ok: true as const, from, to, dates: await listClosedDays(from, to) },
-        StatusCodes.OK,
-      )
-    } catch (err) {
-      return internal(c, 'closed_days.list.error', requestId, err)
-    }
+    return c.json(
+      { ok: true as const, from, to, dates: await listClosedDays(from, to) },
+      StatusCodes.OK,
+    )
   })
   .openapi(addClosedDayRoute, async (c) => {
     const requestId = assignRequestId(c)
 
     const { from, to } = c.req.valid('json')
-    try {
-      await addClosedDays(isoDaysBetween(from, to))
-      baseLogger.info(
-        { event: 'closed_day.set', request_id: requestId, from, to, status: 200 },
-        'Closed day set',
-      )
-      return c.json({ ok: true as const }, StatusCodes.OK)
-    } catch (err) {
-      return internal(c, 'closed_day.set.error', requestId, err)
-    }
+    await addClosedDays(isoDaysBetween(from, to))
+    baseLogger.info(
+      { event: 'closed_day.set', request_id: requestId, from, to, status: 200 },
+      'Closed day set',
+    )
+    return c.json({ ok: true as const }, StatusCodes.OK)
   })
   .openapi(deleteClosedDayRoute, async (c) => {
     const requestId = assignRequestId(c)
 
     const { date } = c.req.valid('param')
-    try {
-      if (!(await deleteClosedDay(date))) {
-        return notFound(c)
-      }
-      baseLogger.info(
-        { event: 'closed_day.delete', request_id: requestId, status: 200 },
-        'Closed day removed',
-      )
-      return c.json({ ok: true as const }, StatusCodes.OK)
-    } catch (err) {
-      return internal(c, 'closed_day.delete.error', requestId, err)
+    if (!(await deleteClosedDay(date))) {
+      return notFound(c)
     }
+    baseLogger.info(
+      { event: 'closed_day.delete', request_id: requestId, status: 200 },
+      'Closed day removed',
+    )
+    return c.json({ ok: true as const }, StatusCodes.OK)
   })
   .openapi(getStudioHoursRoute, async (c) => {
-    const requestId = assignRequestId(c)
+    assignRequestId(c)
 
-    try {
-      return c.json({ ok: true as const, days: await getStudioHours() }, StatusCodes.OK)
-    } catch (err) {
-      return internal(c, 'studio_hours.get.error', requestId, err)
-    }
+    return c.json({ ok: true as const, days: await getStudioHours() }, StatusCodes.OK)
   })
   .openapi(setStudioHoursRoute, async (c) => {
     const requestId = assignRequestId(c)
 
     const { days } = c.req.valid('json')
-    try {
-      await setStudioHours(days)
-      baseLogger.info(
-        { event: 'studio_hours.set', request_id: requestId, count: days.length, status: 200 },
-        'Studio hours set',
-      )
-      const sorted = days.toSorted((a, b) => a.weekday - b.weekday)
-      return c.json({ ok: true as const, days: sorted }, StatusCodes.OK)
-    } catch (err) {
-      return internal(c, 'studio_hours.set.error', requestId, err)
-    }
+    await setStudioHours(days)
+    baseLogger.info(
+      { event: 'studio_hours.set', request_id: requestId, count: days.length, status: 200 },
+      'Studio hours set',
+    )
+    const sorted = days.toSorted((a, b) => a.weekday - b.weekday)
+    return c.json({ ok: true as const, days: sorted }, StatusCodes.OK)
   })
   .openapi(listScheduleBookingsRoute, async (c) => {
-    const requestId = assignRequestId(c)
+    assignRequestId(c)
 
     const { from, to } = c.req.valid('query')
     if (!scheduleRangeOk(from, to)) return rangeError(c)
 
-    try {
-      const days = await listScheduleBookings(from, to)
-      return c.json({ ok: true as const, from, to, days }, StatusCodes.OK)
-    } catch (err) {
-      return internal(c, 'schedule.bookings.error', requestId, err)
-    }
+    const days = await listScheduleBookings(from, to)
+    return c.json({ ok: true as const, from, to, days }, StatusCodes.OK)
   })
   .openapi(listScheduleRoute, async (c) => {
-    const requestId = assignRequestId(c)
+    assignRequestId(c)
 
     const { from, to } = c.req.valid('query')
     if (!scheduleRangeOk(from, to)) return rangeError(c)
 
-    try {
-      const schedule = await listSchedule(from, to)
-      return c.json({ ok: true as const, from, to, schedule }, StatusCodes.OK)
-    } catch (err) {
-      return internal(c, 'schedule.list.error', requestId, err)
-    }
+    const schedule = await listSchedule(from, to)
+    return c.json({ ok: true as const, from, to, schedule }, StatusCodes.OK)
   })
   .openapi(setScheduleDaysRoute, async (c) => {
     const requestId = assignRequestId(c)
@@ -320,7 +288,7 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
         }
         return notFound(c)
       }
-      return internal(c, 'schedule.days.error', requestId, err)
+      throw err
     }
   })
 

@@ -35,7 +35,6 @@ import {
   respDbUnavailable,
   respInternal,
   notFound,
-  internalError,
   assignRequestId,
   validationError,
 } from '../openapi.js'
@@ -105,14 +104,7 @@ function clientErrorFallback(c: Context, err: unknown) {
   if (err instanceof ClientError && err.code === 'not_found') {
     return notFound(c)
   }
-  baseLogger.error(
-    { message: err instanceof Error ? err.message : String(err) },
-    'Client mutation failed',
-  )
-  return c.json(
-    { ok: false as const, error: 'internal' as const },
-    StatusCodes.INTERNAL_SERVER_ERROR,
-  )
+  throw err
 }
 
 // Эти константы форм ответов сокращают шаблонный код.
@@ -230,40 +222,36 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
 router.get('/export', clientsExportHandler)
 
 router.openapi(lookupClientRoute, async (c) => {
-  const requestId = assignRequestId(c)
+  assignRequestId(c)
 
   const { phone } = c.req.valid('query')
-  try {
-    const client = await getClientByPhone(phone)
-    if (!client) return c.json({ ok: true as const, match: null }, StatusCodes.OK)
+  const client = await getClientByPhone(phone)
+  if (!client) return c.json({ ok: true as const, match: null }, StatusCodes.OK)
 
-    const [cars, stats, historyRows] = await Promise.all([
-      listCarsByClient(client.id),
-      getClientStats(client.id),
-      listBookingsByClientId(client.id, CLIENT_HISTORY_CAP),
-    ])
-    // Запрос берет на одну строку больше, чтобы отметить усечение для карточки.
-    const history = historyRows.slice(0, CLIENT_HISTORY_CAP)
-    const isAdmin = c.get('user')?.role === 'admin'
-    return c.json(
-      {
-        ok: true as const,
-        match: {
-          client: toWireClient(client, cars),
-          summary: {
-            visitCount: stats.visitCount,
-            lastVisit: stats.lastVisit,
-            ...(isAdmin ? { totalSpent: stats.totalSpent } : {}),
-            lastService: lastDeliveredService(history),
-            missed: missedBookings(history),
-          },
+  const [cars, stats, historyRows] = await Promise.all([
+    listCarsByClient(client.id),
+    getClientStats(client.id),
+    listBookingsByClientId(client.id, CLIENT_HISTORY_CAP),
+  ])
+  // Запрос берет на одну строку больше, чтобы отметить усечение для карточки.
+  const history = historyRows.slice(0, CLIENT_HISTORY_CAP)
+  const isAdmin = c.get('user')?.role === 'admin'
+  return c.json(
+    {
+      ok: true as const,
+      match: {
+        client: toWireClient(client, cars),
+        summary: {
+          visitCount: stats.visitCount,
+          lastVisit: stats.lastVisit,
+          ...(isAdmin ? { totalSpent: stats.totalSpent } : {}),
+          lastService: lastDeliveredService(history),
+          missed: missedBookings(history),
         },
       },
-      StatusCodes.OK,
-    )
-  } catch (err) {
-    return internalError(c, 'Client lookup failed', 'clients.lookup.error', requestId, err)
-  }
+    },
+    StatusCodes.OK,
+  )
 })
 
 router
@@ -271,76 +259,68 @@ router
     const requestId = assignRequestId(c)
 
     const { id } = c.req.valid('param')
-    try {
-      const client = await getClientById(id)
-      if (!client) {
-        return notFound(c)
-      }
-      // Карточка одного клиента: машины, статистика «Выдана» за все время и ограниченная
-      // история (все статусы) параллельно — без N+1 на трех чтениях.
-      const [cars, stats, historyRows] = await Promise.all([
-        listCarsByClient(id),
-        getClientStats(id),
-        listBookingsByClientId(id, CLIENT_HISTORY_CAP),
-      ])
-      const bookingsTruncated = historyRows.length > CLIENT_HISTORY_CAP
-      const bookings = (
-        bookingsTruncated ? historyRows.slice(0, CLIENT_HISTORY_CAP) : historyRows
-      ).map((r) => toBookingRow(r, { includeAmount: true }))
-      baseLogger.info(
-        {
-          event: 'clients.detail',
-          request_id: requestId,
-          client_id: id,
-          bookings: bookings.length,
-          status: 200,
-        },
-        'Client detail',
-      )
-      return c.json(
-        {
-          ok: true as const,
-          client: toWireClient(client, cars),
-          stats,
-          bookings,
-          bookingsTruncated,
-        },
-        StatusCodes.OK,
-      )
-    } catch (err) {
-      return internalError(c, 'Client detail query failed', 'clients.detail.error', requestId, err)
+    const client = await getClientById(id)
+    if (!client) {
+      return notFound(c)
     }
+    // Карточка одного клиента: машины, статистика «Выдана» за все время и ограниченная
+    // история (все статусы) параллельно — без N+1 на трех чтениях.
+    const [cars, stats, historyRows] = await Promise.all([
+      listCarsByClient(id),
+      getClientStats(id),
+      listBookingsByClientId(id, CLIENT_HISTORY_CAP),
+    ])
+    const bookingsTruncated = historyRows.length > CLIENT_HISTORY_CAP
+    const bookings = (
+      bookingsTruncated ? historyRows.slice(0, CLIENT_HISTORY_CAP) : historyRows
+    ).map((r) => toBookingRow(r, { includeAmount: true }))
+    baseLogger.info(
+      {
+        event: 'clients.detail',
+        request_id: requestId,
+        client_id: id,
+        bookings: bookings.length,
+        status: 200,
+      },
+      'Client detail',
+    )
+    return c.json(
+      {
+        ok: true as const,
+        client: toWireClient(client, cars),
+        stats,
+        bookings,
+        bookingsTruncated,
+      },
+      StatusCodes.OK,
+    )
   })
   .openapi(listClientsRoute, async (c) => {
     const requestId = assignRequestId(c)
 
     const query = c.req.valid('query')
-    try {
-      const { items: rows, total } = await listClients({
-        limit: query.limit,
-        offset: query.offset,
-        q: query.q,
-        sort: query.sort,
-        dir: query.dir,
-      })
-      // Машины каждого клиента подтягиваются одним сгруппированным запросом (≤ размера
-      // страницы id), чтобы избежать N+1; клиент без машин получает [].
-      const carsByClient = await listCarsByClientIds(rows.map((r) => r.id))
-      baseLogger.info(
-        { event: 'clients.list', request_id: requestId, count: rows.length, total, status: 200 },
-        'Clients listed',
-      )
-      return c.json(
-        {
-          ok: true as const,
-          clients: rows.map((r) => toWireClient(r, carsByClient.get(r.id) ?? [])),
-          total,
-        },
-        StatusCodes.OK,
-      )
-    } catch (err) {
-      return internalError(c, 'Clients query failed', 'clients.list.error', requestId, err)
-    }
+    const { items: rows, total } = await listClients({
+      limit: query.limit,
+      offset: query.offset,
+      q: query.q,
+      sort: query.sort,
+      dir: query.dir,
+    })
+    // Машины каждого клиента подтягиваются одним сгруппированным запросом (≤ размера
+    // страницы id), чтобы избежать N+1; клиент без машин получает [].
+    const carsByClient = await listCarsByClientIds(rows.map((r) => r.id))
+    baseLogger.info(
+      { event: 'clients.list', request_id: requestId, count: rows.length, total, status: 200 },
+      'Clients listed',
+    )
+    return c.json(
+      {
+        ok: true as const,
+        clients: rows.map((r) => toWireClient(r, carsByClient.get(r.id) ?? [])),
+        total,
+      },
+      StatusCodes.OK,
+    )
   })
   .openapi(createClientRoute, async (c) => {
     const requestId = assignRequestId(c)
@@ -416,45 +396,41 @@ async function clientsExportHandler(c: Context) {
   }
   const query = parsed.data
 
-  try {
-    const { items } = await listClients({
-      limit: EXPORT_CAP,
-      offset: 0,
-      q: query.q,
-      sort: query.sort,
-      dir: query.dir,
-    })
-    const carsByClient = await listCarsByClientIds(items.map((r) => r.id))
-    const header = ['Имя', 'Телефон', 'Добавлен', 'Машины']
-    const rows = items.map((r) => {
-      // Несколько машин соединяются через ` / `; каждая машина — «марка, госномер».
-      const cars = (carsByClient.get(r.id) ?? [])
-        .map((car) => joinCar(car.makeModel, car.plate))
-        .join(' / ')
-      return [r.name, r.phone, formatDdmmyyyy(r.createdAt), cars]
-    })
-    const csv = toCsv([header, ...rows], { delimiter: ';', bom: true })
+  const { items } = await listClients({
+    limit: EXPORT_CAP,
+    offset: 0,
+    q: query.q,
+    sort: query.sort,
+    dir: query.dir,
+  })
+  const carsByClient = await listCarsByClientIds(items.map((r) => r.id))
+  const header = ['Имя', 'Телефон', 'Добавлен', 'Машины']
+  const rows = items.map((r) => {
+    // Несколько машин соединяются через ` / `; каждая машина — «марка, госномер».
+    const cars = (carsByClient.get(r.id) ?? [])
+      .map((car) => joinCar(car.makeModel, car.plate))
+      .join(' / ')
+    return [r.name, r.phone, formatDdmmyyyy(r.createdAt), cars]
+  })
+  const csv = toCsv([header, ...rows], { delimiter: ';', bom: true })
 
-    const truncated = items.length >= EXPORT_CAP
-    baseLogger[truncated ? 'warn' : 'info'](
-      {
-        event: 'clients.export',
-        request_id: requestId,
-        count: items.length,
-        truncated,
-        status: 200,
-      },
-      truncated ? 'Clients export truncated at cap' : 'Clients exported',
-    )
+  const truncated = items.length >= EXPORT_CAP
+  baseLogger[truncated ? 'warn' : 'info'](
+    {
+      event: 'clients.export',
+      request_id: requestId,
+      count: items.length,
+      truncated,
+      status: 200,
+    },
+    truncated ? 'Clients export truncated at cap' : 'Clients exported',
+  )
 
-    const filename = `clients-${new Date().toISOString().slice(0, 10)}.csv`
-    return c.body(csv, StatusCodes.OK, {
-      'Content-Type': 'text/csv; charset=utf-8',
-      'Content-Disposition': `attachment; filename="${filename}"`,
-    })
-  } catch (err) {
-    return internalError(c, 'Clients export failed', 'clients.export.error', requestId, err)
-  }
+  const filename = `clients-${new Date().toISOString().slice(0, 10)}.csv`
+  return c.body(csv, StatusCodes.OK, {
+    'Content-Type': 'text/csv; charset=utf-8',
+    'Content-Disposition': `attachment; filename="${filename}"`,
+  })
 }
 
 export default router

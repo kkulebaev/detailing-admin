@@ -68,7 +68,7 @@ Stateless HS256 JWT in an httpOnly cookie (`apps/api/src/auth/`); `requireAuth` 
 
 ### Adding an API route
 
-Register the router in **both** `apps/api/src/server.ts` and `apps/api/scripts/gen-openapi.ts` (builds its own route tree without Sheets/DB), add its guard in `server.ts`, regenerate the client. Register static paths (`/export`) **before** `/{id}`. Shared response specs and error replies live in `apps/api/src/openapi.ts`. Plain `router.get` CSV exports are outside the OpenAPI doc; the web downloads them via `src/lib/download.ts`.
+Register the router in **both** `apps/api/src/server.ts` and `apps/api/scripts/gen-openapi.ts` (builds its own route tree without Sheets/DB), add its guard in `server.ts`, regenerate the client. Register static paths (`/export`) **before** `/{id}`. Shared response specs and error replies live in `apps/api/src/openapi.ts`. Catch only domain errors in handlers and rethrow the rest: `app.onError` (`handleUnexpectedError`) logs `request.error`, replies 500 and lets Sentry see the error. Plain `router.get` CSV exports are outside the OpenAPI doc; the web downloads them via `src/lib/download.ts`.
 
 ### Boot state and DB readiness (`apps/api/src/boot.ts`)
 

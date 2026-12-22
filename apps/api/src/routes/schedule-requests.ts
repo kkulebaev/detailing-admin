@@ -29,7 +29,6 @@ import {
   respRequestConflict,
   respRequestNotFound,
   scheduleRequestConflict,
-  scheduleRequestInternal,
 } from './schedule-request-responses.js'
 
 // Согласование заявок на график. Только для админа (guard в server.ts); решить
@@ -123,20 +122,16 @@ async function decide(
       if (err.code === 'already_decided') return scheduleRequestConflict(c, 'already_decided')
       if (err.code === 'studio_closed') return studioClosed(c, err.dates)
     }
-    return scheduleRequestInternal(c, 'schedule_request.decide.error', requestId, err)
+    throw err
   }
 }
 
 const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   .openapi(listRoute, async (c) => {
-    const requestId = assignRequestId(c)
+    assignRequestId(c)
 
-    try {
-      const requests = await listPendingScheduleRequests()
-      return c.json({ ok: true as const, requests }, StatusCodes.OK)
-    } catch (err) {
-      return scheduleRequestInternal(c, 'schedule_requests.list.error', requestId, err)
-    }
+    const requests = await listPendingScheduleRequests()
+    return c.json({ ok: true as const, requests }, StatusCodes.OK)
   })
   .openapi(approveRoute, async (c) => {
     return decide(c, c.req.valid('param').id, { approve: true })

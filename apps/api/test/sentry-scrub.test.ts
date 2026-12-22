@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { scrubBreadcrumb, scrubOutgoingUrl } from '../src/sentry-scrub.js'
+import { scrubBreadcrumb, scrubErrorEvent, scrubOutgoingUrl } from '../src/sentry-scrub.js'
 
 describe('scrubOutgoingUrl', () => {
   it('hides the bot token in Bot API paths', () => {
@@ -41,5 +41,26 @@ describe('scrubBreadcrumb', () => {
   it('leaves breadcrumbs without a url alone', () => {
     const breadcrumb = { category: 'console', message: 'hi' }
     expect(scrubBreadcrumb(breadcrumb)).toBe(breadcrumb)
+  })
+})
+
+describe('scrubErrorEvent', () => {
+  it('drops query params of every linked exception and keeps the query', () => {
+    const event = scrubErrorEvent({
+      type: undefined,
+      exception: {
+        values: [
+          { type: 'PostgresError', value: 'connection terminated' },
+          {
+            type: 'Error',
+            value: 'Failed query: select $1, $2\nparams: +79990001122,Иван\nПетров',
+          },
+        ],
+      },
+    })
+    expect(event.exception?.values?.map((v) => v.value)).toEqual([
+      'connection terminated',
+      'Failed query: select $1, $2\nparams: [Filtered]',
+    ])
   })
 })

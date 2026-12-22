@@ -1,4 +1,4 @@
-import type { Breadcrumb } from '@sentry/hono/node'
+import type { Breadcrumb, ErrorEvent } from '@sentry/hono/node'
 import { isPushServiceEndpoint } from '@detailing-admin/shared'
 
 // Токен бота стоит прямо в пути запросов к Bot API, а путь push-эндпоинта и есть
@@ -19,4 +19,17 @@ export function scrubBreadcrumb(breadcrumb: Breadcrumb): Breadcrumb {
   const url = breadcrumb.data?.url
   if (typeof url !== 'string') return breadcrumb
   return { ...breadcrumb, data: { ...breadcrumb.data, url: scrubOutgoingUrl(url) } }
+}
+
+// Drizzle дописывает к тексту ошибки значения параметров, а в них телефоны и имена
+// клиентов. Сам запрос остается: в нем только плейсхолдеры.
+export function scrubQueryParams(message: string): string {
+  return message.replace(/\nparams: [\s\S]*$/, '\nparams: [Filtered]')
+}
+
+export function scrubErrorEvent(event: ErrorEvent): ErrorEvent {
+  for (const exception of event.exception?.values ?? []) {
+    if (exception.value) exception.value = scrubQueryParams(exception.value)
+  }
+  return event
 }

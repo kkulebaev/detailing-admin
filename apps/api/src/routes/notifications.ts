@@ -1,5 +1,4 @@
 import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi'
-import type { Context } from 'hono'
 import {
   NOTIFICATIONS_MAX_LIMIT,
   NOTIFICATIONS_PAGE_SIZE,
@@ -43,7 +42,6 @@ import {
   respDbUnavailable,
   respInternal,
   notFound,
-  internalError,
   assignRequestId,
   positiveIntParam,
   idParamSchema,
@@ -51,9 +49,6 @@ import {
 
 // Лента уведомлений любой роли (guard в server.ts только проверяет сессию). Каждый
 // запрос ограничен аккаунтом из сессии: чужие уведомления неотличимы от несуществующих.
-
-const internal = (c: Context, event: string, requestId: string, err: unknown) =>
-  internalError(c, 'Notifications request failed', event, requestId, err)
 
 const listQuerySchema = z.object({
   limit: z.coerce
@@ -252,59 +247,43 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
     c.json({ ok: true as const, publicKey: pushPublicKey() }, StatusCodes.OK),
   )
   .openapi(pushSubscribeRoute, async (c) => {
-    const requestId = assignRequestId(c)
+    assignRequestId(c)
     const { endpoint, keys } = c.req.valid('json')
     const user = c.get('user')
-    try {
-      await upsertPushSubscription(user.sub, {
-        endpoint,
-        p256dh: keys.p256dh,
-        auth: keys.auth,
-        userAgent: c.req.header('user-agent')?.slice(0, USER_AGENT_MAX) ?? null,
-        // Строка живет не дольше сохранившей ее сессии: телефон, вышедший по сроку, не
-        // получает пуши аккаунта. Web пересохраняет подписку при входе и каждом старте
-        // приложения, а /me перевыпускает токен, так что срок скользит вместе с сессией.
-        expiresAt: new Date(user.exp * 1000),
-      })
-      return c.json({ ok: true as const }, StatusCodes.OK)
-    } catch (err) {
-      return internal(c, 'notifications.push.subscribe.error', requestId, err)
-    }
+    await upsertPushSubscription(user.sub, {
+      endpoint,
+      p256dh: keys.p256dh,
+      auth: keys.auth,
+      userAgent: c.req.header('user-agent')?.slice(0, USER_AGENT_MAX) ?? null,
+      // Строка живет не дольше сохранившей ее сессии: телефон, вышедший по сроку, не
+      // получает пуши аккаунта. Web пересохраняет подписку при входе и каждом старте
+      // приложения, а /me перевыпускает токен, так что срок скользит вместе с сессией.
+      expiresAt: new Date(user.exp * 1000),
+    })
+    return c.json({ ok: true as const }, StatusCodes.OK)
   })
   .openapi(pushUnsubscribeRoute, async (c) => {
-    const requestId = assignRequestId(c)
+    assignRequestId(c)
     const { endpoint } = c.req.valid('json')
-    try {
-      await deletePushSubscription(c.get('user').sub, endpoint)
-      return c.json({ ok: true as const }, StatusCodes.OK)
-    } catch (err) {
-      return internal(c, 'notifications.push.unsubscribe.error', requestId, err)
-    }
+    await deletePushSubscription(c.get('user').sub, endpoint)
+    return c.json({ ok: true as const }, StatusCodes.OK)
   })
   .openapi(pushCurrentRoute, async (c) => {
-    const requestId = assignRequestId(c)
+    assignRequestId(c)
     const { endpoint } = c.req.valid('json')
-    try {
-      const subscribed = await hasPushSubscription(c.get('user').sub, endpoint)
-      return c.json({ ok: true as const, subscribed }, StatusCodes.OK)
-    } catch (err) {
-      return internal(c, 'notifications.push.current.error', requestId, err)
-    }
+    const subscribed = await hasPushSubscription(c.get('user').sub, endpoint)
+    return c.json({ ok: true as const, subscribed }, StatusCodes.OK)
   })
   .openapi(telegramStatusRoute, async (c) => {
-    const requestId = assignRequestId(c)
-    try {
-      const connected = await isTelegramConnected(c.get('user').sub)
-      return c.json(
-        { ok: true as const, connected, botAvailable: getBotUsername() !== null },
-        StatusCodes.OK,
-      )
-    } catch (err) {
-      return internal(c, 'notifications.telegram.status.error', requestId, err)
-    }
+    assignRequestId(c)
+    const connected = await isTelegramConnected(c.get('user').sub)
+    return c.json(
+      { ok: true as const, connected, botAvailable: getBotUsername() !== null },
+      StatusCodes.OK,
+    )
   })
   .openapi(telegramLinkRoute, async (c) => {
-    const requestId = assignRequestId(c)
+    assignRequestId(c)
     const username = getBotUsername()
     if (username === null) {
       return c.json(
@@ -312,91 +291,63 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
         StatusCodes.SERVICE_UNAVAILABLE,
       )
     }
-    try {
-      const token = await createLinkToken(c.get('user').sub)
-      return c.json(
-        { ok: true as const, url: `https://t.me/${username}?start=${token}` },
-        StatusCodes.OK,
-      )
-    } catch (err) {
-      return internal(c, 'notifications.telegram.link.error', requestId, err)
-    }
+    const token = await createLinkToken(c.get('user').sub)
+    return c.json(
+      { ok: true as const, url: `https://t.me/${username}?start=${token}` },
+      StatusCodes.OK,
+    )
   })
   .openapi(telegramUnlinkRoute, async (c) => {
-    const requestId = assignRequestId(c)
-    try {
-      await unlinkTelegram(c.get('user').sub)
-      return c.json({ ok: true as const }, StatusCodes.OK)
-    } catch (err) {
-      return internal(c, 'notifications.telegram.unlink.error', requestId, err)
-    }
+    assignRequestId(c)
+    await unlinkTelegram(c.get('user').sub)
+    return c.json({ ok: true as const }, StatusCodes.OK)
   })
   .openapi(listRoute, async (c) => {
-    const requestId = assignRequestId(c)
+    assignRequestId(c)
 
     const { limit, before } = c.req.valid('query')
     const userId = c.get('user').sub
-    try {
-      const [rows, unreadCount] = await Promise.all([
-        listNotifications(userId, { limit, before }),
-        countUnreadNotifications(userId),
-      ])
-      return c.json(
-        {
-          ok: true as const,
-          items: rows.slice(0, limit).map(toWire),
-          hasMore: rows.length > limit,
-          unreadCount,
-        },
-        StatusCodes.OK,
-      )
-    } catch (err) {
-      return internal(c, 'notifications.list.error', requestId, err)
-    }
+    const [rows, unreadCount] = await Promise.all([
+      listNotifications(userId, { limit, before }),
+      countUnreadNotifications(userId),
+    ])
+    return c.json(
+      {
+        ok: true as const,
+        items: rows.slice(0, limit).map(toWire),
+        hasMore: rows.length > limit,
+        unreadCount,
+      },
+      StatusCodes.OK,
+    )
   })
   .openapi(unreadRoute, async (c) => {
-    const requestId = assignRequestId(c)
-    try {
-      const unreadCount = await countUnreadNotifications(c.get('user').sub)
-      return c.json({ ok: true as const, unreadCount }, StatusCodes.OK)
-    } catch (err) {
-      return internal(c, 'notifications.unread.error', requestId, err)
-    }
+    assignRequestId(c)
+    const unreadCount = await countUnreadNotifications(c.get('user').sub)
+    return c.json({ ok: true as const, unreadCount }, StatusCodes.OK)
   })
   .openapi(readAllRoute, async (c) => {
-    const requestId = assignRequestId(c)
-    try {
-      await markAllNotificationsRead(c.get('user').sub)
-      return c.json({ ok: true as const }, StatusCodes.OK)
-    } catch (err) {
-      return internal(c, 'notifications.read_all.error', requestId, err)
-    }
+    assignRequestId(c)
+    await markAllNotificationsRead(c.get('user').sub)
+    return c.json({ ok: true as const }, StatusCodes.OK)
   })
   .openapi(readRoute, async (c) => {
-    const requestId = assignRequestId(c)
+    assignRequestId(c)
     const { id } = c.req.valid('param')
-    try {
-      const found = await markNotificationRead(c.get('user').sub, id)
-      if (!found) {
-        return notFound(c)
-      }
-      return c.json({ ok: true as const }, StatusCodes.OK)
-    } catch (err) {
-      return internal(c, 'notifications.read.error', requestId, err)
+    const found = await markNotificationRead(c.get('user').sub, id)
+    if (!found) {
+      return notFound(c)
     }
+    return c.json({ ok: true as const }, StatusCodes.OK)
   })
   .openapi(unreadMarkRoute, async (c) => {
-    const requestId = assignRequestId(c)
+    assignRequestId(c)
     const { id } = c.req.valid('param')
-    try {
-      const found = await markNotificationUnread(c.get('user').sub, id)
-      if (!found) {
-        return notFound(c)
-      }
-      return c.json({ ok: true as const }, StatusCodes.OK)
-    } catch (err) {
-      return internal(c, 'notifications.unread_mark.error', requestId, err)
+    const found = await markNotificationUnread(c.get('user').sub, id)
+    if (!found) {
+      return notFound(c)
     }
+    return c.json({ ok: true as const }, StatusCodes.OK)
   })
 
 export default router

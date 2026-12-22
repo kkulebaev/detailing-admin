@@ -1,5 +1,4 @@
 import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi'
-import type { Context } from 'hono'
 import {
   StatusCodes,
   masterWorkRuleSchema,
@@ -24,17 +23,6 @@ const masterIdParamSchema = z.object({
 })
 
 const rulesOk = z.object({ ok: z.literal(true), rules: z.array(masterWorkRuleSchema) })
-
-function internal(c: Context, event: string, requestId: string, err: unknown) {
-  baseLogger.error(
-    { event, request_id: requestId, message: err instanceof Error ? err.message : String(err) },
-    'Work rules request failed',
-  )
-  return c.json(
-    { ok: false as const, error: 'internal' as const },
-    StatusCodes.INTERNAL_SERVER_ERROR,
-  )
-}
 
 const listWorkRulesRoute = createRoute({
   method: 'get',
@@ -66,13 +54,9 @@ const replaceWorkRulesRoute = createRoute({
 
 const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   .openapi(listWorkRulesRoute, async (c) => {
-    const requestId = assignRequestId(c)
-    try {
-      const rules = await listWorkRules()
-      return c.json({ ok: true as const, rules }, StatusCodes.OK)
-    } catch (err) {
-      return internal(c, 'work_rules.list.error', requestId, err)
-    }
+    assignRequestId(c)
+    const rules = await listWorkRules()
+    return c.json({ ok: true as const, rules }, StatusCodes.OK)
   })
   .openapi(replaceWorkRulesRoute, async (c) => {
     const requestId = assignRequestId(c)
@@ -106,7 +90,7 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
           StatusCodes.BAD_REQUEST,
         )
       }
-      return internal(c, 'work_rules.replace.error', requestId, err)
+      throw err
     }
   })
 

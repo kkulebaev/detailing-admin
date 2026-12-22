@@ -29,7 +29,6 @@ import {
   respDbUnavailable,
   respInternal,
   notFound,
-  internalError,
   assignRequestId,
   idParamSchema,
 } from '../openapi.js'
@@ -73,14 +72,7 @@ function pricelistErrorResponse(c: Context, err: unknown) {
       StatusCodes.CONFLICT,
     )
   }
-  baseLogger.error(
-    { message: err instanceof Error ? err.message : String(err) },
-    'Pricelist mutation failed',
-  )
-  return c.json(
-    { ok: false as const, error: 'internal' as const },
-    StatusCodes.INTERNAL_SERVER_ERROR,
-  )
+  throw err
 }
 
 const respConflict = jsonResponse(
@@ -202,23 +194,19 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   .openapi(listPricelistRoute, async (c) => {
     const requestId = assignRequestId(c)
 
-    try {
-      const sectionsWithServices = await listPricelist()
-      const servicesCount = sectionsWithServices.reduce((acc, s) => acc + s.services.length, 0)
-      baseLogger.info(
-        {
-          event: 'pricelist.list',
-          request_id: requestId,
-          sections: sectionsWithServices.length,
-          services: servicesCount,
-          status: 200,
-        },
-        'Pricelist listed',
-      )
-      return c.json({ ok: true as const, sections: sectionsWithServices }, StatusCodes.OK)
-    } catch (err) {
-      return internalError(c, 'Pricelist query failed', 'pricelist.list.error', requestId, err)
-    }
+    const sectionsWithServices = await listPricelist()
+    const servicesCount = sectionsWithServices.reduce((acc, s) => acc + s.services.length, 0)
+    baseLogger.info(
+      {
+        event: 'pricelist.list',
+        request_id: requestId,
+        sections: sectionsWithServices.length,
+        services: servicesCount,
+        status: 200,
+      },
+      'Pricelist listed',
+    )
+    return c.json({ ok: true as const, sections: sectionsWithServices }, StatusCodes.OK)
   })
   .openapi(createSectionRoute, async (c) => {
     const requestId = assignRequestId(c)

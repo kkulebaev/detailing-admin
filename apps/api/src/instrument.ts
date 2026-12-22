@@ -1,6 +1,6 @@
 import * as Sentry from '@sentry/hono/node'
 import { env } from './env.js'
-import { scrubBreadcrumb } from './sentry-scrub.js'
+import { scrubBreadcrumb, scrubErrorEvent } from './sentry-scrub.js'
 
 // Без DSN (локально, в тестах, в e2e) SDK не инициализируется вовсе.
 if (env.SENTRY_DSN) {
@@ -22,5 +22,6 @@ if (env.SENTRY_DSN) {
       stackFrameVariables: false,
     },
     beforeBreadcrumb: scrubBreadcrumb,
+    beforeSend: scrubErrorEvent,
   })
 }

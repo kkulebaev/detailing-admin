@@ -57,7 +57,6 @@ import {
   respDbUnavailable,
   respInternal,
   notFound,
-  internalError,
   assignRequestId,
   validationError,
 } from '../openapi.js'
@@ -286,10 +285,6 @@ const restoreRoute = createRoute({
 
 // Корзина показывает последние удаления; старше этого — только через базу.
 const DELETED_LIST_LIMIT = 100
-
-function auditInternal(c: Context, requestId: string, event: string, err: unknown) {
-  return internalError(c, 'Booking audit request failed', event, requestId, err)
-}
 
 // Кладется в журнал как снимок: имя в аккаунте может поменяться позже.
 function auditActor(user: AuthTokenClaims): AuditActor {
@@ -560,31 +555,27 @@ router.openapi(
     const requestId = c.get('requestId')
 
     const query = c.req.valid('query')
-    try {
-      const { items: rows, total } = await listBookings({
-        limit: query.limit,
-        offset: query.offset,
-        dateFrom: query.dateFrom ? ddmmyyyyToIso(query.dateFrom) : undefined,
-        dateTo: query.dateTo ? ddmmyyyyToIso(query.dateTo) : undefined,
-        master: query.master,
-        readiness: query.readiness,
-        q: query.q,
-        sort: query.sort,
-      })
-      // Суммы зависят от роли (в остальном список GET доступен любой
-      // авторизованной роли); toBookingRow отбрасывает внутренние id-связи и
-      // сериализует метку времени.
-      const role = c.get('user')?.role
-      const includeAmount = role !== undefined && canSeeAmounts(role)
-      const items = rows.map((row) => toBookingRow(row, { includeAmount }))
-      baseLogger.info(
-        { event: 'bookings.list', request_id: requestId, count: items.length, total, status: 200 },
-        'Bookings listed',
-      )
-      return c.json({ ok: true as const, items, total }, StatusCodes.OK)
-    } catch (err) {
-      return internalError(c, 'Bookings query failed', 'bookings.list.error', requestId, err)
-    }
+    const { items: rows, total } = await listBookings({
+      limit: query.limit,
+      offset: query.offset,
+      dateFrom: query.dateFrom ? ddmmyyyyToIso(query.dateFrom) : undefined,
+      dateTo: query.dateTo ? ddmmyyyyToIso(query.dateTo) : undefined,
+      master: query.master,
+      readiness: query.readiness,
+      q: query.q,
+      sort: query.sort,
+    })
+    // Суммы зависят от роли (в остальном список GET доступен любой
+    // авторизованной роли); toBookingRow отбрасывает внутренние id-связи и
+    // сериализует метку времени.
+    const role = c.get('user')?.role
+    const includeAmount = role !== undefined && canSeeAmounts(role)
+    const items = rows.map((row) => toBookingRow(row, { includeAmount }))
+    baseLogger.info(
+      { event: 'bookings.list', request_id: requestId, count: items.length, total, status: 200 },
+      'Bookings listed',
+    )
+    return c.json({ ok: true as const, items, total }, StatusCodes.OK)
   },
   defaultValidationHook,
 )
@@ -596,47 +587,43 @@ router.openapi(
 
     const { id } = c.req.valid('param')
     const booking = c.req.valid('json')
+    // Заново связываем клиента (телефон мог измениться); best-effort — null при
+    // пустом/ненормализуемом телефоне или временном сбое upsert (снимок
+    // имени/телефона все равно обновляется).
+    let clientId: string | null = null
     try {
-      // Заново связываем клиента (телефон мог измениться); best-effort — null при
-      // пустом/ненормализуемом телефоне или временном сбое upsert (снимок
-      // имени/телефона все равно обновляется).
-      let clientId: string | null = null
-      try {
-        const up = await upsertClient(booking.phone, booking.name)
-        clientId = up.client?.id ?? null
-      } catch {
-        /* оставляем null */
-      }
-      // Best-effort повторная связь с машиной только на чтение: находит лишь машину, уже
-      // лежащую в `client_cars` (без upsert — PATCH не должен копить строки машин). null
-      // без клиента, при сбое или ненайденной машине; истиной остается снимок.
-      const carId = clientId
-        ? await selectCarId(clientId, booking.car, booking.plate ?? '').catch(() => null)
-        : null
-      const updated = await updateBooking(id, booking, clientId, carId, auditActor(c.get('user')))
-      if (!updated) {
-        return notFound(c)
-      }
-      // Убираем внутренний ключ идемпотентности и производные id-связи (responsible +
-      // car) — ничему из этого не место в wire-ответе.
-      const {
-        idempotencyKey: _idempotencyKey,
-        responsibleId: _responsibleId,
-        carId: _carId,
-        createdAt,
-        ...rest
-      } = updated
-      baseLogger.info(
-        { event: 'bookings.update', request_id: requestId, booking_id: id, status: 200 },
-        'Booking updated',
-      )
-      return c.json(
-        { ok: true as const, booking: { ...rest, createdAt: createdAt.toISOString() } },
-        StatusCodes.OK,
-      )
-    } catch (err) {
-      return internalError(c, 'Booking update failed', 'bookings.update.error', requestId, err)
+      const up = await upsertClient(booking.phone, booking.name)
+      clientId = up.client?.id ?? null
+    } catch {
+      /* оставляем null */
     }
+    // Best-effort повторная связь с машиной только на чтение: находит лишь машину, уже
+    // лежащую в `client_cars` (без upsert — PATCH не должен копить строки машин). null
+    // без клиента, при сбое или ненайденной машине; истиной остается снимок.
+    const carId = clientId
+      ? await selectCarId(clientId, booking.car, booking.plate ?? '').catch(() => null)
+      : null
+    const updated = await updateBooking(id, booking, clientId, carId, auditActor(c.get('user')))
+    if (!updated) {
+      return notFound(c)
+    }
+    // Убираем внутренний ключ идемпотентности и производные id-связи (responsible +
+    // car) — ничему из этого не место в wire-ответе.
+    const {
+      idempotencyKey: _idempotencyKey,
+      responsibleId: _responsibleId,
+      carId: _carId,
+      createdAt,
+      ...rest
+    } = updated
+    baseLogger.info(
+      { event: 'bookings.update', request_id: requestId, booking_id: id, status: 200 },
+      'Booking updated',
+    )
+    return c.json(
+      { ok: true as const, booking: { ...rest, createdAt: createdAt.toISOString() } },
+      StatusCodes.OK,
+    )
   },
   defaultValidationHook,
 )
@@ -647,19 +634,15 @@ router.openapi(
     const requestId = assignRequestId(c)
 
     const { id } = c.req.valid('param')
-    try {
-      const deleted = await deleteBooking(id, auditActor(c.get('user')))
-      if (!deleted) {
-        return notFound(c)
-      }
-      baseLogger.info(
-        { event: 'bookings.delete', request_id: requestId, booking_id: id, status: 200 },
-        'Booking deleted',
-      )
-      return c.json({ ok: true as const }, StatusCodes.OK)
-    } catch (err) {
-      return internalError(c, 'Booking delete failed', 'bookings.delete.error', requestId, err)
+    const deleted = await deleteBooking(id, auditActor(c.get('user')))
+    if (!deleted) {
+      return notFound(c)
     }
+    baseLogger.info(
+      { event: 'bookings.delete', request_id: requestId, booking_id: id, status: 200 },
+      'Booking deleted',
+    )
+    return c.json({ ok: true as const }, StatusCodes.OK)
   },
   defaultValidationHook,
 )
@@ -671,79 +654,61 @@ router.openapi(
 
     const { id } = c.req.valid('param')
     const { readiness } = c.req.valid('json')
-    try {
-      const updated = await updateBookingReadiness(id, readiness, auditActor(c.get('user')))
-      if (!updated) {
-        return notFound(c)
-      }
-      // Убираем внутренний ключ идемпотентности и производные id-связи (responsible +
-      // car) — ничему из этого не место в wire-ответе.
-      const {
-        idempotencyKey: _idempotencyKey,
-        responsibleId: _responsibleId,
-        carId: _carId,
-        createdAt,
-        ...rest
-      } = updated
-      baseLogger.info(
-        { event: 'bookings.readiness', request_id: requestId, booking_id: id, status: 200 },
-        'Booking readiness updated',
-      )
-      return c.json(
-        { ok: true as const, booking: { ...rest, createdAt: createdAt.toISOString() } },
-        StatusCodes.OK,
-      )
-    } catch (err) {
-      return internalError(
-        c,
-        'Booking readiness update failed',
-        'bookings.readiness.error',
-        requestId,
-        err,
-      )
+    const updated = await updateBookingReadiness(id, readiness, auditActor(c.get('user')))
+    if (!updated) {
+      return notFound(c)
     }
+    // Убираем внутренний ключ идемпотентности и производные id-связи (responsible +
+    // car) — ничему из этого не место в wire-ответе.
+    const {
+      idempotencyKey: _idempotencyKey,
+      responsibleId: _responsibleId,
+      carId: _carId,
+      createdAt,
+      ...rest
+    } = updated
+    baseLogger.info(
+      { event: 'bookings.readiness', request_id: requestId, booking_id: id, status: 200 },
+      'Booking readiness updated',
+    )
+    return c.json(
+      { ok: true as const, booking: { ...rest, createdAt: createdAt.toISOString() } },
+      StatusCodes.OK,
+    )
   },
   defaultValidationHook,
 )
 
 router.openapi(deletedRoute, async (c) => {
-  const requestId = assignRequestId(c)
-  try {
-    const entries = await listDeletedBookings(DELETED_LIST_LIMIT)
-    const items = entries.map((e) => ({
-      booking: toBookingRow(e.booking, { includeAmount: true }),
-      deletedAt: e.deletedAt.toISOString(),
-      deletedBy: e.deletedBy,
-    }))
-    return c.json({ ok: true as const, items }, StatusCodes.OK)
-  } catch (err) {
-    return auditInternal(c, requestId, 'bookings.deleted.error', err)
-  }
+  assignRequestId(c)
+  const entries = await listDeletedBookings(DELETED_LIST_LIMIT)
+  const items = entries.map((e) => ({
+    booking: toBookingRow(e.booking, { includeAmount: true }),
+    deletedAt: e.deletedAt.toISOString(),
+    deletedBy: e.deletedBy,
+  }))
+  return c.json({ ok: true as const, items }, StatusCodes.OK)
 })
 
 router.openapi(
   journalRoute,
   async (c) => {
-    const requestId = assignRequestId(c)
+    assignRequestId(c)
     const query = c.req.valid('query')
     const { limit } = query
-    try {
-      const rows = await listBookingJournal(query)
-      const items = rows.slice(0, limit).map(({ entry, booking, deleted }) => ({
-        id: entry.id,
-        bookingId: entry.entityId,
-        action: entry.action,
-        actorLogin: entry.actorLogin,
-        actorName: entry.actorName,
-        at: entry.at.toISOString(),
-        changes: entry.changes,
-        booking,
-        deleted,
-      }))
-      return c.json({ ok: true as const, items, hasMore: rows.length > limit }, StatusCodes.OK)
-    } catch (err) {
-      return auditInternal(c, requestId, 'bookings.journal.error', err)
-    }
+    const rows = await listBookingJournal(query)
+    const items = rows.slice(0, limit).map(({ entry, booking, deleted }) => ({
+      id: entry.id,
+      bookingId: entry.entityId,
+      action: entry.action,
+      actorLogin: entry.actorLogin,
+      actorName: entry.actorName,
+      at: entry.at.toISOString(),
+      changes: entry.changes,
+      booking,
+      deleted,
+    }))
+    return c.json({ ok: true as const, items, hasMore: rows.length > limit }, StatusCodes.OK)
   },
   defaultValidationHook,
 )
@@ -751,22 +716,18 @@ router.openapi(
 router.openapi(
   historyRoute,
   async (c) => {
-    const requestId = assignRequestId(c)
+    assignRequestId(c)
     const { id } = c.req.valid('param')
-    try {
-      const rows = await listBookingHistory(id)
-      const items = rows.map((r) => ({
-        id: r.id,
-        action: r.action,
-        actorLogin: r.actorLogin,
-        actorName: r.actorName,
-        at: r.at.toISOString(),
-        changes: r.changes,
-      }))
-      return c.json({ ok: true as const, items }, StatusCodes.OK)
-    } catch (err) {
-      return auditInternal(c, requestId, 'bookings.history.error', err)
-    }
+    const rows = await listBookingHistory(id)
+    const items = rows.map((r) => ({
+      id: r.id,
+      action: r.action,
+      actorLogin: r.actorLogin,
+      actorName: r.actorName,
+      at: r.at.toISOString(),
+      changes: r.changes,
+    }))
+    return c.json({ ok: true as const, items }, StatusCodes.OK)
   },
   defaultValidationHook,
 )
@@ -776,28 +737,24 @@ router.openapi(
   async (c) => {
     const requestId = assignRequestId(c)
     const { id } = c.req.valid('param')
-    try {
-      const result = await restoreBooking(id, auditActor(c.get('user')))
-      if (!result.ok) {
-        if (result.reason === 'not_found') {
-          return notFound(c)
-        }
-        return c.json(
-          { ok: false as const, error: 'conflict' as const, reason: 'already_restored' as const },
-          StatusCodes.CONFLICT,
-        )
+    const result = await restoreBooking(id, auditActor(c.get('user')))
+    if (!result.ok) {
+      if (result.reason === 'not_found') {
+        return notFound(c)
       }
-      baseLogger.info(
-        { event: 'bookings.restore', request_id: requestId, booking_id: id, status: 200 },
-        'Booking restored',
-      )
       return c.json(
-        { ok: true as const, booking: toBookingRow(result.booking, { includeAmount: true }) },
-        StatusCodes.OK,
+        { ok: false as const, error: 'conflict' as const, reason: 'already_restored' as const },
+        StatusCodes.CONFLICT,
       )
-    } catch (err) {
-      return auditInternal(c, requestId, 'bookings.restore.error', err)
     }
+    baseLogger.info(
+      { event: 'bookings.restore', request_id: requestId, booking_id: id, status: 200 },
+      'Booking restored',
+    )
+    return c.json(
+      { ok: true as const, booking: toBookingRow(result.booking, { includeAmount: true }) },
+      StatusCodes.OK,
+    )
   },
   defaultValidationHook,
 )
@@ -860,59 +817,55 @@ router.get('/export', async (c) => {
   }
   const query = parsed.data
 
-  try {
-    // Те же ограничения доступа, что у списка GET.
-    const role = c.get('user')?.role
-    const includeAmount = role !== undefined && canSeeAmounts(role)
-    const { items } = await listBookings({
-      limit: EXPORT_CAP,
-      offset: 0,
-      dateFrom: query.dateFrom ? ddmmyyyyToIso(query.dateFrom) : undefined,
-      dateTo: query.dateTo ? ddmmyyyyToIso(query.dateTo) : undefined,
-      master: query.master,
-      readiness: query.readiness,
-      q: query.q,
-      sort: query.sort,
-    })
-    const header = [
-      'Дата',
-      'Время',
-      'Имя',
-      'Телефон',
-      'Авто',
-      'Услуга',
-      ...(includeAmount ? ['Сумма'] : []),
-      'Готовность',
-      'Мастера',
-      'Ответственный',
-      'Создано',
-      'Добавил',
-    ]
-    const rows = items.map((row) =>
-      bookingCsvRow(toBookingRow(row, { includeAmount }), includeAmount),
-    )
-    const csv = toCsv([header, ...rows], { delimiter: ';', bom: true })
+  // Те же ограничения доступа, что у списка GET.
+  const role = c.get('user')?.role
+  const includeAmount = role !== undefined && canSeeAmounts(role)
+  const { items } = await listBookings({
+    limit: EXPORT_CAP,
+    offset: 0,
+    dateFrom: query.dateFrom ? ddmmyyyyToIso(query.dateFrom) : undefined,
+    dateTo: query.dateTo ? ddmmyyyyToIso(query.dateTo) : undefined,
+    master: query.master,
+    readiness: query.readiness,
+    q: query.q,
+    sort: query.sort,
+  })
+  const header = [
+    'Дата',
+    'Время',
+    'Имя',
+    'Телефон',
+    'Авто',
+    'Услуга',
+    ...(includeAmount ? ['Сумма'] : []),
+    'Готовность',
+    'Мастера',
+    'Ответственный',
+    'Создано',
+    'Добавил',
+  ]
+  const rows = items.map((row) =>
+    bookingCsvRow(toBookingRow(row, { includeAmount }), includeAmount),
+  )
+  const csv = toCsv([header, ...rows], { delimiter: ';', bom: true })
 
-    const truncated = items.length >= EXPORT_CAP
-    baseLogger[truncated ? 'warn' : 'info'](
-      {
-        event: 'bookings.export',
-        request_id: requestId,
-        count: items.length,
-        truncated,
-        status: 200,
-      },
-      truncated ? 'Bookings export truncated at cap' : 'Bookings exported',
-    )
+  const truncated = items.length >= EXPORT_CAP
+  baseLogger[truncated ? 'warn' : 'info'](
+    {
+      event: 'bookings.export',
+      request_id: requestId,
+      count: items.length,
+      truncated,
+      status: 200,
+    },
+    truncated ? 'Bookings export truncated at cap' : 'Bookings exported',
+  )
 
-    const filename = `bookings-${new Date().toISOString().slice(0, 10)}.csv`
-    return c.body(csv, StatusCodes.OK, {
-      'Content-Type': 'text/csv; charset=utf-8',
-      'Content-Disposition': `attachment; filename="${filename}"`,
-    })
-  } catch (err) {
-    return internalError(c, 'Bookings export failed', 'bookings.export.error', requestId, err)
-  }
+  const filename = `bookings-${new Date().toISOString().slice(0, 10)}.csv`
+  return c.body(csv, StatusCodes.OK, {
+    'Content-Type': 'text/csv; charset=utf-8',
+    'Content-Disposition': `attachment; filename="${filename}"`,
+  })
 })
 
 // После всех статических GET (/export, /journal, /deleted): иначе валидатор {id}
@@ -920,22 +873,18 @@ router.get('/export', async (c) => {
 router.openapi(
   getBookingRoute,
   async (c) => {
-    const requestId = assignRequestId(c)
+    assignRequestId(c)
     const { id } = c.req.valid('param')
-    try {
-      const row = await getBooking(id)
-      if (!row) {
-        return notFound(c)
-      }
-      const role = c.get('user')?.role
-      const includeAmount = role !== undefined && canSeeAmounts(role)
-      return c.json(
-        { ok: true as const, booking: toBookingRow(row, { includeAmount }) },
-        StatusCodes.OK,
-      )
-    } catch (err) {
-      return auditInternal(c, requestId, 'bookings.get.error', err)
+    const row = await getBooking(id)
+    if (!row) {
+      return notFound(c)
     }
+    const role = c.get('user')?.role
+    const includeAmount = role !== undefined && canSeeAmounts(role)
+    return c.json(
+      { ok: true as const, booking: toBookingRow(row, { includeAmount }) },
+      StatusCodes.OK,
+    )
   },
   defaultValidationHook,
 )

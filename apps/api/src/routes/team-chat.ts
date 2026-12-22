@@ -1,5 +1,4 @@
 import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi'
-import type { Context } from 'hono'
 import {
   StatusCodes,
   dbUnavailableErrorSchema,
@@ -17,16 +16,12 @@ import { getBotUsername } from '../notifications/telegram-poller.js'
 import {
   assignRequestId,
   defaultValidationHook,
-  internalError,
   jsonResponse,
   respDbUnavailable,
   respInternal,
 } from '../openapi.js'
 
 // Общий чат студии; guard в server.ts пускает только админа.
-
-const internal = (c: Context, event: string, requestId: string, err: unknown) =>
-  internalError(c, 'Team chat request failed', event, requestId, err)
 
 const statusRoute = createRoute({
   method: 'get',
@@ -73,27 +68,23 @@ const unlinkRoute = createRoute({
 
 const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   .openapi(statusRoute, async (c) => {
-    const requestId = assignRequestId(c)
-    try {
-      const chat = await getTeamChat()
-      return c.json(
-        {
-          ok: true as const,
-          chat: chat && {
-            title: chat.title,
-            linkedAt: chat.linkedAt.toISOString(),
-            linkedByName: chat.linkedByName,
-          },
-          botAvailable: getBotUsername() !== null,
+    assignRequestId(c)
+    const chat = await getTeamChat()
+    return c.json(
+      {
+        ok: true as const,
+        chat: chat && {
+          title: chat.title,
+          linkedAt: chat.linkedAt.toISOString(),
+          linkedByName: chat.linkedByName,
         },
-        StatusCodes.OK,
-      )
-    } catch (err) {
-      return internal(c, 'team_chat.status.error', requestId, err)
-    }
+        botAvailable: getBotUsername() !== null,
+      },
+      StatusCodes.OK,
+    )
   })
   .openapi(linkRoute, async (c) => {
-    const requestId = assignRequestId(c)
+    assignRequestId(c)
     const username = getBotUsername()
     if (username === null) {
       return c.json(
@@ -101,26 +92,18 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
         StatusCodes.SERVICE_UNAVAILABLE,
       )
     }
-    try {
-      const token = await createTeamChatLinkToken(c.get('user').sub)
-      return c.json(
-        { ok: true as const, url: `https://t.me/${username}?startgroup=${token}` },
-        StatusCodes.OK,
-      )
-    } catch (err) {
-      return internal(c, 'team_chat.link.error', requestId, err)
-    }
+    const token = await createTeamChatLinkToken(c.get('user').sub)
+    return c.json(
+      { ok: true as const, url: `https://t.me/${username}?startgroup=${token}` },
+      StatusCodes.OK,
+    )
   })
   .openapi(unlinkRoute, async (c) => {
-    const requestId = assignRequestId(c)
-    try {
-      const chatId = await unlinkTeamChat()
-      // Мимо ответа: группа уже отключена, а Telegram может отвечать секундами.
-      if (chatId !== null) void leaveTeamChat(chatId, 'Уведомления о записях отключены')
-      return c.json({ ok: true as const }, StatusCodes.OK)
-    } catch (err) {
-      return internal(c, 'team_chat.unlink.error', requestId, err)
-    }
+    assignRequestId(c)
+    const chatId = await unlinkTeamChat()
+    // Мимо ответа: группа уже отключена, а Telegram может отвечать секундами.
+    if (chatId !== null) void leaveTeamChat(chatId, 'Уведомления о записях отключены')
+    return c.json({ ok: true as const }, StatusCodes.OK)
   })
 
 export default router

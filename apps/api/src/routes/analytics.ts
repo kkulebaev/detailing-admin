@@ -13,7 +13,6 @@ import {
   respValidation,
   respDbUnavailable,
   respInternal,
-  internalError,
   assignRequestId,
 } from '../openapi.js'
 
@@ -131,86 +130,76 @@ router.openapi(
     const toIso = ddmmyyyyToIso(query.to)
     const { prevFromIso, prevToIso } = previousPeriod(fromIso, toIso)
 
-    try {
-      const raw = await getAnalyticsOverview({
-        fromIso,
-        toIso,
-        prevFromIso,
-        prevToIso,
+    const raw = await getAnalyticsOverview({
+      fromIso,
+      toIso,
+      prevFromIso,
+      prevToIso,
+      granularity: query.granularity,
+    })
+
+    // postgres-js возвращает SUM/COUNT строками — приводим здесь каждый агрегат.
+    const total = Number(raw.totals.total)
+    const completedCount = Number(raw.totals.completedCount)
+    const bookingsCount = Number(raw.totals.bookingsCount)
+    const noClientCount = Number(raw.totals.noClientCount)
+    const prevTotal = Number(raw.prevTotal)
+    const newCount = Number(raw.retention.newCount)
+    const returningCount = Number(raw.retention.returningCount)
+
+    // Производные метрики, все защищены от нулевого знаменателя.
+    const avgCheck = completedCount === 0 ? 0 : Math.round(total / completedCount)
+    const revenuePct =
+      prevTotal === 0 ? null : Math.round(((total - prevTotal) / prevTotal) * 1000) / 10
+    const attributable = newCount + returningCount
+    const repeatRate =
+      attributable === 0 ? null : Math.round((returningCount / attributable) * 1000) / 10
+
+    // Заполнение нулями: left-join перечисленных корзин к результату агрегации.
+    const byBucket = new Map(raw.series.map((s) => [s.bucket, s]))
+    const series = enumerateBuckets(fromIso, toIso, query.granularity).map((bucket) => {
+      const hit = byBucket.get(bucket)
+      return {
+        bucket,
+        revenue: hit ? Number(hit.revenue) : 0,
+        count: hit ? Number(hit.count) : 0,
+      }
+    })
+
+    baseLogger.info(
+      {
+        event: 'analytics.overview',
+        request_id: requestId,
+        from: fromIso,
+        to: toIso,
         granularity: query.granularity,
-      })
+        status: 200,
+      },
+      'Analytics overview served',
+    )
 
-      // postgres-js возвращает SUM/COUNT строками — приводим здесь каждый агрегат.
-      const total = Number(raw.totals.total)
-      const completedCount = Number(raw.totals.completedCount)
-      const bookingsCount = Number(raw.totals.bookingsCount)
-      const noClientCount = Number(raw.totals.noClientCount)
-      const prevTotal = Number(raw.prevTotal)
-      const newCount = Number(raw.retention.newCount)
-      const returningCount = Number(raw.retention.returningCount)
-
-      // Производные метрики, все защищены от нулевого знаменателя.
-      const avgCheck = completedCount === 0 ? 0 : Math.round(total / completedCount)
-      const revenuePct =
-        prevTotal === 0 ? null : Math.round(((total - prevTotal) / prevTotal) * 1000) / 10
-      const attributable = newCount + returningCount
-      const repeatRate =
-        attributable === 0 ? null : Math.round((returningCount / attributable) * 1000) / 10
-
-      // Заполнение нулями: left-join перечисленных корзин к результату агрегации.
-      const byBucket = new Map(raw.series.map((s) => [s.bucket, s]))
-      const series = enumerateBuckets(fromIso, toIso, query.granularity).map((bucket) => {
-        const hit = byBucket.get(bucket)
-        return {
-          bucket,
-          revenue: hit ? Number(hit.revenue) : 0,
-          count: hit ? Number(hit.count) : 0,
-        }
-      })
-
-      baseLogger.info(
-        {
-          event: 'analytics.overview',
-          request_id: requestId,
-          from: fromIso,
-          to: toIso,
-          granularity: query.granularity,
-          status: 200,
+    return c.json(
+      {
+        ok: true as const,
+        period: { from: query.from, to: query.to, granularity: query.granularity },
+        revenue: {
+          total,
+          avgCheck,
+          completedCount,
+          bookingsCount,
+          delta: { revenuePct, prevTotal },
+          series,
         },
-        'Analytics overview served',
-      )
-
-      return c.json(
-        {
-          ok: true as const,
-          period: { from: query.from, to: query.to, granularity: query.granularity },
-          revenue: {
-            total,
-            avgCheck,
-            completedCount,
-            bookingsCount,
-            delta: { revenuePct, prevTotal },
-            series,
-          },
-          clients: {
-            newCount,
-            returningCount,
-            noClientCount,
-            repeatRate,
-            topBySum: raw.topBySum.map(mapTop),
-          },
+        clients: {
+          newCount,
+          returningCount,
+          noClientCount,
+          repeatRate,
+          topBySum: raw.topBySum.map(mapTop),
         },
-        StatusCodes.OK,
-      )
-    } catch (err) {
-      return internalError(
-        c,
-        'Analytics overview failed',
-        'analytics.overview.error',
-        requestId,
-        err,
-      )
-    }
+      },
+      StatusCodes.OK,
+    )
   },
   defaultValidationHook,
 )

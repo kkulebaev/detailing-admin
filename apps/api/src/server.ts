@@ -3,7 +3,7 @@ import { cors } from 'hono/cors'
 import { bodyLimit } from 'hono/body-limit'
 import { isDbReady } from './boot.js'
 import { env } from './env.js'
-import { assignRequestId, dbUnavailable } from './openapi.js'
+import { assignRequestId, dbUnavailable, handleUnexpectedError } from './openapi.js'
 import healthzRouter from './routes/healthz.js'
 import authRouter from './routes/auth.js'
 import bookingsRouter from './routes/bookings.js'
@@ -139,6 +139,7 @@ export function createApp(instrument?: (app: OpenAPIHono) => void) {
   app.route('/api/notifications', notificationsRouter)
   app.route('/api/team-chat', teamChatRouter)
 
+  app.onError(handleUnexpectedError)
   app.notFound((c) => c.json({ ok: false as const, error: 'not_found' as const }, 404))
 
   // OpenAPI-документ, отдается по `/openapi.json`. По нему orval генерирует

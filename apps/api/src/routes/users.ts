@@ -7,7 +7,6 @@ import {
   jsonResponse,
   respDbUnavailable,
   respInternal,
-  internalError,
   assignRequestId,
 } from '../openapi.js'
 
@@ -29,16 +28,12 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook }).openapi(
   async (c) => {
     const requestId = assignRequestId(c)
 
-    try {
-      const accounts = await listAccounts()
-      baseLogger.info(
-        { event: 'users.list', request_id: requestId, count: accounts.length, status: 200 },
-        'Accounts listed',
-      )
-      return c.json({ ok: true as const, accounts }, StatusCodes.OK)
-    } catch (err) {
-      return internalError(c, 'Accounts query failed', 'users.list.error', requestId, err)
-    }
+    const accounts = await listAccounts()
+    baseLogger.info(
+      { event: 'users.list', request_id: requestId, count: accounts.length, status: 200 },
+      'Accounts listed',
+    )
+    return c.json({ ok: true as const, accounts }, StatusCodes.OK)
   },
 )
 

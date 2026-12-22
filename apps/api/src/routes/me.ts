@@ -35,7 +35,6 @@ import {
   respDbUnavailable,
   respInternal,
   notFound,
-  internalError,
   assignRequestId,
   idParamSchema,
 } from '../openapi.js'
@@ -54,9 +53,6 @@ function selfError(c: Context, reason: 'no_rate' | 'not_linked' | 'outside_windo
     StatusCodes.BAD_REQUEST,
   )
 }
-
-const internal = (c: Context, event: string, requestId: string, err: unknown) =>
-  internalError(c, 'Own work hours request failed', event, requestId, err)
 
 function toWire<T extends { createdAt: Date }>(row: T) {
   return { ...row, createdAt: row.createdAt.toISOString() }
@@ -138,60 +134,56 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
 
     const { month } = c.req.valid('query')
     const window = selfEditWindow(shopToday())
-    try {
-      const master = await findMasterByUserId(c.get('user').sub)
-      if (!master) {
-        return c.json(
-          {
-            ok: true as const,
-            month,
-            master: null,
-            hourlyRate: null,
-            totalMinutes: 0,
-            hoursSalary: 0,
-            payoutsTotal: 0,
-            total: 0,
-            entries: [],
-            editableFrom: window.from,
-            editableTo: window.to,
-          },
-          StatusCodes.OK,
-        )
-      }
-
-      const [hourlyRate, { hours, payouts }] = await Promise.all([
-        getMasterRate(master.id),
-        listMasterEntries(master.id, month),
-      ])
-      const hoursSalary = computeSalary(
-        hours.map((h) => ({ minutes: h.minutes, rate: h.rateSnapshot })),
-      )
-      const payoutsTotal = payouts.reduce((sum, p) => sum + p.amount, 0)
-      const entries = mergeSalaryEntries(hours.map(toWire), payouts.map(toWire))
-
-      baseLogger.info(
-        { event: 'me.salary', request_id: requestId, master_id: master.id, month, status: 200 },
-        'Own salary listed',
-      )
+    const master = await findMasterByUserId(c.get('user').sub)
+    if (!master) {
       return c.json(
         {
           ok: true as const,
           month,
-          master: { id: master.id, name: master.name },
-          hourlyRate,
-          totalMinutes: hours.reduce((sum, h) => sum + h.minutes, 0),
-          hoursSalary,
-          payoutsTotal,
-          total: hoursSalary + payoutsTotal,
-          entries,
+          master: null,
+          hourlyRate: null,
+          totalMinutes: 0,
+          hoursSalary: 0,
+          payoutsTotal: 0,
+          total: 0,
+          entries: [],
           editableFrom: window.from,
           editableTo: window.to,
         },
         StatusCodes.OK,
       )
-    } catch (err) {
-      return internal(c, 'me.salary.error', requestId, err)
     }
+
+    const [hourlyRate, { hours, payouts }] = await Promise.all([
+      getMasterRate(master.id),
+      listMasterEntries(master.id, month),
+    ])
+    const hoursSalary = computeSalary(
+      hours.map((h) => ({ minutes: h.minutes, rate: h.rateSnapshot })),
+    )
+    const payoutsTotal = payouts.reduce((sum, p) => sum + p.amount, 0)
+    const entries = mergeSalaryEntries(hours.map(toWire), payouts.map(toWire))
+
+    baseLogger.info(
+      { event: 'me.salary', request_id: requestId, master_id: master.id, month, status: 200 },
+      'Own salary listed',
+    )
+    return c.json(
+      {
+        ok: true as const,
+        month,
+        master: { id: master.id, name: master.name },
+        hourlyRate,
+        totalMinutes: hours.reduce((sum, h) => sum + h.minutes, 0),
+        hoursSalary,
+        payoutsTotal,
+        total: hoursSalary + payoutsTotal,
+        entries,
+        editableFrom: window.from,
+        editableTo: window.to,
+      },
+      StatusCodes.OK,
+    )
   })
   .openapi(createHoursRoute, async (c) => {
     const requestId = assignRequestId(c)
@@ -221,7 +213,7 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
       return c.json({ ok: true as const, hours: toWire(row) }, StatusCodes.CREATED)
     } catch (err) {
       if (err instanceof SalaryError && err.code === 'no_rate') return selfError(c, 'no_rate')
-      return internal(c, 'me.hours.create.error', requestId, err)
+      throw err
     }
   })
   .openapi(updateHoursRoute, async (c) => {
@@ -260,7 +252,7 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
       return c.json({ ok: true as const, hours: toWire(row) }, StatusCodes.OK)
     } catch (err) {
       if (err instanceof SalaryError && err.code === 'not_found') return notFound(c)
-      return internal(c, 'me.hours.update.error', requestId, err)
+      throw err
     }
   })
   .openapi(deleteHoursRoute, async (c) => {
@@ -288,7 +280,7 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
       return c.json({ ok: true as const }, StatusCodes.OK)
     } catch (err) {
       if (err instanceof SalaryError && err.code === 'not_found') return notFound(c)
-      return internal(c, 'me.hours.delete.error', requestId, err)
+      throw err
     }
   })
 

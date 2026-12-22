@@ -1,4 +1,5 @@
 import type { Context } from 'hono'
+import { HTTPException } from 'hono/http-exception'
 import { z } from '@hono/zod-openapi'
 import {
   StatusCodes,
@@ -8,6 +9,7 @@ import {
   validationErrorSchema,
 } from '@detailing-admin/shared'
 import { baseLogger } from './log.js'
+import { scrubQueryParams } from './sentry-scrub.js'
 
 // Единственный источник формы ответа об ошибке валидации, которую отдает
 // `defaultHook` в OpenAPIHono, когда не проходит валидация `createRoute`.
@@ -51,6 +53,7 @@ export const respInternal = jsonResponse('Internal server error', internalErrorS
 export function assignRequestId(c: Context): string {
   const requestId = crypto.randomUUID()
   c.header('X-Request-Id', requestId)
+  c.set('requestId', requestId)
   return requestId
 }
 
@@ -77,21 +80,26 @@ export function studioClosed(c: Context, dates: string[]) {
   )
 }
 
-export function internalError(
-  c: Context,
-  logMessage: string,
-  event: string,
-  requestId: string,
-  err: unknown,
-) {
+// Все, что роут не превратил в доменный ответ сам. Sentry забирает ту же ошибку из
+// `c.error`, отдельно отправлять ее не нужно.
+export function handleUnexpectedError(err: Error, c: Context) {
+  // Битый JSON в теле и подобное: Hono сам задает статус и ответ.
+  if (err instanceof HTTPException) {
+    const res = err.getResponse()
+    return c.newResponse(res.body, res)
+  }
   baseLogger.error(
     {
-      event,
-      request_id: requestId,
-      message: err instanceof Error ? err.message : String(err),
+      event: 'request.error',
+      request_id: c.get('requestId') ?? assignRequestId(c),
+      method: c.req.method,
+      path: c.req.path,
+      message: scrubQueryParams(err.message),
+      // У ошибки Drizzle причина от Postgres лежит только здесь.
+      cause: err.cause instanceof Error ? err.cause.message : undefined,
       status: 500,
     },
-    logMessage,
+    'Request failed',
   )
   return c.json(
     { ok: false as const, error: 'internal' as const },
