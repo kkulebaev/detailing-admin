@@ -20,7 +20,6 @@ import {
   studioHoursOkSchema,
   validationErrorSchema,
 } from '@detailing-admin/shared'
-import { isDbReady } from '../boot.js'
 import {
   ScheduleError,
   listSchedule,
@@ -41,7 +40,6 @@ import {
   respValidation,
   respDbUnavailable,
   respInternal,
-  dbUnavailable,
   notFound,
   internalError,
   assignRequestId,
@@ -198,8 +196,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   .openapi(listClosedDaysRoute, async (c) => {
     const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return dbUnavailable(c)
-
     const { from, to } = c.req.valid('query')
     const span = scheduleRangeDays(from, to)
     if (span < 1 || span > CLOSED_DAYS_MAX_RANGE_DAYS) {
@@ -226,8 +222,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   .openapi(addClosedDayRoute, async (c) => {
     const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return dbUnavailable(c)
-
     const { from, to } = c.req.valid('json')
     try {
       await addClosedDays(isoDaysBetween(from, to))
@@ -242,8 +236,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   })
   .openapi(deleteClosedDayRoute, async (c) => {
     const requestId = assignRequestId(c)
-
-    if (!isDbReady()) return dbUnavailable(c)
 
     const { date } = c.req.valid('param')
     try {
@@ -262,8 +254,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   .openapi(getStudioHoursRoute, async (c) => {
     const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return dbUnavailable(c)
-
     try {
       return c.json({ ok: true as const, days: await getStudioHours() }, StatusCodes.OK)
     } catch (err) {
@@ -272,8 +262,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   })
   .openapi(setStudioHoursRoute, async (c) => {
     const requestId = assignRequestId(c)
-
-    if (!isDbReady()) return dbUnavailable(c)
 
     const { days } = c.req.valid('json')
     try {
@@ -291,8 +279,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   .openapi(listScheduleBookingsRoute, async (c) => {
     const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return dbUnavailable(c)
-
     const { from, to } = c.req.valid('query')
     if (!scheduleRangeOk(from, to)) return rangeError(c)
 
@@ -306,8 +292,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   .openapi(listScheduleRoute, async (c) => {
     const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return dbUnavailable(c)
-
     const { from, to } = c.req.valid('query')
     if (!scheduleRangeOk(from, to)) return rangeError(c)
 
@@ -320,8 +304,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   })
   .openapi(setScheduleDaysRoute, async (c) => {
     const requestId = assignRequestId(c)
-
-    if (!isDbReady()) return dbUnavailable(c)
 
     const { days } = c.req.valid('json')
     try {

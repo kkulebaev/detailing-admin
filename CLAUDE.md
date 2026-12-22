@@ -74,7 +74,7 @@ Register the router in **both** `apps/api/src/server.ts` and `apps/api/scripts/g
 
 `init()` runs migrations, then checks the sheet's `A1:K1` against `EXPECTED_HEADERS` (byte-exact). It **never exits** — the listener always binds so Railway shows structured 503s instead of a crash loop. If boot state isn't `ok`, `/healthz` and `POST /api/bookings` return 503 before any validation or Sheets call, with no per-request log line (the single startup line is the signal); recovery needs a restart.
 
-DB readiness (`isDbReady()`) is separate: Postgres-backed routes return 503 when it's false, but **the booking `POST` must never depend on Postgres**. Its client/car upsert, `bookings` mirror insert and notifications run best-effort after a successful Sheets append; failures only log (`booking.db_mirror_failed`) and the request still returns 201.
+DB readiness (`isDbReady()`) is separate: one guard in `server.ts` returns 503 for everything under `/api` when it's false, except the routes in `WORKS_WITHOUT_DB` and `/api/auth` (checks for itself), so handlers don't check it. But **the booking `POST` must never depend on Postgres**. Its client/car upsert, `bookings` mirror insert and notifications run best-effort after a successful Sheets append; failures only log (`booking.db_mirror_failed`) and the request still returns 201.
 
 ### Sheets invariants
 

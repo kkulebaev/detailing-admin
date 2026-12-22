@@ -5,7 +5,6 @@ import {
   ddmmyyyyToIso,
   type AnalyticsGranularity,
 } from '@detailing-admin/shared'
-import { isDbReady } from '../boot.js'
 import { getAnalyticsOverview, type RawTopClient } from '../db/analytics.js'
 import { baseLogger } from '../log.js'
 import {
@@ -14,7 +13,6 @@ import {
   respValidation,
   respDbUnavailable,
   respInternal,
-  dbUnavailable,
   internalError,
   assignRequestId,
 } from '../openapi.js'
@@ -127,10 +125,6 @@ router.openapi(
   overviewRoute,
   async (c) => {
     const requestId = assignRequestId(c)
-
-    if (!isDbReady()) {
-      return dbUnavailable(c)
-    }
 
     const query = c.req.valid('query')
     const fromIso = ddmmyyyyToIso(query.from)

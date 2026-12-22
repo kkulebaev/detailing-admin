@@ -10,7 +10,6 @@ import {
   serviceInputSchema,
 } from '@detailing-admin/shared'
 import type { ServiceInput } from '@detailing-admin/shared'
-import { isDbReady } from '../boot.js'
 import {
   PricelistError,
   createSection,
@@ -29,7 +28,6 @@ import {
   respNotFound,
   respDbUnavailable,
   respInternal,
-  dbUnavailable,
   notFound,
   internalError,
   assignRequestId,
@@ -204,8 +202,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   .openapi(listPricelistRoute, async (c) => {
     const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return dbUnavailable(c)
-
     try {
       const sectionsWithServices = await listPricelist()
       const servicesCount = sectionsWithServices.reduce((acc, s) => acc + s.services.length, 0)
@@ -227,8 +223,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   .openapi(createSectionRoute, async (c) => {
     const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return dbUnavailable(c)
-
     const { name } = c.req.valid('json')
     try {
       const section = await createSection(name)
@@ -249,8 +243,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   .openapi(updateSectionRoute, async (c) => {
     const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return dbUnavailable(c)
-
     const { id } = c.req.valid('param')
     const { name } = c.req.valid('json')
 
@@ -268,8 +260,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   .openapi(deleteSectionRoute, async (c) => {
     const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return dbUnavailable(c)
-
     const { id } = c.req.valid('param')
 
     try {
@@ -285,8 +275,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   })
   .openapi(createServiceRoute, async (c) => {
     const requestId = assignRequestId(c)
-
-    if (!isDbReady()) return dbUnavailable(c)
 
     const payload = normalizeServicePayload(c.req.valid('json'))
     try {
@@ -308,8 +296,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   })
   .openapi(updateServiceRoute, async (c) => {
     const requestId = assignRequestId(c)
-
-    if (!isDbReady()) return dbUnavailable(c)
 
     const { id } = c.req.valid('param')
     const payload = normalizeServicePayload(c.req.valid('json'))
@@ -333,8 +319,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   })
   .openapi(deleteServiceRoute, async (c) => {
     const requestId = assignRequestId(c)
-
-    if (!isDbReady()) return dbUnavailable(c)
 
     const { id } = c.req.valid('param')
 

@@ -7,7 +7,6 @@ import {
   validationErrorSchema,
   workRulesInputSchema,
 } from '@detailing-admin/shared'
-import { isDbReady } from '../boot.js'
 import { WorkRuleError, listWorkRules, replaceMasterWorkRules } from '../db/work-rules.js'
 import { baseLogger } from '../log.js'
 import {
@@ -15,7 +14,6 @@ import {
   jsonResponse,
   respDbUnavailable,
   respInternal,
-  dbUnavailable,
   notFound,
   assignRequestId,
   positiveIntParam,
@@ -69,7 +67,6 @@ const replaceWorkRulesRoute = createRoute({
 const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   .openapi(listWorkRulesRoute, async (c) => {
     const requestId = assignRequestId(c)
-    if (!isDbReady()) return dbUnavailable(c)
     try {
       const rules = await listWorkRules()
       return c.json({ ok: true as const, rules }, StatusCodes.OK)
@@ -79,7 +76,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   })
   .openapi(replaceWorkRulesRoute, async (c) => {
     const requestId = assignRequestId(c)
-    if (!isDbReady()) return dbUnavailable(c)
 
     const { masterId } = c.req.valid('param')
     const { rules } = c.req.valid('json')

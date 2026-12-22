@@ -1,6 +1,5 @@
 import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi'
 import { StatusCodes, accountSchema } from '@detailing-admin/shared'
-import { isDbReady } from '../boot.js'
 import { listAccounts } from '../db/users.js'
 import { baseLogger } from '../log.js'
 import {
@@ -8,7 +7,6 @@ import {
   jsonResponse,
   respDbUnavailable,
   respInternal,
-  dbUnavailable,
   internalError,
   assignRequestId,
 } from '../openapi.js'
@@ -30,8 +28,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook }).openapi(
   listAccountsRoute,
   async (c) => {
     const requestId = assignRequestId(c)
-
-    if (!isDbReady()) return dbUnavailable(c)
 
     try {
       const accounts = await listAccounts()

@@ -8,7 +8,6 @@ import {
   validationErrorSchema,
 } from '@detailing-admin/shared'
 import type { AuthTokenClaims } from '../auth/jwt.js'
-import { isDbReady } from '../boot.js'
 import type { AuditActor } from '../db/audit.js'
 import {
   ScheduleRequestError,
@@ -21,7 +20,6 @@ import {
   jsonResponse,
   respDbUnavailable,
   respInternal,
-  dbUnavailable,
   notFound,
   assignRequestId,
   idParamSchema,
@@ -133,8 +131,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   .openapi(listRoute, async (c) => {
     const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return dbUnavailable(c)
-
     try {
       const requests = await listPendingScheduleRequests()
       return c.json({ ok: true as const, requests }, StatusCodes.OK)
@@ -143,11 +139,9 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
     }
   })
   .openapi(approveRoute, async (c) => {
-    if (!isDbReady()) return dbUnavailable(c)
     return decide(c, c.req.valid('param').id, { approve: true })
   })
   .openapi(rejectRoute, async (c) => {
-    if (!isDbReady()) return dbUnavailable(c)
     const { comment } = c.req.valid('json')
     return decide(c, c.req.valid('param').id, { approve: false, comment: comment || null })
   })

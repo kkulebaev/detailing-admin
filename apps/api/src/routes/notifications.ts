@@ -16,7 +16,6 @@ import {
   telegramLinkOkSchema,
   telegramStatusOkSchema,
 } from '@detailing-admin/shared'
-import { isDbReady } from '../boot.js'
 import type { NotificationRow } from '../db/schema.js'
 import {
   countUnreadNotifications,
@@ -43,7 +42,6 @@ import {
   respValidation,
   respDbUnavailable,
   respInternal,
-  dbUnavailable,
   notFound,
   internalError,
   assignRequestId,
@@ -255,7 +253,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   )
   .openapi(pushSubscribeRoute, async (c) => {
     const requestId = assignRequestId(c)
-    if (!isDbReady()) return dbUnavailable(c)
     const { endpoint, keys } = c.req.valid('json')
     const user = c.get('user')
     try {
@@ -276,7 +273,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   })
   .openapi(pushUnsubscribeRoute, async (c) => {
     const requestId = assignRequestId(c)
-    if (!isDbReady()) return dbUnavailable(c)
     const { endpoint } = c.req.valid('json')
     try {
       await deletePushSubscription(c.get('user').sub, endpoint)
@@ -287,7 +283,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   })
   .openapi(pushCurrentRoute, async (c) => {
     const requestId = assignRequestId(c)
-    if (!isDbReady()) return dbUnavailable(c)
     const { endpoint } = c.req.valid('json')
     try {
       const subscribed = await hasPushSubscription(c.get('user').sub, endpoint)
@@ -298,7 +293,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   })
   .openapi(telegramStatusRoute, async (c) => {
     const requestId = assignRequestId(c)
-    if (!isDbReady()) return dbUnavailable(c)
     try {
       const connected = await isTelegramConnected(c.get('user').sub)
       return c.json(
@@ -311,7 +305,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   })
   .openapi(telegramLinkRoute, async (c) => {
     const requestId = assignRequestId(c)
-    if (!isDbReady()) return dbUnavailable(c)
     const username = getBotUsername()
     if (username === null) {
       return c.json(
@@ -331,7 +324,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   })
   .openapi(telegramUnlinkRoute, async (c) => {
     const requestId = assignRequestId(c)
-    if (!isDbReady()) return dbUnavailable(c)
     try {
       await unlinkTelegram(c.get('user').sub)
       return c.json({ ok: true as const }, StatusCodes.OK)
@@ -341,7 +333,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   })
   .openapi(listRoute, async (c) => {
     const requestId = assignRequestId(c)
-    if (!isDbReady()) return dbUnavailable(c)
 
     const { limit, before } = c.req.valid('query')
     const userId = c.get('user').sub
@@ -365,7 +356,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   })
   .openapi(unreadRoute, async (c) => {
     const requestId = assignRequestId(c)
-    if (!isDbReady()) return dbUnavailable(c)
     try {
       const unreadCount = await countUnreadNotifications(c.get('user').sub)
       return c.json({ ok: true as const, unreadCount }, StatusCodes.OK)
@@ -375,7 +365,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   })
   .openapi(readAllRoute, async (c) => {
     const requestId = assignRequestId(c)
-    if (!isDbReady()) return dbUnavailable(c)
     try {
       await markAllNotificationsRead(c.get('user').sub)
       return c.json({ ok: true as const }, StatusCodes.OK)
@@ -385,7 +374,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   })
   .openapi(readRoute, async (c) => {
     const requestId = assignRequestId(c)
-    if (!isDbReady()) return dbUnavailable(c)
     const { id } = c.req.valid('param')
     try {
       const found = await markNotificationRead(c.get('user').sub, id)
@@ -399,7 +387,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   })
   .openapi(unreadMarkRoute, async (c) => {
     const requestId = assignRequestId(c)
-    if (!isDbReady()) return dbUnavailable(c)
     const { id } = c.req.valid('param')
     try {
       const found = await markNotificationUnread(c.get('user').sub, id)

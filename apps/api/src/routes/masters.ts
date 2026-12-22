@@ -7,7 +7,6 @@ import {
   masterSchema,
   reorderInputSchema,
 } from '@detailing-admin/shared'
-import { isDbReady } from '../boot.js'
 import {
   MasterError,
   createMaster,
@@ -24,7 +23,6 @@ import {
   respNotFound,
   respDbUnavailable,
   respInternal,
-  dbUnavailable,
   notFound,
   internalError,
   assignRequestId,
@@ -166,8 +164,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   .openapi(listMastersRoute, async (c) => {
     const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return dbUnavailable(c)
-
     try {
       const rows = await listMasters()
       baseLogger.info(
@@ -181,8 +177,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   })
   .openapi(createMasterRoute, async (c) => {
     const requestId = assignRequestId(c)
-
-    if (!isDbReady()) return dbUnavailable(c)
 
     const input = c.req.valid('json')
     try {
@@ -198,8 +192,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   })
   .openapi(reorderMastersRoute, async (c) => {
     const requestId = assignRequestId(c)
-
-    if (!isDbReady()) return dbUnavailable(c)
 
     const { ids } = c.req.valid('json')
     try {
@@ -233,8 +225,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   .openapi(updateMasterRoute, async (c) => {
     const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return dbUnavailable(c)
-
     const { id } = c.req.valid('param')
     const input = c.req.valid('json')
 
@@ -251,8 +241,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   })
   .openapi(deleteMasterRoute, async (c) => {
     const requestId = assignRequestId(c)
-
-    if (!isDbReady()) return dbUnavailable(c)
 
     const { id } = c.req.valid('param')
 

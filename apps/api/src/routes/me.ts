@@ -14,7 +14,6 @@ import {
   workHoursSchema,
   workHoursUpdateSchema,
 } from '@detailing-admin/shared'
-import { isDbReady } from '../boot.js'
 import { findMasterByUserId } from '../db/masters.js'
 import {
   SalaryError,
@@ -35,7 +34,6 @@ import {
   respNotFound,
   respDbUnavailable,
   respInternal,
-  dbUnavailable,
   notFound,
   internalError,
   assignRequestId,
@@ -138,8 +136,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   .openapi(getSalaryRoute, async (c) => {
     const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return dbUnavailable(c)
-
     const { month } = c.req.valid('query')
     const window = selfEditWindow(shopToday())
     try {
@@ -200,8 +196,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   .openapi(createHoursRoute, async (c) => {
     const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return dbUnavailable(c)
-
     const input = c.req.valid('json')
     if (!isInSelfEditWindow(input.workDate, shopToday())) return selfError(c, 'outside_window')
     try {
@@ -232,8 +226,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   })
   .openapi(updateHoursRoute, async (c) => {
     const requestId = assignRequestId(c)
-
-    if (!isDbReady()) return dbUnavailable(c)
 
     const { id } = c.req.valid('param')
     const input = c.req.valid('json')
@@ -273,8 +265,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   })
   .openapi(deleteHoursRoute, async (c) => {
     const requestId = assignRequestId(c)
-
-    if (!isDbReady()) return dbUnavailable(c)
 
     const { id } = c.req.valid('param')
     try {

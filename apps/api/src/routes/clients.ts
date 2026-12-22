@@ -13,7 +13,6 @@ import {
   missedBookings,
   toCsv,
 } from '@detailing-admin/shared'
-import { isDbReady } from '../boot.js'
 import {
   ClientError,
   createClient,
@@ -35,7 +34,6 @@ import {
   respNotFound,
   respDbUnavailable,
   respInternal,
-  dbUnavailable,
   notFound,
   internalError,
   assignRequestId,
@@ -234,8 +232,6 @@ router.get('/export', clientsExportHandler)
 router.openapi(lookupClientRoute, async (c) => {
   const requestId = assignRequestId(c)
 
-  if (!isDbReady()) return dbUnavailable(c)
-
   const { phone } = c.req.valid('query')
   try {
     const client = await getClientByPhone(phone)
@@ -273,8 +269,6 @@ router.openapi(lookupClientRoute, async (c) => {
 router
   .openapi(getClientRoute, async (c) => {
     const requestId = assignRequestId(c)
-
-    if (!isDbReady()) return dbUnavailable(c)
 
     const { id } = c.req.valid('param')
     try {
@@ -320,8 +314,6 @@ router
   .openapi(listClientsRoute, async (c) => {
     const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return dbUnavailable(c)
-
     const query = c.req.valid('query')
     try {
       const { items: rows, total } = await listClients({
@@ -353,8 +345,6 @@ router
   .openapi(createClientRoute, async (c) => {
     const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return dbUnavailable(c)
-
     const { phone, name, cars } = c.req.valid('json')
     try {
       const { client, cars: savedCars } = await createClient(phone, name, cars)
@@ -374,8 +364,6 @@ router
   .openapi(updateClientRoute, async (c) => {
     const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return dbUnavailable(c)
-
     const { id } = c.req.valid('param')
     const { phone, name, cars } = c.req.valid('json')
 
@@ -393,8 +381,6 @@ router
   })
   .openapi(deleteClientRoute, async (c) => {
     const requestId = assignRequestId(c)
-
-    if (!isDbReady()) return dbUnavailable(c)
 
     const { id } = c.req.valid('param')
 
@@ -423,8 +409,6 @@ router
 // query списка разбирается вручную (400 при плохом фильтре).
 async function clientsExportHandler(c: Context) {
   const requestId = assignRequestId(c)
-
-  if (!isDbReady()) return dbUnavailable(c)
 
   const parsed = listQuerySchema.omit({ limit: true, offset: true }).safeParse(c.req.query())
   if (!parsed.success) {

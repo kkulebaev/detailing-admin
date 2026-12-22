@@ -7,7 +7,6 @@ import {
   telegramBotUnavailableErrorSchema,
   telegramLinkOkSchema,
 } from '@detailing-admin/shared'
-import { isDbReady } from '../boot.js'
 import {
   createTeamChatLinkToken,
   getTeamChat,
@@ -17,7 +16,6 @@ import {
 import { getBotUsername } from '../notifications/telegram-poller.js'
 import {
   assignRequestId,
-  dbUnavailable,
   defaultValidationHook,
   internalError,
   jsonResponse,
@@ -76,7 +74,6 @@ const unlinkRoute = createRoute({
 const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   .openapi(statusRoute, async (c) => {
     const requestId = assignRequestId(c)
-    if (!isDbReady()) return dbUnavailable(c)
     try {
       const chat = await getTeamChat()
       return c.json(
@@ -97,7 +94,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   })
   .openapi(linkRoute, async (c) => {
     const requestId = assignRequestId(c)
-    if (!isDbReady()) return dbUnavailable(c)
     const username = getBotUsername()
     if (username === null) {
       return c.json(
@@ -117,7 +113,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   })
   .openapi(unlinkRoute, async (c) => {
     const requestId = assignRequestId(c)
-    if (!isDbReady()) return dbUnavailable(c)
     try {
       const chatId = await unlinkTeamChat()
       // Мимо ответа: группа уже отключена, а Telegram может отвечать секундами.

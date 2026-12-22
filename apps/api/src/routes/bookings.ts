@@ -56,7 +56,6 @@ import {
   respValidation,
   respDbUnavailable,
   respInternal,
-  dbUnavailable,
   notFound,
   internalError,
   assignRequestId,
@@ -350,8 +349,8 @@ router.use('/', async (c, next) => {
   c.set('requestId', requestId)
 
   // Boot-состояние (проверки заголовков/учетных данных Sheets) закрывает только путь записи.
-  // Чтение GET обслуживается из Postgres и от Sheets не зависит — оно защищает
-  // себя само через isDbReady().
+  // Чтение GET обслуживается из Postgres и от Sheets не зависит — его
+  // закрывает общий guard в server.ts.
   if (c.req.method !== 'POST') {
     await next()
     return
@@ -560,10 +559,6 @@ router.openapi(
   async (c) => {
     const requestId = c.get('requestId')
 
-    if (!isDbReady()) {
-      return dbUnavailable(c)
-    }
-
     const query = c.req.valid('query')
     try {
       const { items: rows, total } = await listBookings({
@@ -598,10 +593,6 @@ router.openapi(
   patchBookingRoute,
   async (c) => {
     const requestId = assignRequestId(c)
-
-    if (!isDbReady()) {
-      return dbUnavailable(c)
-    }
 
     const { id } = c.req.valid('param')
     const booking = c.req.valid('json')
@@ -655,10 +646,6 @@ router.openapi(
   async (c) => {
     const requestId = assignRequestId(c)
 
-    if (!isDbReady()) {
-      return dbUnavailable(c)
-    }
-
     const { id } = c.req.valid('param')
     try {
       const deleted = await deleteBooking(id, auditActor(c.get('user')))
@@ -681,10 +668,6 @@ router.openapi(
   patchReadinessRoute,
   async (c) => {
     const requestId = assignRequestId(c)
-
-    if (!isDbReady()) {
-      return dbUnavailable(c)
-    }
 
     const { id } = c.req.valid('param')
     const { readiness } = c.req.valid('json')
@@ -725,7 +708,6 @@ router.openapi(
 
 router.openapi(deletedRoute, async (c) => {
   const requestId = assignRequestId(c)
-  if (!isDbReady()) return dbUnavailable(c)
   try {
     const entries = await listDeletedBookings(DELETED_LIST_LIMIT)
     const items = entries.map((e) => ({
@@ -743,7 +725,6 @@ router.openapi(
   journalRoute,
   async (c) => {
     const requestId = assignRequestId(c)
-    if (!isDbReady()) return dbUnavailable(c)
     const query = c.req.valid('query')
     const { limit } = query
     try {
@@ -771,7 +752,6 @@ router.openapi(
   historyRoute,
   async (c) => {
     const requestId = assignRequestId(c)
-    if (!isDbReady()) return dbUnavailable(c)
     const { id } = c.req.valid('param')
     try {
       const rows = await listBookingHistory(id)
@@ -795,7 +775,6 @@ router.openapi(
   restoreRoute,
   async (c) => {
     const requestId = assignRequestId(c)
-    if (!isDbReady()) return dbUnavailable(c)
     const { id } = c.req.valid('param')
     try {
       const result = await restoreBooking(id, auditActor(c.get('user')))
@@ -875,10 +854,6 @@ function bookingCsvRow(r: BookingRow, includeAmount: boolean): string[] {
 router.get('/export', async (c) => {
   const requestId = assignRequestId(c)
 
-  if (!isDbReady()) {
-    return dbUnavailable(c)
-  }
-
   const parsed = listQuerySchema.omit({ limit: true, offset: true }).safeParse(c.req.query())
   if (!parsed.success) {
     return validationError(c, parsed.error)
@@ -946,7 +921,6 @@ router.openapi(
   getBookingRoute,
   async (c) => {
     const requestId = assignRequestId(c)
-    if (!isDbReady()) return dbUnavailable(c)
     const { id } = c.req.valid('param')
     try {
       const row = await getBooking(id)

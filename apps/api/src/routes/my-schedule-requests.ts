@@ -10,7 +10,6 @@ import {
   studioClosedErrorSchema,
   validationErrorSchema,
 } from '@detailing-admin/shared'
-import { isDbReady } from '../boot.js'
 import { findMasterByUserId } from '../db/masters.js'
 import {
   ScheduleRequestError,
@@ -25,7 +24,6 @@ import {
   respValidation,
   respDbUnavailable,
   respInternal,
-  dbUnavailable,
   notFound,
   assignRequestId,
   idParamSchema,
@@ -114,8 +112,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   .openapi(listRoute, async (c) => {
     const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return dbUnavailable(c)
-
     const today = shopToday()
     try {
       const master = await findMasterByUserId(c.get('user').sub)
@@ -130,8 +126,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   })
   .openapi(submitRoute, async (c) => {
     const requestId = assignRequestId(c)
-
-    if (!isDbReady()) return dbUnavailable(c)
 
     const { days } = c.req.valid('json')
     const problem = scheduleRequestDatesProblem(
@@ -167,8 +161,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   })
   .openapi(withdrawRoute, async (c) => {
     const requestId = assignRequestId(c)
-
-    if (!isDbReady()) return dbUnavailable(c)
 
     const { id } = c.req.valid('param')
     try {

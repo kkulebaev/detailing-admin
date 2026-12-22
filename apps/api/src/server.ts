@@ -1,7 +1,9 @@
 import { OpenAPIHono } from '@hono/zod-openapi'
 import { cors } from 'hono/cors'
 import { bodyLimit } from 'hono/body-limit'
+import { isDbReady } from './boot.js'
 import { env } from './env.js'
+import { assignRequestId, dbUnavailable } from './openapi.js'
 import healthzRouter from './routes/healthz.js'
 import authRouter from './routes/auth.js'
 import bookingsRouter from './routes/bookings.js'
@@ -26,6 +28,9 @@ import {
 } from './auth/middleware.js'
 
 const BOOKINGS_ADMIN_ONLY = /^\/api\/bookings\/(deleted|journal|[^/]+\/(history|restore))$/
+
+// Запись не должна зависеть от Postgres, а ключ push берется из env.
+const WORKS_WITHOUT_DB = new Set(['POST /api/bookings', 'GET /api/notifications/push/config'])
 
 // `instrument` вызывается до всех middleware и роутов: Hono запускает обработчики в
 // порядке регистрации, и middleware Sentry должен оборачивать каждый запрос.
@@ -107,6 +112,14 @@ export function createApp(instrument?: (app: OpenAPIHono) => void) {
   app.use('/api/notifications/*', requireAuth)
   // Общий чат студии подключает и отключает только админ.
   app.use('/api/team-chat/*', requireAuth, requireAdmin)
+
+  // После проверок ролей: без входа ответ остается 401/403 и не выдает состояние базы.
+  // Новый роут закрыт по умолчанию; /api/auth подключен выше и проверяет базу сам.
+  app.use('/api/*', async (c, next) => {
+    if (isDbReady() || WORKS_WITHOUT_DB.has(`${c.req.method} ${c.req.path}`)) return next()
+    assignRequestId(c)
+    return dbUnavailable(c)
+  })
 
   app.route('/healthz', healthzRouter)
   app.route('/api/bookings', bookingsRouter)

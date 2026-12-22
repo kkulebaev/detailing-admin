@@ -16,7 +16,6 @@ import {
   workHoursSchema,
   workHoursUpdateSchema,
 } from '@detailing-admin/shared'
-import { isDbReady } from '../boot.js'
 import {
   SalaryError,
   createPayout,
@@ -46,7 +45,6 @@ import {
   respNotFound,
   respDbUnavailable,
   respInternal,
-  dbUnavailable,
   notFound,
   internalError,
   assignRequestId,
@@ -289,8 +287,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   .openapi(listSalariesRoute, async (c) => {
     const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return dbUnavailable(c)
-
     const { month } = c.req.valid('query')
     try {
       const rows = await listSalaries(month)
@@ -305,8 +301,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   })
   .openapi(setRateRoute, async (c) => {
     const requestId = assignRequestId(c)
-
-    if (!isDbReady()) return dbUnavailable(c)
 
     const { masterId, hourlyRate } = c.req.valid('json')
     try {
@@ -325,8 +319,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   })
   .openapi(listEntriesRoute, async (c) => {
     const requestId = assignRequestId(c)
-
-    if (!isDbReady()) return dbUnavailable(c)
 
     const { masterId, month } = c.req.valid('query')
     try {
@@ -363,8 +355,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   })
   .openapi(createWorkHoursRoute, async (c) => {
     const requestId = assignRequestId(c)
-
-    if (!isDbReady()) return dbUnavailable(c)
 
     const { masterId, workDate, hours, note } = c.req.valid('json')
     try {
@@ -413,8 +403,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   .openapi(updateWorkHoursRoute, async (c) => {
     const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return dbUnavailable(c)
-
     const { id } = c.req.valid('param')
     const body = c.req.valid('json')
     // На входе часы (шаг 0.25) → минуты; снимок ставки при правке
@@ -454,8 +442,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   .openapi(deleteWorkHoursRoute, async (c) => {
     const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return dbUnavailable(c)
-
     const { id } = c.req.valid('param')
     try {
       await changeMoney(c.get('user').sub, async (tx) => {
@@ -477,8 +463,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   })
   .openapi(createPayoutRoute, async (c) => {
     const requestId = assignRequestId(c)
-
-    if (!isDbReady()) return dbUnavailable(c)
 
     const { masterId, payoutDate, amount, note } = c.req.valid('json')
     try {
@@ -526,8 +510,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   .openapi(updatePayoutRoute, async (c) => {
     const requestId = assignRequestId(c)
 
-    if (!isDbReady()) return dbUnavailable(c)
-
     const { id } = c.req.valid('param')
     const body = c.req.valid('json')
     // При правке мастер никогда не меняется — меняются только день, сумма и примечание.
@@ -564,8 +546,6 @@ const router = new OpenAPIHono({ defaultHook: defaultValidationHook })
   })
   .openapi(deletePayoutRoute, async (c) => {
     const requestId = assignRequestId(c)
-
-    if (!isDbReady()) return dbUnavailable(c)
 
     const { id } = c.req.valid('param')
     try {
