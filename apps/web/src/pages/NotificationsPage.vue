@@ -17,7 +17,10 @@ import { groupByDay } from '@/lib/notification-view'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
+import SkeletonLine from '@/components/SkeletonLine.vue'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useSkeleton } from '@/composables/use-skeleton'
+import { boneWidth } from '@/lib/bone-width'
 
 const invalidateNotifications = useInvalidateNotifications()
 
@@ -25,6 +28,7 @@ const items = ref<Notification[]>([])
 const hasMore = ref(false)
 const unreadCount = ref(0)
 const loading = ref(true)
+const { showSkeleton, handoff } = useSkeleton(loading)
 const loadingMore = ref(false)
 const markingAll = ref(false)
 const errorMessage = ref<string | null>(null)
@@ -148,7 +152,9 @@ async function readAll() {
   }
 }
 
-const isEmpty = computed(() => !loading.value && !errorMessage.value && items.value.length === 0)
+const isEmpty = computed(
+  () => !showSkeleton.value && !errorMessage.value && items.value.length === 0,
+)
 
 const days = computed(() => groupByDay(items.value))
 </script>
@@ -175,16 +181,15 @@ const days = computed(() => groupByDay(items.value))
         <AlertDescription>{{ errorMessage }}</AlertDescription>
       </Alert>
 
-      <div
-        v-if="loading"
-        class="bg-card divide-y overflow-hidden rounded-xl border"
-        aria-hidden="true"
-      >
-        <div v-for="i in 5" :key="i" class="flex items-start gap-3 py-3 pr-3 pl-4">
-          <Skeleton class="size-10 shrink-0 rounded-full" />
-          <div class="flex flex-1 flex-col gap-2">
-            <Skeleton class="h-4 w-2/3" />
-            <Skeleton class="h-3.5 w-full" />
+      <div v-if="showSkeleton && !errorMessage" aria-hidden="true">
+        <SkeletonLine class="mb-1.5 ml-2 w-20 text-xs sm:ml-1" />
+        <div class="bg-card divide-y overflow-hidden rounded-xl border">
+          <div v-for="i in 6" :key="i" class="flex min-h-18 items-start gap-3 py-3 pr-3 pl-4">
+            <Skeleton class="size-10 shrink-0 rounded-full" />
+            <div class="flex min-w-0 flex-1 flex-col gap-0.5 text-sm leading-snug">
+              <SkeletonLine :class="boneWidth(i)" />
+              <SkeletonLine class="w-full" />
+            </div>
           </div>
         </div>
       </div>
@@ -201,7 +206,7 @@ const days = computed(() => groupByDay(items.value))
         </EmptyHeader>
       </Empty>
 
-      <template v-else>
+      <div v-else :class="{ handoff }">
         <section v-for="day in days" :key="day.key" class="mb-5 last:mb-0">
           <h2
             class="text-muted-foreground mb-1.5 px-2 text-xs font-medium tracking-wide uppercase sm:px-1"
@@ -225,7 +230,7 @@ const days = computed(() => groupByDay(items.value))
             {{ loadingMore ? 'Загрузка…' : 'Показать еще' }}
           </Button>
         </div>
-      </template>
+      </div>
     </div>
     <NotificationDialog v-model:open="dialogOpen" :notification="selected" />
   </div>
