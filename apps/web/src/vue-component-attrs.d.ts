@@ -10,6 +10,8 @@ declare module 'vue' {
     role?: unknown
     tabindex?: unknown
     onClick?: unknown
+    onPointerenter?: unknown
+    onPointerleave?: unknown
     // На компонентах `data-slot` приходит в проверку как `dataSlot`.
     [dataAttribute: `data${Capitalize<string>}`]: unknown
   }

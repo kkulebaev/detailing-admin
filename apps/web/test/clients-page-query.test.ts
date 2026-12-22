@@ -12,6 +12,7 @@ const state = await vi.hoisted(async () => {
     params: null as ComputedRef<GetApiClientsParams> | null,
     total: ref(1),
     isPlaceholderData: ref(false),
+    prefetch: vi.fn(),
   }
 })
 
@@ -40,6 +41,7 @@ vi.mock('@/lib/queries', async () => {
       }
     },
     useInvalidateClients: () => vi.fn(),
+    usePrefetchClientDetail: () => state.prefetch,
     useClientDetailQuery: () => ({
       data: ref(undefined),
       error: ref(null),
@@ -149,6 +151,26 @@ describe('ClientsPage — ожидание', () => {
     state.isPlaceholderData.value = false
     await expect.element(page.getByRole('rowgroup').last()).toHaveAttribute('aria-busy', 'false')
     await expect.element(progress).not.toBeInTheDocument()
+  })
+
+  it('карточка показывает имя и телефон из списка, не дожидаясь ответа', async () => {
+    await page.viewport(1280, 800)
+    await mountAt('/clients/c1')
+
+    const dialog = page.getByRole('dialog', { name: 'Иван' })
+    await expect.element(dialog).toBeVisible()
+    await expect.element(dialog.getByRole('button', { name: /Скопировать телефон/ })).toBeVisible()
+    await expect.element(dialog.getByText('Нет машин')).toBeVisible()
+  })
+
+  it('загружает карточку заранее, когда курсор задержался на строке', async () => {
+    await page.viewport(1280, 800)
+    state.prefetch.mockClear()
+    await mountAt('/clients')
+
+    await page.getByRole('button', { name: 'Открыть карточку клиента Иван' }).hover()
+
+    await expect.poll(() => state.prefetch.mock.calls).toEqual([['c1']])
   })
 })
 

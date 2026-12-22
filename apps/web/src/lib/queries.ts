@@ -70,17 +70,30 @@ export function usePricelistQuery() {
   })
 }
 
+const clientDetailQuery = (id: string) => ({
+  key: [...CLIENTS_KEY, 'detail', id],
+  query: () => fetchClientDetail(id),
+})
+
 // Детали карточки клиента. `id` равен null, пока клиент не выбран (Sheet
 // закрыт), — guard `enabled` держит запрос в простое, пока в маршруте не появится
 // id. Сегмент ключа `'detail'` оставляет место, чтобы позже вынести историю записей в
 // отдельный запрос с пагинацией (доработка), не переставляя этот ключ.
 export function useClientDetailQuery(id: Ref<string | null>) {
-  return useQuery({
-    key: () => [...CLIENTS_KEY, 'detail', id.value ?? ''],
+  return useQuery(() => ({
     // enabled включает запрос только при id != null, так что fallback ?? '' никогда не срабатывает.
-    query: () => fetchClientDetail(id.value ?? ''),
-    enabled: () => id.value != null,
-  })
+    ...clientDetailQuery(id.value ?? ''),
+    enabled: id.value != null,
+  }))
+}
+
+// Карточку скорее всего сейчас откроют: к нажатию ответ уже в пути или в кэше.
+export function usePrefetchClientDetail() {
+  const cache = useQueryCache()
+  return (id: string) => {
+    // Ошибку покажет сама карточка: она запросит данные заново.
+    cache.refresh(cache.ensure(clientDetailQuery(id))).catch(() => {})
+  }
 }
 
 // Автозаполнение в форме записи: находит клиента по полному E.164-

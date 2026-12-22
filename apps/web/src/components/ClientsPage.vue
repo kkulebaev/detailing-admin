@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { createReusableTemplate, useClipboard, useMediaQuery } from '@vueuse/core'
+import { createReusableTemplate, useClipboard, useMediaQuery, useTimeoutFn } from '@vueuse/core'
 import {
   ChevronDown,
   ChevronsUpDown,
@@ -24,7 +24,7 @@ import {
 } from '@/lib/clients-api'
 import { downloadFile, exportFilename } from '@/lib/download'
 import { formatPhone } from '@/lib/phone'
-import { useClientsQuery, useInvalidateClients } from '@/lib/queries'
+import { useClientsQuery, useInvalidateClients, usePrefetchClientDetail } from '@/lib/queries'
 import { useOffsetPagination } from '@/composables/use-offset-pagination'
 import { useDeleteConfirm } from '@/composables/use-delete-confirm'
 import { useDebouncedSearch } from '@/composables/use-debounced-search'
@@ -157,6 +157,15 @@ function openDetail(id: string) {
   router.push({ name: 'client-detail', params: { id }, query: route.query })
 }
 
+// Задержка отсекает курсор, который просто проезжает по списку, и начало прокрутки
+// пальцем: без нее каждая задетая строка стоила бы запроса.
+const HOVER_INTENT_MS = 80
+const { start: startPrefetch, stop: stopPrefetch } = useTimeoutFn(
+  usePrefetchClientDetail(),
+  HOVER_INTENT_MS,
+  { immediate: false },
+)
+
 const data = computed<Client[]>(() => {
   const r = queryData.value
   return r?.ok ? r.clients : []
@@ -167,6 +176,8 @@ const total = computed(() => {
   return r?.ok ? r.total : 0
 })
 keepWithin(total)
+
+const detailPreview = computed(() => data.value.find((c) => c.id === detailId.value) ?? null)
 
 // Скелетон только при самой первой загрузке — фоновые перезапросы оставляют видимыми
 // прежние строки (placeholderData в useClientsQuery), поэтому `loading` тогда false.
@@ -471,6 +482,8 @@ const {
               role="button"
               :aria-label="`Открыть карточку клиента ${row.name || formatPhone(row.phone)}`"
               @click="openDetail(row.id)"
+              @pointerenter="startPrefetch(row.id)"
+              @pointerleave="stopPrefetch"
               @keydown.enter.self.prevent="openDetail(row.id)"
               @keydown.space.self.prevent="openDetail(row.id)"
             >
@@ -591,6 +604,8 @@ const {
             role="button"
             :aria-label="`Открыть карточку клиента ${row.name || formatPhone(row.phone)}`"
             @click="openDetail(row.id)"
+            @pointerenter="startPrefetch(row.id)"
+            @pointerleave="stopPrefetch"
             @keydown.enter.self.prevent="openDetail(row.id)"
             @keydown.space.self.prevent="openDetail(row.id)"
           >
@@ -631,7 +646,7 @@ const {
 
     <ClientFormDialog v-model:open="dialogOpen" :client="editing" @saved="invalidateClients" />
 
-    <ClientDetailDialog :open="detailOpen" :client-id="detailId" />
+    <ClientDetailDialog :open="detailOpen" :client-id="detailId" :preview="detailPreview" />
 
     <ConfirmDeleteDialog
       :open="deleteDialogOpen"
