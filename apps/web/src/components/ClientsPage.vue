@@ -72,7 +72,10 @@ const isWideScreen = useMediaQuery('(min-width: 640px)')
 
 // Таблица и карточки показывают одно и то же пустое состояние и кнопки строки.
 const [DefineEmptyBody, ReuseEmptyBody] = createReusableTemplate()
-const [DefineRowActions, ReuseRowActions] = createReusableTemplate<{ row: Client }>()
+const [DefineRowActions, ReuseRowActions] = createReusableTemplate<{ row: Client }>({
+  // Иначе Vue считает row атрибутом, а у шаблона нет одного корня.
+  props: { row: { type: Object, required: true } },
+})
 
 // ── Состояние фильтров / сортировки / пагинации ─────────────────────────────
 const {
