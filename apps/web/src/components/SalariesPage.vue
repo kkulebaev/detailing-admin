@@ -15,7 +15,7 @@ import { useSalariesQuery, useInvalidateSalaries, useInvalidateSalaryEntries } f
 import { buildMonthOptions, currentMonthKey, formatMonthAccusative } from '@/lib/month-options'
 import { monthParam, useQueryParam } from '@/composables/use-query-param'
 import { useDeleteConfirm } from '@/composables/use-delete-confirm'
-import { useDelayedSkeleton } from '@/composables/use-delayed-skeleton'
+import { useSkeleton } from '@/composables/use-skeleton'
 import { formatAmount, formatSigned } from '@/lib/money'
 import { formatIsoDate } from '@/lib/date'
 import { formatHours } from '@/lib/salary-format'
@@ -28,7 +28,10 @@ import ConfirmDeleteDialog from '@/components/ConfirmDeleteDialog.vue'
 import MonthSelect from '@/components/MonthSelect.vue'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
-import { Skeleton } from '@/components/ui/skeleton'
+import SkeletonLine from '@/components/SkeletonLine.vue'
+import SkeletonIcons from '@/components/SkeletonIcons.vue'
+import LoadingText from '@/components/LoadingText.vue'
+import { boneWidth } from '@/lib/bone-width'
 import {
   Table,
   TableBody,
@@ -72,7 +75,7 @@ const monthTotal = computed(() => rows.value.reduce((acc, r) => acc + r.total, 0
 // остаются на экране (placeholderData в useSalariesQuery), и `loading` тогда false.
 const loading = computed(() => asyncStatus.value === 'loading' && queryData.value === undefined)
 
-const showSkeleton = useDelayedSkeleton(loading)
+const { showSkeleton, handoff } = useSkeleton(loading)
 
 const isEmpty = computed(
   () =>
@@ -273,13 +276,13 @@ function entryNoun(entry: SalaryEntry): string {
               за {{ formatMonthAccusative(dataMonth) }}</template
             >
           </span>
-          <Skeleton v-if="showSkeleton" class="h-8 w-40" />
           <span
-            v-else
             class="text-2xl font-semibold tabular-nums"
             :class="{ 'text-destructive': monthTotal < 0 }"
           >
-            {{ formatAmount(monthTotal) }} ₽
+            <LoadingText :loading="showSkeleton" :handoff="handoff" skeleton-class="w-40">
+              {{ formatAmount(monthTotal) }} ₽
+            </LoadingText>
           </span>
         </div>
       </header>
@@ -291,20 +294,22 @@ function entryNoun(entry: SalaryEntry): string {
 
         <div class="ml-auto flex w-full items-end gap-2 sm:w-auto">
           <Button
-            v-if="eligibleMasters.length > 0"
+            v-if="showSkeleton || eligibleMasters.length > 0"
             variant="outline"
             size="sm"
             class="flex-1 sm:flex-none"
+            :disabled="showSkeleton"
             @click="openAddHoursGeneral"
           >
             <ClockPlus class="size-4" /> Добавить часы
           </Button>
           <!-- Выплате ставка не нужна, поэтому этой кнопке достаточно, чтобы была строка. -->
           <Button
-            v-if="rows.length > 0"
+            v-if="showSkeleton || rows.length > 0"
             variant="outline"
             size="sm"
             class="flex-1 sm:flex-none"
+            :disabled="showSkeleton"
             @click="openAddPayoutGeneral"
           >
             <Coins class="size-4" /> Добавить выплату
@@ -342,11 +347,21 @@ function entryNoun(entry: SalaryEntry): string {
             <TableHead class="px-4 text-right">Действия</TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody>
+        <TableBody :class="{ handoff }">
           <template v-if="showSkeleton">
-            <TableRow v-for="i in 6" :key="i">
-              <TableCell v-for="c in COLUMN_COUNT" :key="c" class="px-4">
-                <Skeleton class="h-4 w-full" />
+            <TableRow v-for="i in 6" :key="i" class="border-t-2 border-t-border" aria-hidden="true">
+              <TableCell class="px-4"><SkeletonLine :class="boneWidth(i)" /></TableCell>
+              <TableCell class="px-4">
+                <div class="flex items-center justify-end gap-1">
+                  <SkeletonLine class="w-10" />
+                  <SkeletonIcons :count="1" />
+                </div>
+              </TableCell>
+              <TableCell v-for="col in 4" :key="col" class="px-4">
+                <SkeletonLine class="ml-auto w-14" />
+              </TableCell>
+              <TableCell class="px-4 text-right">
+                <div class="inline-flex gap-1"><SkeletonIcons :count="3" /></div>
               </TableCell>
             </TableRow>
           </template>
@@ -481,10 +496,17 @@ function entryNoun(entry: SalaryEntry): string {
           <div
             v-for="i in 6"
             :key="i"
-            class="flex items-center gap-3 border-b border-border px-3 py-3 last:border-b-0"
+            class="flex items-start gap-3 border-b border-border px-3 py-3 last:border-b-0"
+            aria-hidden="true"
           >
-            <Skeleton class="h-4 flex-1" />
-            <Skeleton class="h-4 w-16" />
+            <div class="min-w-0 flex-1">
+              <SkeletonLine :class="boneWidth(i)" />
+              <div class="mt-0.5 flex h-6 items-center"><SkeletonLine class="w-28 text-xs" /></div>
+            </div>
+            <div class="flex shrink-0 flex-col items-end gap-1">
+              <SkeletonLine class="w-20" />
+              <div class="inline-flex"><SkeletonIcons :count="3" /></div>
+            </div>
           </div>
         </template>
 
@@ -500,7 +522,7 @@ function entryNoun(entry: SalaryEntry): string {
           </EmptyHeader>
         </Empty>
 
-        <template v-else>
+        <div v-else :class="{ handoff }">
           <div
             v-for="row in rows"
             :key="row.masterId"
@@ -602,7 +624,7 @@ function entryNoun(entry: SalaryEntry): string {
               @delete="askDelete"
             />
           </div>
-        </template>
+        </div>
       </div>
     </div>
 

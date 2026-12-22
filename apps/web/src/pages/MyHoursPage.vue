@@ -23,7 +23,10 @@ import { useDeleteConfirm } from '@/composables/use-delete-confirm'
 import { Button } from '@/components/ui/button'
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
-import { Skeleton } from '@/components/ui/skeleton'
+import SkeletonLine from '@/components/SkeletonLine.vue'
+import LoadingText from '@/components/LoadingText.vue'
+import { useSkeleton } from '@/composables/use-skeleton'
+import { boneWidth } from '@/lib/bone-width'
 
 // Будущие месяцы бессмысленны для уже отработанных часов.
 const monthOptions = buildMonthOptions(0)
@@ -46,9 +49,10 @@ const errorMessage = computed<string | null>(() => {
   return 'Не удалось загрузить часы'
 })
 
-const showSkeleton = computed(
+const loading = computed(
   () => asyncStatus.value === 'loading' && queryData.value === undefined && !queryError.value,
 )
+const { showSkeleton, handoff } = useSkeleton(loading)
 
 const selfWindow = computed(() =>
   salary.value
@@ -117,7 +121,11 @@ const {
     <div class="mx-auto max-w-2xl">
       <header class="mb-6">
         <h1 class="text-2xl font-semibold">Мои часы</h1>
-        <p v-if="salary?.master" class="text-sm text-muted-foreground">{{ salary.master.name }}</p>
+        <p v-if="showSkeleton || salary?.master" class="text-sm text-muted-foreground">
+          <LoadingText :loading="showSkeleton" :handoff="handoff" skeleton-class="w-28">
+            {{ salary?.master?.name }}
+          </LoadingText>
+        </p>
       </header>
 
       <Alert v-if="errorMessage" variant="destructive" class="mb-4">
@@ -141,10 +149,9 @@ const {
         <div class="mb-4 flex flex-wrap items-end gap-3">
           <MonthSelect v-model="month" :options="monthOptions" />
           <Button
-            v-if="salary"
             size="sm"
             class="w-full sm:ml-auto sm:w-auto"
-            :disabled="salary.hourlyRate == null"
+            :disabled="salary?.hourlyRate == null"
             @click="openAdd"
           >
             <ClockPlus class="size-4" /> Добавить часы
@@ -156,72 +163,105 @@ const {
         </p>
 
         <section class="mb-6 grid grid-cols-2 gap-3">
-          <template v-if="showSkeleton || !salary">
-            <Skeleton v-for="i in 4" :key="i" class="h-20" />
-          </template>
-          <template v-else>
-            <Card>
-              <CardHeader class="p-3">
-                <CardDescription>Часы</CardDescription>
-                <CardTitle class="text-xl tabular-nums">{{
-                  formatHours(salary.totalMinutes)
-                }}</CardTitle>
-              </CardHeader>
-            </Card>
-            <Card>
-              <CardHeader class="p-3">
-                <CardDescription>
-                  За часы<template v-if="salary.hourlyRate != null">
-                    · {{ formatAmount(salary.hourlyRate) }} ₽/ч</template
-                  >
-                </CardDescription>
-                <CardTitle class="text-xl tabular-nums"
-                  >{{ formatAmount(salary.hoursSalary) }} ₽</CardTitle
+          <Card>
+            <CardHeader class="p-3">
+              <CardDescription>Часы</CardDescription>
+              <CardTitle class="text-xl tabular-nums"
+                ><LoadingText
+                  :loading="showSkeleton || !salary"
+                  :handoff="handoff"
+                  skeleton-class="w-16"
+                  ><template v-if="salary">{{
+                    formatHours(salary.totalMinutes)
+                  }}</template></LoadingText
+                ></CardTitle
+              >
+            </CardHeader>
+          </Card>
+          <Card>
+            <CardHeader class="p-3">
+              <CardDescription>
+                За часы<template v-if="salary?.hourlyRate != null">
+                  · {{ formatAmount(salary.hourlyRate) }} ₽/ч</template
                 >
-              </CardHeader>
-            </Card>
-            <Card>
-              <CardHeader class="p-3">
-                <CardDescription>Премии и вычеты</CardDescription>
-                <CardTitle
-                  class="text-xl tabular-nums"
-                  :class="{ 'text-destructive': salary.payoutsTotal < 0 }"
+              </CardDescription>
+              <CardTitle class="text-xl tabular-nums"
+                ><LoadingText
+                  :loading="showSkeleton || !salary"
+                  :handoff="handoff"
+                  skeleton-class="w-24"
+                  ><template v-if="salary"
+                    >{{ formatAmount(salary.hoursSalary) }} ₽</template
+                  ></LoadingText
+                ></CardTitle
+              >
+            </CardHeader>
+          </Card>
+          <Card>
+            <CardHeader class="p-3">
+              <CardDescription>Премии и вычеты</CardDescription>
+              <CardTitle
+                class="text-xl tabular-nums"
+                :class="{ 'text-destructive': (salary?.payoutsTotal ?? 0) < 0 }"
+              >
+                <LoadingText
+                  :loading="showSkeleton || !salary"
+                  :handoff="handoff"
+                  skeleton-class="w-20"
+                  ><template v-if="salary">{{
+                    salary.payoutsTotal === 0 ? '—' : `${formatSigned(salary.payoutsTotal)} ₽`
+                  }}</template></LoadingText
                 >
-                  {{ salary.payoutsTotal === 0 ? '—' : `${formatSigned(salary.payoutsTotal)} ₽` }}
-                </CardTitle>
-              </CardHeader>
-            </Card>
-            <Card>
-              <CardHeader class="p-3">
-                <CardDescription
-                  >Итого за {{ formatMonthAccusative(salary.month) }}</CardDescription
+              </CardTitle>
+            </CardHeader>
+          </Card>
+          <Card>
+            <CardHeader class="p-3">
+              <CardDescription
+                >Итого за {{ formatMonthAccusative(salary?.month ?? month) }}</CardDescription
+              >
+              <CardTitle
+                class="text-xl tabular-nums"
+                :class="{ 'text-destructive': (salary?.total ?? 0) < 0 }"
+              >
+                <LoadingText
+                  :loading="showSkeleton || !salary"
+                  :handoff="handoff"
+                  skeleton-class="w-24"
+                  ><template v-if="salary"
+                    >{{ formatAmount(salary.total) }} ₽</template
+                  ></LoadingText
                 >
-                <CardTitle
-                  class="text-xl tabular-nums"
-                  :class="{ 'text-destructive': salary.total < 0 }"
-                >
-                  {{ formatAmount(salary.total) }} ₽
-                </CardTitle>
-              </CardHeader>
-            </Card>
-          </template>
+              </CardTitle>
+            </CardHeader>
+          </Card>
         </section>
 
-        <section v-if="salary">
+        <section>
           <h2 class="mb-1 text-sm font-medium text-muted-foreground">Записи</h2>
           <p class="mb-3 text-xs text-muted-foreground">
             Добавлять и править часы можно за последние {{ SELF_EDIT_WINDOW_DAYS }} дней. Более
             ранние записи исправляет администратор
           </p>
 
+          <ul v-if="showSkeleton || !salary" class="divide-y rounded-md border" aria-hidden="true">
+            <li v-for="i in 5" :key="i" class="flex items-start gap-2 py-2 pr-2 pl-3">
+              <div class="min-w-0 flex-1">
+                <SkeletonLine class="w-24 text-sm" />
+                <SkeletonLine class="text-xs" :class="boneWidth(i + 1)" />
+              </div>
+              <SkeletonLine class="w-16 text-sm" />
+            </li>
+          </ul>
+
           <div
-            v-if="salary.entries.length === 0"
+            v-else-if="salary.entries.length === 0"
             class="flex items-center gap-2 rounded-md border p-4 text-sm text-muted-foreground"
           >
             <Inbox class="size-4" /> Нет часов и выплат за месяц
           </div>
 
-          <ul v-else class="divide-y rounded-md border">
+          <ul v-else class="divide-y rounded-md border" :class="{ handoff }">
             <li
               v-for="entry in [...salary.entries].reverse()"
               :key="`${entry.kind}-${entry.id}`"

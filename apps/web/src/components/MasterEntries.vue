@@ -69,7 +69,7 @@ function formatDateShort(iso: string): string {
   <template v-if="layout === 'list'">
     <div v-if="loading" class="bg-muted py-2 pr-3 pl-4">
       <div class="border-l-2 border-muted-foreground/30 pl-3">
-        <Skeleton class="h-4 w-full" />
+        <Skeleton class="h-8 w-full" />
       </div>
     </div>
 
@@ -148,7 +148,7 @@ function formatDateShort(iso: string): string {
     <TableRow v-if="loading" class="bg-muted hover:bg-muted">
       <TableCell :colspan="columnCount" class="py-2 pr-4 pl-6">
         <div class="border-l-2 border-muted-foreground/30 pl-4">
-          <Skeleton class="h-4 w-full" />
+          <Skeleton class="h-8 w-full" />
         </div>
       </TableCell>
     </TableRow>
