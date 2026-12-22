@@ -2,6 +2,8 @@
 import AppLogo from '@/components/AppLogo.vue'
 import AppSidebar from '@/components/AppSidebar.vue'
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
+
+defineProps<{ dimmed: boolean }>()
 </script>
 
 <template>
@@ -15,7 +17,11 @@ import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/s
         <AppLogo class="text-sm" />
       </header>
 
-      <main class="flex min-w-0 flex-1 flex-col">
+      <main
+        class="page-enter flex min-w-0 flex-1 flex-col transition-opacity duration-200"
+        :class="{ 'opacity-60': dimmed }"
+        :aria-busy="dimmed"
+      >
         <slot />
       </main>
     </SidebarInset>

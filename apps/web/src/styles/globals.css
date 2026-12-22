@@ -24,6 +24,19 @@
   --muted-foreground: oklch(0.45 0 0);
 }
 
+/* Только прозрачность: transform на странице сдвинул бы ее fixed-панели. */
+@utility page-enter {
+  & > * {
+    animation: page-enter 160ms ease-out;
+  }
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+  }
+}
+
 @utility pb-safe {
   padding-bottom: max(--spacing(4), env(safe-area-inset-bottom));
 }
