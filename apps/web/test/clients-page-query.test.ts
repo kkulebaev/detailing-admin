@@ -129,7 +129,7 @@ describe('ClientsPage — строка таблицы', () => {
   })
 })
 
-describe('ClientsPage — Enter на клиенте', () => {
+describe('ClientsPage — клавиатура на клиенте', () => {
   it.each([
     ['в таблице', 1280],
     ['в карточках', 400],
@@ -146,14 +146,17 @@ describe('ClientsPage — Enter на клиенте', () => {
     expect(router.currentRoute.value.path).toBe('/clients/c1')
   })
 
-  it('на кнопке внутри строки нажимает кнопку, а карточку не открывает', async () => {
+  it.each([
+    ['Enter', '{Enter}'],
+    ['пробел', ' '],
+  ])('%s на кнопке внутри строки нажимает кнопку, а карточку не открывает', async (_, key) => {
     await page.viewport(1280, 800)
     const router = await mountAt('/clients')
     const edit = page.getByRole('button', { name: 'Редактировать клиента Иван' })
     await expect.element(edit).toBeVisible()
 
     edit.element().focus()
-    await userEvent.keyboard('{Enter}')
+    await userEvent.keyboard(key)
 
     await vi.waitFor(() =>
       expect(document.querySelector('client-form-dialog-stub')?.getAttribute('open')).toBe('true'),

@@ -453,7 +453,7 @@ const {
               :aria-label="`Открыть карточку клиента ${row.name || formatPhone(row.phone)}`"
               @click="openDetail(row.id)"
               @keydown.enter.self.prevent="openDetail(row.id)"
-              @keydown.space.prevent="openDetail(row.id)"
+              @keydown.space.self.prevent="openDetail(row.id)"
             >
               <TableCell class="px-4 text-muted-foreground tabular-nums">
                 {{ offset + idx + 1 }}
@@ -560,7 +560,7 @@ const {
             :aria-label="`Открыть карточку клиента ${row.name || formatPhone(row.phone)}`"
             @click="openDetail(row.id)"
             @keydown.enter.self.prevent="openDetail(row.id)"
-            @keydown.space.prevent="openDetail(row.id)"
+            @keydown.space.self.prevent="openDetail(row.id)"
           >
             <!-- Заголовок — имя, а у безымянного клиента телефон: строка «—» на
                месте имени выглядела как пустая карточка. Поэтому телефон
