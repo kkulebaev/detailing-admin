@@ -15,6 +15,7 @@ import NotificationDialog from '@/components/NotificationDialog.vue'
 import NotificationItem from '@/components/NotificationItem.vue'
 import { groupByDay } from '@/lib/notification-view'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import PendingLabel from '@/components/PendingLabel.vue'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import SkeletonLine from '@/components/SkeletonLine.vue'
@@ -233,7 +234,10 @@ const days = computed(() => groupByDay(items.value))
         </section>
         <div v-if="hasMore" class="mt-4 flex justify-center">
           <Button variant="outline" size="sm" :disabled="loadingMore" @click="loadMore">
-            {{ loadingMore ? 'Загрузка…' : 'Показать еще' }}
+            <PendingLabel :pending="loadingMore">
+              Показать еще
+              <template #pending>Загрузка…</template>
+            </PendingLabel>
           </Button>
         </div>
       </div>

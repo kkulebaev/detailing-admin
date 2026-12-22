@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { toast } from 'vue-sonner'
+import PendingLabel from '@/components/PendingLabel.vue'
 import { Button } from '@/components/ui/button'
 import {
   AlertDialog,
@@ -143,7 +144,12 @@ async function disconnect() {
       <AlertDialogFooter>
         <AlertDialogCancel :disabled="busy">Отмена</AlertDialogCancel>
         <!-- Обычный Button, не disabled: см. ConfirmDeleteDialog, двойной тап гасит busy. -->
-        <Button @click="disconnect">{{ busy ? 'Отключаем…' : 'Отключить' }}</Button>
+        <Button :aria-busy="busy" :class="{ 'opacity-50': busy }" @click="disconnect">
+          <PendingLabel :pending="busy">
+            Отключить
+            <template #pending>Отключаем…</template>
+          </PendingLabel>
+        </Button>
       </AlertDialogFooter>
     </AlertDialogContent>
   </AlertDialog>

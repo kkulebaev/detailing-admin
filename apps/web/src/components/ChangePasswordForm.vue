@@ -5,6 +5,7 @@ import { toTypedSchema } from '@vee-validate/zod'
 import { toast } from 'vue-sonner'
 import { changePasswordRequestSchema } from '@detailing-admin/shared'
 import { changePassword } from '@/lib/auth-api'
+import PendingLabel from '@/components/PendingLabel.vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
@@ -116,7 +117,10 @@ const onSubmit = handleSubmit(async (values) => {
         </div>
 
         <Button type="submit" :disabled="isSubmitting">
-          {{ isSubmitting ? 'Сохраняем…' : 'Сменить пароль' }}
+          <PendingLabel :pending="isSubmitting">
+            Сменить пароль
+            <template #pending>Сохраняем…</template>
+          </PendingLabel>
         </Button>
       </form>
     </CardContent>

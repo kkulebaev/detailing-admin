@@ -5,6 +5,7 @@ import { useQueryCache } from '@pinia/colada'
 import { WEEKDAY_SHORT, timeToMinutes, type StudioDay } from '@detailing-admin/shared'
 import { STUDIO_HOURS_KEY } from '@/lib/queries'
 import { saveStudioHours } from '@/lib/schedule-api'
+import PendingLabel from '@/components/PendingLabel.vue'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -180,7 +181,10 @@ async function save() {
             Отмена
           </Button>
           <Button type="submit" :disabled="saving">
-            {{ saving ? 'Сохранение…' : 'Сохранить' }}
+            <PendingLabel :pending="saving">
+              Сохранить
+              <template #pending>Сохранение…</template>
+            </PendingLabel>
           </Button>
         </DialogFooter>
       </form>

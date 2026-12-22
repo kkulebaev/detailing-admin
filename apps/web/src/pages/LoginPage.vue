@@ -9,6 +9,7 @@ import { homeRouteFor } from '@/lib/home-route'
 import { isSafeRedirect } from '@/lib/safe-redirect'
 import { useAuthStore } from '@/stores/auth'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import PendingLabel from '@/components/PendingLabel.vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -136,8 +137,10 @@ function onSubmit() {
           </Alert>
 
           <Button type="submit" class="h-11 w-full active:bg-primary/80" :disabled="isSubmitting">
-            <LoaderCircle v-if="isSubmitting" class="size-4 animate-spin" />
-            {{ isSubmitting ? 'Входим…' : 'Войти' }}
+            <PendingLabel :pending="isSubmitting">
+              Войти
+              <template #pending> <LoaderCircle class="size-4 animate-spin" /> Входим… </template>
+            </PendingLabel>
           </Button>
         </form>
       </CardContent>

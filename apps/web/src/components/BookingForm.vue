@@ -44,6 +44,7 @@ import { TIME_PRESETS, useBookingDates } from '@/composables/use-booking-dates'
 import { useBookingAmount } from '@/composables/use-booking-amount'
 import type { Car } from '@/lib/clients-api'
 
+import PendingLabel from '@/components/PendingLabel.vue'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { FORM_SHOW_ERRORS_KEY } from '@/components/ui/form/injectionKeys'
@@ -531,11 +532,10 @@ if (import.meta.env.DEV) {
           :disabled="isSubmitting"
           @click="onSubmit"
         >
-          <span v-if="isSubmitting" class="flex items-center gap-2">
-            <Spinner />
-            Сохраняем...
-          </span>
-          <span v-else>Сохранить запись</span>
+          <PendingLabel :pending="isSubmitting">
+            Сохранить запись
+            <template #pending><Spinner /> Сохраняем…</template>
+          </PendingLabel>
         </Button>
       </div>
     </div>

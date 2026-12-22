@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PendingLabel from '@/components/PendingLabel.vue'
 import { Button } from '@/components/ui/button'
 import { DialogFooter } from '@/components/ui/dialog'
 
@@ -15,7 +16,10 @@ const emit = defineEmits<{ (e: 'cancel'): void }>()
       Отмена
     </Button>
     <Button type="submit" :disabled="submitting">
-      {{ submitting ? 'Сохранение…' : submitLabel }}
+      <PendingLabel :pending="submitting">
+        {{ submitLabel }}
+        <template #pending>Сохранение…</template>
+      </PendingLabel>
     </Button>
   </DialogFooter>
 </template>

@@ -12,6 +12,7 @@ import AuditEntryItem from './AuditEntryItem.vue'
 import AuditEntrySkeleton from './AuditEntrySkeleton.vue'
 import { isoToDdmmyyyy } from '@/lib/date'
 import { Badge } from '@/components/ui/badge'
+import PendingLabel from '@/components/PendingLabel.vue'
 import { Button } from '@/components/ui/button'
 import {
   Select,
@@ -184,7 +185,10 @@ function bookingWhen(entry: BookingJournalEntry): string {
             :disabled="isPlaceholderData"
             @click="limit = Math.min(limit + PAGE, MAX_LIMIT)"
           >
-            {{ isPlaceholderData ? 'Загрузка…' : 'Показать еще' }}
+            <PendingLabel :pending="isPlaceholderData">
+              Показать еще
+              <template #pending>Загрузка…</template>
+            </PendingLabel>
           </Button>
         </template>
       </div>

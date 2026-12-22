@@ -9,6 +9,7 @@ import { formatAuditTime } from '@/lib/booking-audit'
 import { isoToDdmmyyyy } from '@/lib/date'
 import { formatAmount } from '@/lib/money'
 import { formatPhone } from '@/lib/phone'
+import PendingLabel from '@/components/PendingLabel.vue'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -120,8 +121,10 @@ async function onRestore(item: DeletedBooking) {
             :disabled="restoring !== null"
             @click="onRestore(item)"
           >
-            <RotateCcw class="size-4" />
-            {{ restoring === item.booking.id ? 'Восстановление…' : 'Восстановить' }}
+            <PendingLabel :pending="restoring === item.booking.id">
+              <RotateCcw class="size-4" /> Восстановить
+              <template #pending><RotateCcw class="size-4" /> Восстановление…</template>
+            </PendingLabel>
           </Button>
         </li>
       </ul>

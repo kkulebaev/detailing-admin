@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PendingLabel from '@/components/PendingLabel.vue'
 import { Button } from '@/components/ui/button'
 import {
   AlertDialog,
@@ -36,8 +37,11 @@ const emit = defineEmits<{ 'update:open': [boolean]; confirm: [] }>()
              запрос не завершится. Намеренно НЕ disabled: у disabled кнопки в фокусе
              focus scope из reka-ui задерживает закрытие на ~1 с — вместо этого двойную
              отправку предотвращает защита от повторного входа в обработчик confirm. -->
-        <Button @click="emit('confirm')">
-          {{ deleting ? 'Удаление…' : 'Удалить' }}
+        <Button :aria-busy="deleting" :class="{ 'opacity-50': deleting }" @click="emit('confirm')">
+          <PendingLabel :pending="deleting">
+            Удалить
+            <template #pending>Удаление…</template>
+          </PendingLabel>
         </Button>
       </AlertDialogFooter>
     </AlertDialogContent>

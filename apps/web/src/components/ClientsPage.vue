@@ -44,6 +44,7 @@ import ClientDetailDialog from './ClientDetailDialog.vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import ConfirmDeleteDialog from '@/components/ConfirmDeleteDialog.vue'
 import SearchInput from '@/components/SearchInput.vue'
+import PendingLabel from '@/components/PendingLabel.vue'
 import { Button } from '@/components/ui/button'
 import TablePagination from './TablePagination.vue'
 import {
@@ -396,7 +397,10 @@ const {
           :disabled="exporting || loading || total === 0"
           @click="onExport"
         >
-          <Download class="size-4" /> {{ exporting ? 'Экспорт…' : 'Экспорт' }}
+          <PendingLabel :pending="exporting">
+            <Download class="size-4" /> Экспорт
+            <template #pending><Download class="size-4" /> Экспорт…</template>
+          </PendingLabel>
         </Button>
 
         <!-- Единственная кнопка, которая остается на узком экране, поэтому она

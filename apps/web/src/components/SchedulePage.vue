@@ -45,6 +45,7 @@ import {
   Clock,
   TriangleAlert,
 } from '@lucide/vue'
+import PendingLabel from '@/components/PendingLabel.vue'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import SkeletonLine from '@/components/SkeletonLine.vue'
@@ -865,8 +866,10 @@ const { showSkeleton, handoff } = useSkeleton(loading)
           Отменить
         </Button>
         <Button size="sm" class="h-10 flex-1 sm:h-8 sm:flex-none" :disabled="saving" @click="save">
-          <template v-if="canEdit">{{ saving ? 'Сохранение…' : 'Сохранить' }}</template>
-          <template v-else>{{ saving ? 'Отправка…' : 'Отправить на согласование' }}</template>
+          <PendingLabel :pending="saving">
+            {{ canEdit ? 'Сохранить' : 'Отправить на согласование' }}
+            <template #pending>{{ canEdit ? 'Сохранение…' : 'Отправка…' }}</template>
+          </PendingLabel>
         </Button>
       </div>
     </div>

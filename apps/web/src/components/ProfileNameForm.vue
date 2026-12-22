@@ -4,6 +4,7 @@ import { toTypedSchema } from '@vee-validate/zod'
 import { toast } from 'vue-sonner'
 import { updateProfileRequestSchema } from '@detailing-admin/shared'
 import { useAuthStore } from '@/stores/auth'
+import PendingLabel from '@/components/PendingLabel.vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -83,7 +84,10 @@ const onSubmit = handleSubmit(async (values) => {
         </FormField>
 
         <Button type="submit" :disabled="isSubmitting">
-          {{ isSubmitting ? 'Сохраняем…' : 'Сохранить' }}
+          <PendingLabel :pending="isSubmitting">
+            Сохранить
+            <template #pending>Сохраняем…</template>
+          </PendingLabel>
         </Button>
       </form>
     </CardContent>
