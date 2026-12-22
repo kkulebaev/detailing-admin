@@ -248,7 +248,7 @@ pnpm --filter @detailing-admin/web gen:client
 ```bash
 # API healthcheck (по внутреннему или публичному адресу API)
 curl https://<detailing-api>/healthz
-# Ожидаемый ответ: {"ok":true,"time":"..."}
+# Ожидаемый ответ: {"ok":true,"time":"...","version":"<хеш коммита>"}
 # 503 значит, что API жив, но не прошел проверку на старте
 # (заголовки листа или доступ к Sheets) — причина в логе boot.*
 

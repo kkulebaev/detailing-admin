@@ -9,4 +9,6 @@
 export type GetHealthz200 = {
   ok: true;
   time: string;
+  /** @nullable */
+  version: string | null;
 };

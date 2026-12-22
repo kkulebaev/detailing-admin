@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useAuthStore } from '@/stores/auth'
+import { formatAppVersion } from '@/lib/app-version'
 import { initials as initialsOf } from '@/lib/initials'
 import ProfileNameForm from '@/components/ProfileNameForm.vue'
 import ChangePasswordForm from '@/components/ChangePasswordForm.vue'
@@ -9,6 +10,10 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Card, CardContent } from '@/components/ui/card'
 
 const auth = useAuthStore()
+
+const appVersion =
+  formatAppVersion(import.meta.env.VITE_COMMIT_SHA, import.meta.env.VITE_BUILT_AT) ??
+  (import.meta.env.DEV ? 'для разработки' : 'неизвестна')
 
 // Монограмма из двух букв: первые буквы слов отображаемого имени, иначе
 // первые две буквы логина.
@@ -43,6 +48,8 @@ const secondaryLogin = computed(() =>
       <NotificationSettingsCard />
 
       <ChangePasswordForm />
+
+      <p class="text-center text-xs text-muted-foreground tabular-nums">Версия {{ appVersion }}</p>
     </div>
   </div>
 </template>

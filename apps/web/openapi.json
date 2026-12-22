@@ -31,11 +31,16 @@
                     },
                     "time": {
                       "type": "string"
+                    },
+                    "version": {
+                      "type": "string",
+                      "nullable": true
                     }
                   },
                   "required": [
                     "ok",
-                    "time"
+                    "time",
+                    "version"
                   ]
                 }
               }

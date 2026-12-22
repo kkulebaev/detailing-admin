@@ -22,7 +22,9 @@ COPY . .
 # вшивает VITE_* в бандл именно на этом шаге.
 ARG VITE_SENTRY_DSN
 ARG VITE_PULSE_SITES
-RUN pnpm -F @detailing-admin/web build
+ARG RAILWAY_GIT_COMMIT_SHA
+RUN VITE_COMMIT_SHA="$RAILWAY_GIT_COMMIT_SHA" VITE_BUILT_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+    pnpm -F @detailing-admin/web build
 
 # ── Этап 3: раздача статической сборки и проксирование /api ──────────────────
 FROM nginxinc/nginx-unprivileged:1.30-alpine AS runtime

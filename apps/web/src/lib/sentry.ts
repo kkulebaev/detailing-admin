@@ -33,6 +33,7 @@ export function initSentry(app: App) {
     app,
     dsn,
     environment: import.meta.env.MODE,
+    release: import.meta.env.VITE_COMMIT_SHA || undefined,
     // Пропсы компонентов несут клиентов, записи и суммы.
     attachProps: false,
     dataCollection: {

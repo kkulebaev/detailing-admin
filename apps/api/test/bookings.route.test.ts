@@ -10,6 +10,7 @@ vi.mock('../src/env.js', async () => ({
     ...(await import('./auth-env.js')).AUTH_ENV,
     WEB_ORIGIN: 'http://localhost:5173',
     LOG_LEVEL: 'silent',
+    RAILWAY_GIT_COMMIT_SHA: 'test-commit-sha',
   },
 }))
 
@@ -1302,6 +1303,7 @@ describe('GET /healthz', () => {
     const body = await res.json()
     expect(body.ok).toBe(true)
     expect(typeof body.time).toBe('string')
+    expect(body.version).toBe('test-commit-sha')
   })
 
   it('возвращает 503 unavailable, когда bootState равен headers_mismatch', async () => {

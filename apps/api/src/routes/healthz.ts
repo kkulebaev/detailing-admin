@@ -1,8 +1,13 @@
 import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi'
 import { StatusCodes, unavailableErrorSchema } from '@detailing-admin/shared'
+import { env } from '../env.js'
 import { getBootState, getBootHeadersMismatch, getBootNotConfiguredMessage } from '../boot.js'
 
-const healthzOkSchema = z.object({ ok: z.literal(true), time: z.string() })
+const healthzOkSchema = z.object({
+  ok: z.literal(true),
+  time: z.string(),
+  version: z.string().nullable(),
+})
 
 const healthzRoute = createRoute({
   method: 'get',
@@ -47,7 +52,14 @@ const router = new OpenAPIHono().openapi(healthzRoute, (c) => {
       StatusCodes.SERVICE_UNAVAILABLE,
     )
   }
-  return c.json({ ok: true as const, time: new Date().toISOString() }, StatusCodes.OK)
+  return c.json(
+    {
+      ok: true as const,
+      time: new Date().toISOString(),
+      version: env.RAILWAY_GIT_COMMIT_SHA ?? null,
+    },
+    StatusCodes.OK,
+  )
 })
 
 export default router
