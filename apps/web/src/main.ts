@@ -10,6 +10,7 @@ import { listenServiceWorkerMessages } from './lib/push'
 import { NOTIFICATIONS_KEY } from './lib/queries'
 import { initSentry } from './lib/sentry'
 import { initPulse } from './lib/pulse'
+import { leaveSplash } from './lib/splash'
 import 'vue-sonner/style.css'
 import './styles/globals.css'
 
@@ -52,6 +53,7 @@ async function mountWhenReady() {
     await router.isReady()
   } finally {
     app.mount('#app')
+    void leaveSplash()
   }
 }
 

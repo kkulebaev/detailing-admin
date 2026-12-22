@@ -3,12 +3,10 @@
    приложения и globals.css. Намеренно вынесены из CSS-графа приложения: они должны
    применяться до монтирования Vue, то есть ровно тогда, когда импортируемого globals.css
    еще нет. Цвета повторяют токены светлой темы из globals.css (приложение никогда не
-   включает класс dark). */
+   включает класс dark), графитовый и оранжевый — логотип. */
 
 /* С первого кадра резервируем место под полосу прокрутки и убираем стандартный margin
-   у body, чтобы заставка занимала ту же область, что и смонтированные страницы: без
-   лишней полосы прокрутки от `100vh + body margin` и без горизонтального скачка
-   при монтировании. */
+   у body, чтобы страница под заставкой не скакнула по горизонтали при монтировании. */
 html {
   scrollbar-gutter: stable;
 }
@@ -17,32 +15,295 @@ body {
   margin: 0;
 }
 
+/* Имена классов здесь не должны совпадать с утилитами Tailwind (blur, shadow): заставка
+   остается на экране и после загрузки стилей приложения, и они применились бы к ней. */
 #app-splash {
-  box-sizing: border-box;
-  min-height: 100vh;
-  width: 100%;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1rem;
-  background: oklch(1 0 0);
-  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  gap: 2rem;
+  overflow: hidden;
 }
 
-#app-splash .spinner {
-  width: 2.25rem;
-  height: 2.25rem;
+/* Занавес, который машина утягивает за собой. Мягкий левый край в покое спрятан за экраном. */
+#app-splash .backdrop {
+  position: absolute;
+  inset: 0 0 0 -40vw;
+  background: linear-gradient(to right, transparent, oklch(1 0 0) 40vw);
+}
+
+#app-splash .stage {
+  position: relative;
+  width: min(17rem, 62vw);
+}
+
+/* Колеса — отдельные svg, а не группы внутри кузова: анимацию вложенных элементов SVG
+   браузер считает в основном потоке, и она замирала бы, пока разбирается бандл. */
+#app-splash .car {
+  position: relative;
+  aspect-ratio: 1220 / 344;
+}
+#app-splash .chassis {
+  position: absolute;
+  inset: 0;
+  transform-origin: 11.3% 76%;
+  animation: app-splash-shake 90ms linear 150ms infinite alternate;
+}
+/* Позиционирован, чтобы луч фары оставался под кузовом. */
+#app-splash .body {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+#app-splash .wheel {
+  position: absolute;
+  top: 52.9%;
+  width: 13.115%;
+  aspect-ratio: 1;
+  overflow: visible;
+}
+#app-splash .wheel.rear {
+  left: 4.754%;
+  animation: app-splash-spin 260ms linear 150ms infinite;
+}
+#app-splash .wheel.front {
+  left: 72.787%;
+}
+
+/* Смазанные спицы поверх быстро крутящегося колеса. */
+#app-splash .spokes {
+  position: absolute;
+  top: 61.05%;
+  width: 8.525%;
+  aspect-ratio: 1;
   border-radius: 9999px;
-  border: 3px solid oklch(0.922 0 0);
-  border-top-color: oklch(0.205 0 0);
-  animation: app-splash-spin 0.7s linear infinite;
+  background:
+    radial-gradient(circle, #ff5200 0 17%, transparent 19%),
+    repeating-conic-gradient(#5d6870 0deg, #e3e7e9 35deg 85deg, #5d6870 120deg);
+}
+#app-splash .spokes.rear {
+  left: 7.049%;
+  animation:
+    app-splash-in 250ms ease-out 200ms backwards,
+    app-splash-spin 430ms linear infinite;
+}
+#app-splash .spokes.front {
+  left: 75.082%;
+  opacity: 0;
+}
+
+#app-splash .ground {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -5%;
+  height: 13%;
+  background: radial-gradient(closest-side, oklch(0.3 0.02 240 / 0.35), transparent);
+}
+
+/* Машина жжет резину на тормозе, поэтому стоп-сигнал горит до самого старта. */
+#app-splash .brake {
+  position: absolute;
+  left: -5%;
+  top: 26%;
+  width: 12%;
+  aspect-ratio: 1;
+  background: radial-gradient(closest-side, oklch(0.63 0.26 27 / 0.65), transparent);
+  animation: app-splash-in 200ms ease-out 100ms backwards;
+}
+#app-splash .beam {
+  position: absolute;
+  left: 97%;
+  top: 28%;
+  width: 60%;
+  height: 90%;
+  background: linear-gradient(to right, oklch(0.88 0.13 85 / 0.75), transparent);
+  clip-path: polygon(0 36%, 100% 0, 100% 100%, 0 50%);
+  opacity: 0.45;
+}
+
+/* Блик по кузову: контур берется из clipPath в разметке заставки. */
+#app-splash .gloss {
+  position: absolute;
+  inset: 0;
+  clip-path: url(#app-splash-body-clip);
+}
+#app-splash .gloss i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 38%, oklch(1 0 0 / 0.45) 50%, transparent 62%);
+  transform: translateX(-100%);
+  animation: app-splash-gloss 1.8s ease-in-out 250ms infinite;
+}
+
+/* Линии скорости тянутся за машиной и появляются только на старте. */
+#app-splash .lines i {
+  position: absolute;
+  right: 102%;
+  height: 3px;
+  border-radius: 9999px;
+  background: linear-gradient(to left, #343e47, transparent);
+  transform: scaleX(0);
+  transform-origin: right;
+}
+#app-splash .lines i:nth-child(1) {
+  top: 18%;
+  width: 32%;
+}
+#app-splash .lines i:nth-child(2) {
+  top: 38%;
+  width: 52%;
+  background: linear-gradient(to left, #ff5200, transparent);
+}
+#app-splash .lines i:nth-child(3) {
+  top: 56%;
+  width: 26%;
+}
+#app-splash .lines i:nth-child(4) {
+  top: 74%;
+  width: 42%;
+}
+
+/* Начало координат дыма — пятно контакта заднего колеса. */
+#app-splash .smoke {
+  position: absolute;
+  left: 11.3%;
+  bottom: 0;
+}
+#app-splash .smoke i {
+  position: absolute;
+  left: -2.5rem;
+  top: -2.5rem;
+  width: 5rem;
+  height: 5rem;
+  border-radius: 9999px;
+  --smoke: #cfd5d9;
+  background: radial-gradient(
+    closest-side,
+    var(--smoke) 50%,
+    color-mix(in srgb, var(--smoke) 60%, transparent) 76%,
+    transparent
+  );
+  opacity: 0;
+}
+#app-splash .smoke i:nth-child(3n + 1) {
+  --smoke: #dfe3e6;
+}
+#app-splash .smoke i:nth-child(3n) {
+  --smoke: #e8ecee;
+}
+#app-splash .smoke.idle i {
+  animation: app-splash-puff 1.54s linear infinite;
+}
+#app-splash .smoke.idle i:nth-child(1) {
+  --to: -4.5rem, -2.6rem;
+  --size: 1.1;
+  animation-delay: 150ms;
+}
+#app-splash .smoke.idle i:nth-child(2) {
+  --to: -2.4rem, -4rem;
+  --size: 0.9;
+  animation-delay: 260ms;
+}
+#app-splash .smoke.idle i:nth-child(3) {
+  --to: -7.4rem, -2.2rem;
+  --size: 0.9;
+  animation-delay: 370ms;
+}
+#app-splash .smoke.idle i:nth-child(4) {
+  --to: -3.6rem, -2rem;
+  --size: 0.8;
+  animation-delay: 480ms;
+}
+#app-splash .smoke.idle i:nth-child(5) {
+  --to: -6.2rem, -4.8rem;
+  --size: 1.1;
+  animation-delay: 590ms;
+}
+#app-splash .smoke.idle i:nth-child(6) {
+  --to: -1.6rem, -2.6rem;
+  --size: 0.75;
+  animation-delay: 700ms;
+}
+#app-splash .smoke.idle i:nth-child(7) {
+  --to: -9.2rem, -3.6rem;
+  --size: 0.95;
+  animation-delay: 810ms;
+}
+#app-splash .smoke.idle i:nth-child(8) {
+  --to: -4.2rem, -6rem;
+  --size: 0.95;
+  animation-delay: 920ms;
+}
+#app-splash .smoke.idle i:nth-child(9) {
+  --to: -5.8rem, -1.7rem;
+  --size: 0.7;
+  animation-delay: 1030ms;
+}
+#app-splash .smoke.idle i:nth-child(10) {
+  --to: -8rem, -6rem;
+  --size: 0.85;
+  animation-delay: 1140ms;
+}
+#app-splash .smoke.idle i:nth-child(11) {
+  --to: -2.8rem, -3.2rem;
+  --size: 1;
+  animation-delay: 1250ms;
+}
+#app-splash .smoke.idle i:nth-child(12) {
+  --to: -10.2rem, -2rem;
+  --size: 0.75;
+  animation-delay: 1360ms;
+}
+#app-splash .smoke.idle i:nth-child(13) {
+  --to: -6.6rem, -7rem;
+  --size: 0.8;
+  animation-delay: 1470ms;
+}
+#app-splash .smoke.idle i:nth-child(14) {
+  --to: -4.8rem, -3.8rem;
+  --size: 1.15;
+  animation-delay: 1580ms;
+}
+
+/* Искры и залп дыма на старте создает lib/splash.ts. */
+#app-splash .sparks {
+  position: absolute;
+  left: 11.3%;
+  bottom: 0;
+}
+#app-splash .sparks i {
+  position: absolute;
+  width: 0.875rem;
+  height: 3px;
+  border-radius: 9999px;
+  background: linear-gradient(to right, #ff5200, #ff9a1f);
+  opacity: 0;
+}
+
+/* След шин: lib/splash.ts растягивает его вслед за машиной. */
+#app-splash .skid {
+  position: absolute;
+  left: 11.3%;
+  bottom: -2px;
+  width: 100vw;
+  height: 3px;
+  border-radius: 9999px;
+  background: linear-gradient(to right, transparent, #343e47);
+  transform: scaleX(0);
+  transform-origin: left;
 }
 
 #app-splash .label {
-  font-size: 0.875rem;
-  letter-spacing: 0.01em;
-  color: oklch(0.556 0 0);
+  position: relative;
+  width: min(13rem, 52vw);
+  overflow: visible;
 }
 
 @keyframes app-splash-spin {
@@ -50,9 +311,59 @@ body {
     transform: rotate(360deg);
   }
 }
+@keyframes app-splash-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes app-splash-gloss {
+  60%,
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes app-splash-shake {
+  from {
+    transform: translateY(0.5px) rotate(0.35deg);
+  }
+  to {
+    transform: translateY(-0.5px) rotate(-0.25deg);
+  }
+}
+@keyframes app-splash-puff {
+  from {
+    opacity: 1;
+    transform: scale(0.1);
+    animation-timing-function: cubic-bezier(0.15, 0.7, 0.4, 1);
+  }
+  45% {
+    transform: translate(var(--to)) scale(var(--size));
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--to)) translate(-1rem, -1.25rem) scale(calc(var(--size) * 1.15));
+  }
+}
+@keyframes app-splash-pulse {
+  from {
+    opacity: 0.4;
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
-  #app-splash .spinner {
-    animation-duration: 2s;
+  #app-splash .chassis,
+  #app-splash .wheel.rear,
+  #app-splash .smoke.idle i {
+    animation: none;
+  }
+  #app-splash .spokes,
+  #app-splash .gloss {
+    display: none;
+  }
+  #app-splash .label {
+    animation: app-splash-pulse 1.4s ease-in-out infinite alternate;
   }
 }

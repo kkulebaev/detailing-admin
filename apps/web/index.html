@@ -21,14 +21,91 @@
     <title>Dazzle Detailing</title>
   </head>
   <body>
-    <div id="app">
-      <!-- Заставка загрузки: Vue заменяет #app при монтировании. main.ts монтирует
-           приложение только после завершения начальной навигации (auth `fetchMe`),
-           поэтому заставка заполняет этот промежуток вместо пустого/мигающего кадра. -->
-      <div id="app-splash" role="status" aria-label="Загрузка">
-        <div class="spinner"></div>
-        <div class="label">Dazzle Detailing</div>
+    <div id="app"></div>
+    <!-- Заставка загрузки. main.ts монтирует приложение только после начальной навигации
+         (auth `fetchMe`) и затем сам убирает заставку (lib/splash.ts). Лежит рядом с #app, а
+         не внутри: Vue при монтировании очищает #app, и машина не успела бы уехать. -->
+    <div id="app-splash" role="status" aria-label="Загрузка">
+      <div class="backdrop"></div>
+      <div class="stage" aria-hidden="true">
+        <div class="skid"></div>
+        <div class="smoke idle">
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i
+          ><i></i>
+        </div>
+        <div class="smoke burst"></div>
+        <div class="car">
+          <div class="ground"></div>
+          <div class="lines"><i></i><i></i><i></i><i></i></div>
+          <div class="chassis">
+            <div class="beam"></div>
+            <svg class="body" viewBox="-10 0 1220 344">
+              <defs>
+                <clipPath id="app-splash-body-clip" clipPathUnits="objectBoundingBox">
+                  <use
+                    href="#app-splash-body"
+                    transform="scale(0.00081967 0.00290698) translate(10 0)"
+                  />
+                </clipPath>
+              </defs>
+              <path
+                id="app-splash-body"
+                fill="#343e47"
+                d="M18 48C60 55 100 74 165 74C330 74 380 26 520 26C650 26 760 66 852 102C760 118 680 112 585 108L556 140C680 146 780 142 860 134C900 129 930 128 960 128C1060 130 1150 180 1205 232C1208 265 1202 290 1192 313L1054 316A110 110 0 1 0 862 320L220 322A110 110 0 1 0 28 304L-2 296C-8 240-10 180 0 130C30 118 60 112 95 103C60 92 30 84 8 78C-8 70-2 46 18 48Z"
+              />
+              <path
+                fill="#ff5200"
+                d="M172 84L538 104L404 222L765 246A16 16 0 0 1 765 278L355 250A14 14 0 0 1 350 226L458 128L172 110A13 13 0 0 1 172 84Z"
+              />
+              <path
+                fill="#ffe2a3"
+                d="M1106 178C1140 188 1168 206 1186 226L1150 218C1130 208 1116 194 1106 178Z"
+              />
+              <path fill="#ff2a1f" d="M-2 136L34 128L30 150L-4 160Z" />
+            </svg>
+            <div class="gloss"><i></i></div>
+            <div class="brake"></div>
+            <svg class="wheel front" viewBox="-80 -80 160 160">
+              <circle r="80" fill="#343e47" />
+              <circle r="52" fill="#fff" />
+              <path
+                d="M0 0V-50M0 0L47.6-15.5M0 0L29.4 40.5M0 0L-29.4 40.5M0 0L-47.6-15.5"
+                stroke="#343e47"
+                stroke-width="13"
+              />
+              <circle r="13" fill="#ff5200" />
+            </svg>
+            <div class="spokes front"></div>
+          </div>
+          <svg class="wheel rear" viewBox="-80 -80 160 160">
+            <circle r="80" fill="#343e47" />
+            <circle r="52" fill="#fff" />
+            <path
+              d="M0 0V-50M0 0L47.6-15.5M0 0L29.4 40.5M0 0L-29.4 40.5M0 0L-47.6-15.5"
+              stroke="#343e47"
+              stroke-width="13"
+            />
+            <circle r="13" fill="#ff5200" />
+          </svg>
+          <div class="spokes rear"></div>
+        </div>
+        <div class="sparks"></div>
       </div>
+      <!-- Надпись нарисована контурами: системный шрифт на каждом устройстве свой, а веб-шрифт
+           к первому кадру не успел бы загрузиться. -->
+      <svg class="label" viewBox="-40 -14 788 196" fill="none" aria-hidden="true">
+        <g transform="skewX(-12)" stroke="#343e47" stroke-width="22">
+          <path
+            d="M0 0H52L80 28V72L52 100H0ZM124 111V28L152 0H176L204 28V111M124 64H204M532-11V100H610M726 0H646V100H726M646 50H716"
+          />
+          <path stroke="#ff5200" d="M248 0H340L256 100H348M390 0H482L398 100H490" />
+          <path
+            stroke-width="28"
+            transform="translate(0 144) scale(0.34)"
+            d="M0 0H52L80 28V72L52 100H0ZM356 0H276V100H356M276 50H346M536 0H632M584 0V111M820 111V28L848 0H872L900 28V111M820 64H900M1096-11V111M1292-11V100H1370M1558-11V111M1754 111V-11M1834 111V-11M1754 8L1834 92M2114 0H2058L2030 28V72L2058 100H2110V52H2074"
+          />
+        </g>
+      </svg>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
