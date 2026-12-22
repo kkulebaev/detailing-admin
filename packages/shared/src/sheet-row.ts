@@ -15,6 +15,12 @@ export const EXPECTED_HEADERS = Object.freeze([
   'Ответственный', // K
 ] as const)
 
+// Под USER_ENTERED свободный текст с такого символа стал бы живой формулой, а ведущий
+// апостроф Sheets съедает. Апостроф впереди форсирует TEXT и сам не отображается.
+function textCell(s: string): string {
+  return /^\s*[=+\-@']/.test(s) ? `'${s}` : s
+}
+
 export function bookingToRow(b: Booking): (string | number)[] {
   // Ячейка A: один день → голый dateFrom; несколько дней → диапазон с апострофом
   // в начале, со временем окончания, если оно задано (приведение к TEXT под USER_ENTERED).
@@ -41,11 +47,11 @@ export function bookingToRow(b: Booking): (string | number)[] {
   return [
     cellA, // A — Дата
     b.time, // B — Время (начало)
-    b.name, // C — Имя
+    textCell(b.name), // C — Имя
     phoneCell, // D — Номер
-    joinCar(b.car, b.plate), // E — Машина (марка/модель + гос. номер)
-    b.service, // F — Услуга
-    b.note, // G — Примечание
+    textCell(joinCar(b.car, b.plate)), // E — Машина (марка/модель + гос. номер)
+    textCell(b.service), // F — Услуга
+    textCell(b.note), // G — Примечание
     // H — Сумма, ₽: арифметическая формула (Sheets вычисляет ее под
     // USER_ENTERED), если клиент ее прислал, иначе голое число.
     b.amountFormula ?? b.amount,

@@ -100,6 +100,16 @@ describe('bookingToRow', () => {
     expect(result.success).toBe(false)
   })
 
+  it.each(['=IMPORTRANGE("x","y")', '+7 перезвонить', '- царапина', '@теги', ' =1+1', "'цитата'"])(
+    'свободный текст %s уходит в лист текстом, а не формулой',
+    (text) => {
+      const row = bookingToRow(
+        parseBooking({ ...baseInput, name: text, car: text, service: text, note: text }),
+      )
+      for (const i of [2, 4, 5, 6]) expect(row[i]).toBe(`'${text}`)
+    },
+  )
+
   // Эталон: перенос склейки car+plate на сервер (joinCar) не должен менять
   // байты колонки E при том же вводе. Без plate — голый car, как раньше.
   it('ячейка E: без номера побайтово совпадает с голой машиной', () => {
