@@ -50,6 +50,7 @@ import {
 import type { AuditActor } from '../db/audit.js'
 import type { AuthTokenClaims } from '../auth/jwt.js'
 import { baseLogger } from '../log.js'
+import { errorMessage } from '../sentry-scrub.js'
 import {
   defaultValidationHook,
   jsonResponse,
@@ -475,7 +476,7 @@ router.openapi(postBookingRoute, async (c) => {
         {
           event: 'booking.client_upsert_failed',
           request_id: requestId,
-          message: err instanceof Error ? err.message : String(err),
+          message: errorMessage(err),
         },
         'Client upsert failed — booking succeeded, DB skipped',
       )
@@ -495,7 +496,7 @@ router.openapi(postBookingRoute, async (c) => {
           {
             event: 'booking.client_car_upsert_failed',
             request_id: requestId,
-            message: err instanceof Error ? err.message : String(err),
+            message: errorMessage(err),
           },
           'Client car upsert failed — booking succeeded, DB skipped',
         )
@@ -518,7 +519,7 @@ router.openapi(postBookingRoute, async (c) => {
         {
           event: 'booking.db_mirror_failed',
           request_id: requestId,
-          message: err instanceof Error ? err.message : String(err),
+          message: errorMessage(err),
         },
         'Booking mirror insert failed — booking succeeded, DB skipped',
       )

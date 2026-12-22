@@ -27,6 +27,13 @@ export function scrubQueryParams(message: string): string {
   return message.replace(/\nparams: [\s\S]*$/, '\nparams: [Filtered]')
 }
 
+/** Текст пойманной ошибки для лога: без параметров запроса, но с причиной от Postgres. */
+export function errorMessage(err: unknown): string {
+  if (!(err instanceof Error)) return String(err)
+  const message = scrubQueryParams(err.message)
+  return err.cause instanceof Error ? `${message}\ncause: ${err.cause.message}` : message
+}
+
 export function scrubErrorEvent(event: ErrorEvent): ErrorEvent {
   for (const exception of event.exception?.values ?? []) {
     if (exception.value) exception.value = scrubQueryParams(exception.value)

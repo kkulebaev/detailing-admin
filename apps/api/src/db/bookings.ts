@@ -38,6 +38,7 @@ import {
   type TeamChatMessageRow,
 } from './schema.js'
 import { baseLogger } from '../log.js'
+import { errorMessage } from '../sentry-scrub.js'
 import { insertNotifications, masterAccounts } from '../notifications/store.js'
 import { deliverNotifications } from '../notifications/deliver.js'
 import {
@@ -221,7 +222,7 @@ async function writeMasterLinks(
       {
         event: 'booking.junction_update_failed',
         booking_id: bookingId,
-        message: err instanceof Error ? err.message : String(err),
+        message: errorMessage(err),
       },
       'Booking master id-link update failed — fields saved, links stale',
     )
@@ -475,7 +476,7 @@ export async function insertBooking(b: WireBooking, meta: BookingWriteMeta): Pro
         {
           event: 'booking.services_insert_failed',
           booking_id: inserted[0].id,
-          message: err instanceof Error ? err.message : String(err),
+          message: errorMessage(err),
         },
         'Booking service lines insert failed — booking mirrored without lines',
       )

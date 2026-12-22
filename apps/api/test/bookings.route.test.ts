@@ -210,6 +210,20 @@ describe('POST /api/bookings', () => {
     expect(responses.map((r) => r.status).toSorted()).toEqual([201, 502])
   })
 
+  it('сбой зеркала не пишет в лог параметры запроса', async () => {
+    vi.mocked(insertBooking).mockRejectedValueOnce(
+      new Error('Failed query: insert\nparams: +79991234567,Иван', { cause: new Error('timeout') }),
+    )
+    await post(app, VALID_PAYLOAD, { 'Idempotency-Key': 'k-pii' })
+    expect(vi.mocked(baseLogger.warn)).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: 'booking.db_mirror_failed',
+        message: 'Failed query: insert\nparams: [Filtered]\ncause: timeout',
+      }),
+      expect.any(String),
+    )
+  })
+
   it('разные Idempotency-Key дают два вызова Sheets', async () => {
     await post(app, VALID_PAYLOAD, { 'Idempotency-Key': 'key-a' })
     await post(app, VALID_PAYLOAD, { 'Idempotency-Key': 'key-b' })

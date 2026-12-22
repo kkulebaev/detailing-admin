@@ -4,6 +4,7 @@ import { isDbReady } from '../boot.js'
 import { getDb } from '../db/client.js'
 import { notifications } from '../db/schema.js'
 import { baseLogger } from '../log.js'
+import { errorMessage } from '../sentry-scrub.js'
 import { deleteExpiredPushSubscriptions } from './push-subscriptions.js'
 import { deleteExpiredLinkTokens } from './telegram-link.js'
 import { deleteExpiredTeamChatLinkTokens } from './team-chat.js'
@@ -48,7 +49,7 @@ async function runCleanup(): Promise<void> {
     baseLogger.warn(
       {
         event: 'notifications.cleanup_failed',
-        message: err instanceof Error ? err.message : String(err),
+        message: errorMessage(err),
       },
       'Notifications cleanup failed',
     )

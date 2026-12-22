@@ -4,6 +4,7 @@ import type { Tx } from '../db/audit.js'
 import { getDb } from '../db/client.js'
 import { masters, notifications, users, type NotificationRow } from '../db/schema.js'
 import { baseLogger } from '../log.js'
+import { errorMessage } from '../sentry-scrub.js'
 import {
   moneyNotifications,
   type MoneyEvent,
@@ -31,7 +32,7 @@ export async function insertNotifications(
     baseLogger.warn(
       {
         event: 'notification.insert_failed',
-        message: err instanceof Error ? err.message : String(err),
+        message: errorMessage(err),
       },
       'Notifications insert failed — action saved without them',
     )

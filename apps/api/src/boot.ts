@@ -1,5 +1,6 @@
 import { verifyHeaders } from './sheets.js'
 import { baseLogger } from './log.js'
+import { errorMessage } from './sentry-scrub.js'
 import { env } from './env.js'
 import { getDb } from './db/client.js'
 import { runMigrations } from './db/migrate.js'
@@ -49,7 +50,7 @@ export async function initDb(): Promise<void> {
     baseLogger.info({ event: 'boot.db.ready' }, 'DB migrations applied')
   } catch (err) {
     _dbReady = false
-    const detail = err instanceof Error ? err.message : String(err)
+    const detail = errorMessage(err)
     baseLogger.error(
       { event: 'boot.db.error', message: detail },
       'DB initialization failed — client upserts will be skipped',
@@ -94,7 +95,7 @@ export async function init(): Promise<void> {
     // Сырые подробности ошибки остаются в логе (с редактированием pino) и не уходят в ответ.
     // В HTTP-тело попадает безопасное общее описание, чтобы не утекли фрагменты ошибок GCP
     // (там могут упоминаться поля private_key, структура JWT, внутренний конфиг).
-    const detail = err instanceof Error ? err.message : String(err)
+    const detail = errorMessage(err)
     _bootNotConfiguredMessage = 'Service credentials not configured or invalid'
     baseLogger.error(
       {
