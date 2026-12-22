@@ -388,4 +388,71 @@ describe('startTelegramPoller', () => {
     expect(polls(calls)).toHaveLength(3)
     expect(last.body).toMatchObject({ offset: 8, timeout: 0 })
   })
+
+  it('stop ждет обработку начатой пачки и только потом подтверждает offset', async () => {
+    let finish: (result: 'linked') => void = () => {}
+    vi.mocked(linkChatByToken).mockReturnValueOnce(new Promise((resolve) => (finish = resolve)))
+    const calls = fakeBot({
+      getMe: [me],
+      getUpdates: [updates(start(7, '/start a'), start(8, 'привет')), updates()],
+    })
+    poller = startTelegramPoller()
+    await vi.waitFor(() => expect(vi.mocked(linkChatByToken)).toHaveBeenCalledOnce())
+    let stopped = false
+    const stopping = poller.stop().then(() => (stopped = true))
+    await new Promise((r) => setTimeout(r, 50))
+    expect(stopped).toBe(false)
+    expect(polls(calls)).toHaveLength(1)
+    finish('linked')
+    await stopping
+    poller = null
+    expect(replies(calls)).toHaveLength(2)
+    expect(polls(calls).at(-1)!.body).toMatchObject({ offset: 9, timeout: 0 })
+  })
+
+  it('зависшее подтверждение offset держит остановку не дольше 2 с', async () => {
+    const calls = fakeBot({ getMe: [me], getUpdates: [updates(start(7, 'привет'))] })
+    poller = startTelegramPoller()
+    await vi.waitFor(() => expect(polls(calls)).toHaveLength(2))
+    const started = Date.now()
+    await poller.stop()
+    poller = null
+    expect(Date.now() - started).toBeLessThan(3000)
+    expect(polls(calls)).toHaveLength(3)
+    expect(vi.mocked(baseLogger.warn)).toHaveBeenCalledWith(
+      { event: 'telegram.poll.confirm_failed' },
+      expect.any(String),
+    )
+  })
+
+  it('backoff растет до минуты и сбрасывается после удачного getUpdates', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    // Не vi.waitFor: он сам двигает поддельные таймеры и сбил бы отсчет пауз.
+    const settle = async () => {
+      for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r))
+    }
+    const down = () => new Error('network down')
+    const calls = fakeBot({
+      getMe: [me],
+      getUpdates: [...Array.from({ length: 8 }, down), updates(), down()],
+    })
+    poller = startTelegramPoller()
+    await settle()
+    expect(polls(calls)).toHaveLength(1)
+    for (const [i, seconds] of [1, 2, 4, 8, 16, 32, 60].entries()) {
+      await vi.advanceTimersByTimeAsync(seconds * 1000 - 1)
+      await settle()
+      expect(polls(calls)).toHaveLength(i + 1)
+      await vi.advanceTimersByTimeAsync(1)
+      await settle()
+      expect(polls(calls)).toHaveLength(i + 2)
+    }
+    // Девятый ответ удачный, десятый снова сбой: пауза опять секунда.
+    await vi.advanceTimersByTimeAsync(60_000)
+    await settle()
+    expect(polls(calls)).toHaveLength(10)
+    await vi.advanceTimersByTimeAsync(1000)
+    await settle()
+    expect(polls(calls)).toHaveLength(11)
+  })
 })
