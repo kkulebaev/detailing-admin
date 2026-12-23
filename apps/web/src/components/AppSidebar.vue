@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, watch } from 'vue'
 import { Bell, LogOut, User } from '@lucide/vue'
-import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import { useIntervalFn } from '@vueuse/core'
 import AppLogo from '@/components/AppLogo.vue'
 import MobileMenu from '@/components/MobileMenu.vue'
@@ -18,6 +18,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from '@/components/ui/sidebar'
+import { useLogout } from '@/composables/use-logout'
 import { useNavCounts } from '@/composables/use-nav-counts'
 import { appVersion } from '@/lib/app-version'
 import { navItemsFor } from '@/lib/nav-items'
@@ -40,22 +41,17 @@ useIntervalFn(refresh, 60_000)
 watch(unreadCount, (count) => setAppBadge(count))
 
 const route = useRoute()
-const router = useRouter()
+const logout = useLogout()
 const { isMobile } = useSidebar()
 const navItems = computed(() => navItemsFor(auth.user?.role))
 
 // Сайдбар живет ровно столько, сколько сессия, поэтому воркер регистрируется здесь:
 // до входа пушам некому приходить. Сообщения воркера слушает main.ts.
 onMounted(() => void registerServiceWorker())
-
-async function onLogout() {
-  await auth.logout()
-  await router.push({ name: 'login' })
-}
 </script>
 
 <template>
-  <MobileMenu v-if="isMobile" @logout="onLogout" />
+  <MobileMenu v-if="isMobile" />
   <Sidebar v-else>
     <SidebarHeader class="h-14 flex-row items-center border-b border-border px-4">
       <AppLogo class="text-base" />
@@ -114,7 +110,7 @@ async function onLogout() {
           </SidebarMenuButton>
         </SidebarMenuItem>
         <SidebarMenuItem>
-          <SidebarMenuButton @click="onLogout">
+          <SidebarMenuButton @click="logout">
             <LogOut />
             <span>Выйти</span>
           </SidebarMenuButton>

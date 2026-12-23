@@ -1,15 +1,19 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { LogOut } from '@lucide/vue'
 import { useAuthStore } from '@/stores/auth'
+import { useLogout } from '@/composables/use-logout'
 import { appVersion } from '@/lib/app-version'
 import { initials as initialsOf } from '@/lib/initials'
 import ProfileNameForm from '@/components/ProfileNameForm.vue'
 import ChangePasswordForm from '@/components/ChangePasswordForm.vue'
 import NotificationSettingsCard from '@/components/NotificationSettingsCard.vue'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 
 const auth = useAuthStore()
+const logout = useLogout()
 
 // Монограмма из двух букв: первые буквы слов отображаемого имени, иначе
 // первые две буквы логина.
@@ -44,6 +48,12 @@ const secondaryLogin = computed(() =>
       <NotificationSettingsCard />
 
       <ChangePasswordForm />
+
+      <!-- На широком экране «Выйти» всегда под рукой в сайдбаре. -->
+      <Button variant="outline" class="h-11 md:hidden" @click="logout">
+        <LogOut />
+        Выйти
+      </Button>
 
       <p class="text-center text-xs text-muted-foreground tabular-nums">Версия {{ appVersion }}</p>
     </div>

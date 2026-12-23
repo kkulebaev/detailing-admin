@@ -1,13 +1,13 @@
 import type { Component } from 'vue'
 import {
   BarChart3,
-  Bell,
   CalendarDays,
   CalendarPlus,
   ClipboardList,
   Clock,
   Plus,
   ReceiptText,
+  User,
   Users,
   Wallet,
   Wrench,
@@ -71,21 +71,15 @@ const NAV_ITEMS: readonly NavItem[] = [
   MY_HOURS,
 ]
 
-// Место в панели ограничено, поэтому «Мои часы» букера остаются в «Еще»:
-// по центру у него стоит создание записи.
+// Уведомлений здесь нет: их открывает колокольчик в шапке. «Профиль» стоит на месте «Еще»
+// у тех, кому в меню больше нечего показать.
 const TAB_ITEMS: readonly TabItem[] = [
   BOOKINGS,
   SCHEDULE,
   { ...BOOKING, icon: Plus, primary: true },
-  { ...MY_HOURS, roles: ['employee'] },
+  MY_HOURS,
   SALARIES,
-  // У админа это место занимают «Зарплаты», а уведомления открывает колокольчик в шапке.
-  {
-    to: { name: 'notifications' },
-    label: 'Уведомления',
-    icon: Bell,
-    roles: ['booker', 'employee'],
-  },
+  { to: { name: 'profile' }, label: 'Профиль', icon: User, roles: ['booker', 'employee'] },
 ]
 
 function forRole<T extends NavItem>(items: readonly T[], role: Role | undefined): T[] {

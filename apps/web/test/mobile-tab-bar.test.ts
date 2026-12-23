@@ -11,10 +11,7 @@ vi.mock('@/lib/queries', async () => {
       data: ref({ ok: true, requests: [{}, {}] }),
       refresh: vi.fn(),
     }),
-    useUnreadNotificationsQuery: () => ({
-      data: ref({ ok: true, unreadCount: 3 }),
-      refresh: vi.fn(),
-    }),
+    useUnreadNotificationsQuery: () => ({ data: ref(undefined), refresh: vi.fn() }),
   }
 })
 
@@ -31,6 +28,7 @@ const NAMES = [
   'employee',
   'notifications',
   'clients',
+  'profile',
 ]
 const Shell = defineComponent({ render: () => h(SidebarProvider, null, () => h(MobileTabBar)) })
 
@@ -55,16 +53,16 @@ describe('MobileTabBar', () => {
 
   it.each([
     ['admin', '/salaries'],
-    ['booker', '/notifications'],
-  ] as const)('у %s в центре создание записи, за ней %s', async (role, last) => {
+    ['booker', '/employee', '/profile'],
+  ] as const)('у %s в центре создание записи, за ней %s', async (role, ...rest) => {
     await mountBar(role)
-    expect(hrefs()).toEqual(['/bookings', '/schedule', '/booking', last])
+    expect(hrefs()).toEqual(['/bookings', '/schedule', '/booking', ...rest])
     await expect.element(page.getByRole('link', { name: 'Новая запись' })).toBeVisible()
   })
 
   it('у сотрудника вместо создания записи свои часы', async () => {
     await mountBar('employee')
-    expect(hrefs()).toEqual(['/bookings', '/schedule', '/employee', '/notifications'])
+    expect(hrefs()).toEqual(['/bookings', '/schedule', '/employee', '/profile'])
   })
 
   it.each([
@@ -73,6 +71,12 @@ describe('MobileTabBar', () => {
   ])('на %s подсвечено «%s»', async (path, label) => {
     await mountBar('admin', path)
     expect(active()).toEqual([label])
+  })
+
+  it.each(['booker', 'employee'] as const)('у %s вместо «Еще» профиль', async (role) => {
+    await mountBar(role, '/profile')
+    expect(active()).toEqual(['Профиль'])
+    await expect.element(page.getByRole('button', { name: 'Еще' })).not.toBeInTheDocument()
   })
 
   it('на уведомлениях админа «Еще» не подсвечено: они открываются из шапки', async () => {
@@ -84,13 +88,6 @@ describe('MobileTabBar', () => {
     await mountBar('admin')
     await expect
       .element(page.getByRole('link', { name: /^График\s*,\s*заявок на согласование: 2$/ }))
-      .toBeVisible()
-  })
-
-  it('показывает счетчик уведомлений', async () => {
-    await mountBar('booker')
-    await expect
-      .element(page.getByRole('link', { name: /^Уведомления\s*,\s*непрочитанных: 3$/ }))
       .toBeVisible()
   })
 

@@ -8,8 +8,7 @@ import { SidebarProvider, useSidebar } from '@/components/ui/sidebar'
 import { useAuthStore } from '@/stores/auth'
 import { blankRoute, createTestRouter } from './helpers/router'
 
-const NAMES = ['bookings', 'clients', 'pricelist', 'masters', 'analytics', 'employee', 'profile']
-const onLogout = vi.fn()
+const NAMES = ['bookings', 'clients', 'pricelist', 'masters', 'analytics', 'profile', 'login']
 
 const Opener = defineComponent({
   setup() {
@@ -18,16 +17,17 @@ const Opener = defineComponent({
   },
 })
 const Shell = defineComponent({
-  render: () => h(SidebarProvider, null, () => [h(Opener), h(MobileMenu, { onLogout })]),
+  render: () => h(SidebarProvider, null, () => [h(Opener), h(MobileMenu)]),
 })
 
-async function openMenu(role: 'admin' | 'booker' | 'employee', path = '/bookings') {
+async function openMenu(path = '/bookings') {
   const pinia = createPinia()
   setActivePinia(pinia)
-  useAuthStore().user = { login: 'u', role, firstName: '', lastName: '' }
+  useAuthStore().user = { login: 'u', role: 'admin', firstName: '', lastName: '' }
   const router = await createTestRouter(path, {
     routes: NAMES.map((name) => blankRoute(`/${name}`, name)),
   })
+  vi.spyOn(useAuthStore(), 'logout').mockResolvedValue()
   mount(Shell, { attachTo: document.body, global: { plugins: [pinia, router] } })
   await page.getByRole('button', { name: 'Открыть' }).click()
   await expect.element(page.getByRole('dialog', { name: 'Меню' })).toBeVisible()
@@ -40,36 +40,30 @@ const hrefs = () =>
 enableAutoUnmount(afterEach)
 
 describe('MobileMenu', () => {
-  beforeEach(async () => {
-    onLogout.mockClear()
-    await page.viewport(390, 844)
-  })
+  beforeEach(() => page.viewport(390, 844))
 
-  it.each([
-    ['admin', ['/clients', '/pricelist', '/masters', '/analytics', '/profile']],
-    ['booker', ['/employee', '/profile']],
-    ['employee', ['/profile']],
-  ] as const)('у %s только то, чего нет в нижней панели', async (role, expected) => {
-    await openMenu(role)
-    expect(hrefs()).toEqual(expected)
+  it('показывает только то, чего нет в нижней панели', async () => {
+    await openMenu()
+    expect(hrefs()).toEqual(['/clients', '/pricelist', '/masters', '/analytics', '/profile'])
   })
 
   it('переход открывает раздел и закрывает меню', async () => {
-    const router = await openMenu('admin')
+    const router = await openMenu()
     await page.getByRole('link', { name: 'Клиенты' }).click()
     await expect.element(page.getByRole('dialog')).not.toBeInTheDocument()
     expect(router.currentRoute.value.name).toBe('clients')
   })
 
   it('нажатие на текущий раздел тоже закрывает меню', async () => {
-    await openMenu('admin', '/clients')
+    await openMenu('/clients')
     await page.getByRole('link', { name: 'Клиенты' }).click()
     await expect.element(page.getByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it('«Выйти» сообщает о выходе', async () => {
-    await openMenu('employee')
+  it('«Выйти» завершает сессию и ведет на вход', async () => {
+    const router = await openMenu()
     await page.getByRole('button', { name: 'Выйти' }).click()
-    expect(onLogout).toHaveBeenCalledOnce()
+    expect(useAuthStore().logout).toHaveBeenCalledOnce()
+    await expect.poll(() => router.currentRoute.value.name).toBe('login')
   })
 })

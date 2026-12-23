@@ -5,17 +5,18 @@ import { RouterLink, useRoute } from 'vue-router'
 import NavCountBadge from '@/components/NavCountBadge.vue'
 import { useSidebar } from '@/components/ui/sidebar'
 import { useNavCounts } from '@/composables/use-nav-counts'
-import { tabItemsFor } from '@/lib/nav-items'
+import { menuItemsFor, tabItemsFor } from '@/lib/nav-items'
 import { useAuthStore } from '@/stores/auth'
 
 const auth = useAuthStore()
 const route = useRoute()
 const { openMobile, setOpenMobile } = useSidebar()
-const { pendingCount, unreadCount } = useNavCounts()
+const { pendingCount } = useNavCounts()
 
 const items = computed(() => tabItemsFor(auth.user?.role))
+const hasMenu = computed(() => menuItemsFor(auth.user?.role).length > 0)
 // Раздел из меню подсвечивает «Еще», иначе на нем не горела бы ни одна вкладка. Уведомления
-// в меню не бывают: они либо вкладка, либо колокольчик в шапке.
+// открываются не из меню, а колокольчиком в шапке.
 const inMenu = computed(
   () => route.name !== 'notifications' && !items.value.some((item) => item.to.name === route.name),
 )
@@ -58,14 +59,9 @@ const PRIMARY_CLASS =
           label="заявок на согласование"
           class="absolute top-1 left-1/2 ml-1.5 ring-2 ring-background"
         />
-        <NavCountBadge
-          v-else-if="item.to.name === 'notifications'"
-          :count="unreadCount"
-          label="непрочитанных"
-          class="absolute top-1 left-1/2 ml-1.5 ring-2 ring-background"
-        />
       </RouterLink>
       <button
+        v-if="hasMenu"
         type="button"
         :data-active="inMenu"
         aria-haspopup="dialog"

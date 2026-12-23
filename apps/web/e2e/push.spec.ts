@@ -42,7 +42,7 @@ async function fakePushManager(page: Page) {
 }
 
 async function logout(page: Page) {
-  await page.getByRole('button', { name: 'Еще' }).click()
+  await page.goto('/profile')
   await page.getByRole('button', { name: 'Выйти' }).click()
   await expect(page).toHaveURL(/\/login/)
 }

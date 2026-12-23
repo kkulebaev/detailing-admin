@@ -10,14 +10,14 @@ import {
   DrawerTitle,
 } from '@/components/ui/drawer'
 import { useSidebar } from '@/components/ui/sidebar'
+import { useLogout } from '@/composables/use-logout'
 import { appVersion } from '@/lib/app-version'
 import { menuItemsFor } from '@/lib/nav-items'
 import { useAuthStore } from '@/stores/auth'
 
-defineEmits<{ logout: [] }>()
-
 const auth = useAuthStore()
 const route = useRoute()
+const logout = useLogout()
 const { openMobile, setOpenMobile } = useSidebar()
 const items = computed(() => menuItemsFor(auth.user?.role))
 
@@ -37,14 +37,14 @@ const PRESS_CLASS =
       <DrawerTitle class="sr-only">Меню</DrawerTitle>
       <DrawerDescription class="sr-only">Остальные разделы, профиль и выход</DrawerDescription>
       <div class="mx-auto flex min-h-0 w-full max-w-lg flex-col overflow-y-auto pt-4">
-        <nav v-if="items.length" aria-label="Остальные разделы" class="grid grid-cols-2 gap-2 px-4">
+        <nav aria-label="Остальные разделы" class="grid grid-cols-2 gap-2 px-4">
           <RouterLink
             v-for="item in items"
             :key="item.to.name"
             :to="item.to"
             :data-active="route.name === item.to.name"
             :class="PRESS_CLASS"
-            class="flex h-23 flex-col items-center justify-center gap-2 rounded-2xl bg-muted text-sm font-medium only:col-span-2 data-[active=true]:bg-primary data-[active=true]:text-primary-foreground"
+            class="flex h-23 flex-col items-center justify-center gap-2 rounded-2xl bg-muted text-sm font-medium data-[active=true]:bg-primary data-[active=true]:text-primary-foreground"
             @click="setOpenMobile(false)"
           >
             <component :is="item.icon" class="size-6.5 stroke-[1.75]" />
@@ -71,7 +71,7 @@ const PRESS_CLASS =
               type="button"
               :class="PRESS_CLASS"
               class="flex h-11 shrink-0 items-center gap-2 rounded-xl px-3 text-sm text-muted-foreground"
-              @click="$emit('logout')"
+              @click="logout"
             >
               <LogOut class="size-4.5" />
               Выйти
