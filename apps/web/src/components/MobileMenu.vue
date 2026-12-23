@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/drawer'
 import { useSidebar } from '@/components/ui/sidebar'
 import { useLogout } from '@/composables/use-logout'
+import { useSheetSwipe } from '@/composables/use-sheet-swipe'
 import { appVersion } from '@/lib/app-version'
 import { menuItemsFor } from '@/lib/nav-items'
 import { useAuthStore } from '@/stores/auth'
@@ -27,37 +28,23 @@ watch(
   () => setOpenMobile(false),
 )
 
-const SWIPE_VAR = '--drawer-swipe-movement-y'
-const CLOSE_SHARE = 0.25
+const { isSwiping } = useSheetSwipe(
+  () => openMobile.value,
+  () => setOpenMobile(false),
+)
 
-// reka закрывает шторку только с половины высоты или резким смахом, и обычный свайп
-// возвращал меню на место.
-function closeOnSwipe(event: TouchEvent) {
-  const drawer = event.currentTarget
-  if (!(drawer instanceof HTMLElement) || !drawer.hasAttribute('data-swiping')) return
-  const movement = drawer.style.getPropertyValue(SWIPE_VAR)
-  if (Number.parseFloat(movement) < drawer.offsetHeight * CLOSE_SHARE) return
-  setOpenMobile(false)
-  // Обработчик reka сработает следом и обнулит сдвиг: без возврата шторка перед уходом
-  // подскочила бы вверх.
-  document.addEventListener('touchend', () => drawer.style.setProperty(SWIPE_VAR, movement), {
-    once: true,
-  })
+function onOpenChange(open: boolean, details?: { reason?: string; cancel: () => void }) {
+  if (details?.reason === 'swipe' && isSwiping()) details.cancel()
+  else setOpenMobile(open)
 }
-
-// Через v-bind, потому что типы DrawerContent не знают touchend и @touchend не проходит typecheck.
-const swipeListeners = { onTouchend: closeOnSwipe }
 
 const PRESS_CLASS =
   'outline-none transition active:scale-97 focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none'
 </script>
 
 <template>
-  <Drawer :open="openMobile" @update:open="setOpenMobile">
-    <DrawerContent
-      class="rounded-t-3xl! duration-300 data-[state=closed]:duration-200"
-      v-bind="swipeListeners"
-    >
+  <Drawer :open="openMobile" @update:open="onOpenChange">
+    <DrawerContent class="rounded-t-3xl!">
       <DrawerTitle class="sr-only">Меню</DrawerTitle>
       <DrawerDescription class="sr-only">Остальные разделы, профиль и выход</DrawerDescription>
       <div class="mx-auto flex min-h-0 w-full max-w-lg flex-col overflow-y-auto pt-4">

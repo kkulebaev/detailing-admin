@@ -60,9 +60,12 @@ describe('MobileMenu', () => {
     await expect.element(page.getByRole('dialog')).not.toBeInTheDocument()
   })
 
-  async function swipeSlowly(share: number) {
-    const drawer = document.querySelector<HTMLElement>('[role=dialog]')!
-    const distance = drawer.offsetHeight * share
+  type Step = { share: number; wait: number }
+  const slot = (name: string) => document.querySelector<HTMLElement>(`[data-slot=${name}]`)!
+
+  async function drag(steps: Step[]) {
+    const drawer = slot('drawer-content')
+    const height = drawer.offsetHeight
     const touch = (type: string, y: number) =>
       drawer.dispatchEvent(
         new TouchEvent(type, {
@@ -76,45 +79,69 @@ describe('MobileMenu', () => {
       )
     touch('touchstart', 100)
     touch('touchmove', 101)
-    // Пауза длиннее, чем нужно reka, чтобы счесть жест быстрым смахом.
-    await new Promise((resolve) => setTimeout(resolve, 400))
-    touch('touchmove', 100 + distance)
-    await expect.poll(() => drawer.hasAttribute('data-swiping')).toBe(true)
-    touch('touchend', 100 + distance)
-    return { drawer, distance }
+    for (const { share, wait } of steps) {
+      await new Promise((resolve) => setTimeout(resolve, wait))
+      touch('touchmove', 100 + height * share)
+    }
+    return { drawer, height, release: () => touch('touchend', 0) }
   }
   const shift = (drawer: HTMLElement) =>
     Number.parseFloat(drawer.style.getPropertyValue('--drawer-swipe-movement-y'))
 
   it('медленный свайп на треть высоты закрывает меню без скачка вверх', async () => {
     await openMenu()
-    const { drawer, distance } = await swipeSlowly(0.35)
-    expect(shift(drawer)).toBeCloseTo(distance, 0)
+    const { drawer, height, release } = await drag([{ share: 0.35, wait: 600 }])
+    release()
+    expect(shift(drawer)).toBeCloseTo(height * 0.35, 0)
     await expect.element(page.getByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('короткий быстрый смах закрывает меню', async () => {
+    await openMenu()
+    const { release } = await drag([{ share: 0.2, wait: 30 }])
+    release()
+    await expect.element(page.getByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    { name: 'случайный короткий сдвиг', steps: [{ share: 0.1, wait: 600 }] },
+    {
+      name: 'разворот вверх',
+      steps: [
+        { share: 0.7, wait: 300 },
+        { share: 0.55, wait: 50 },
+      ],
+    },
+  ])('$name возвращает меню на место', async ({ steps }) => {
+    await openMenu()
+    const { drawer, release } = await drag(steps)
+    release()
+    expect(shift(drawer)).toBe(0)
+    expect(slot('drawer-overlay').style.opacity).toBe('')
+    await expect.poll(() => drawer.hasAttribute('data-swiping')).toBe(false)
+    expect(drawer.dataset.state).toBe('open')
+  })
+
+  it('затемнение светлеет вслед за пальцем', async () => {
+    await openMenu()
+    const { release } = await drag([{ share: 0.5, wait: 50 }])
+    expect(Number(slot('drawer-overlay').style.opacity)).toBeCloseTo(0.5, 1)
+    release()
   })
 
   // Затемнение, которое гаснет дольше шторки, держит экран темным после ее ухода.
   it('затемнение уходит одновременно со шторкой', async () => {
     await openMenu()
-    const drawer = document.querySelector<HTMLElement>('[data-slot=drawer-content]')!
-    const overlay = document.querySelector<HTMLElement>('[data-slot=drawer-overlay]')!
+    const layers = [slot('drawer-content'), slot('drawer-overlay')]
     const durations: string[][] = []
     const observer = new MutationObserver(() => {
-      if (drawer.dataset.state !== 'closed' || overlay.dataset.state !== 'closed') return
-      durations.push([drawer, overlay].map((el) => getComputedStyle(el).animationDuration))
+      if (layers.some((el) => el.dataset.state !== 'closed')) return
+      durations.push(layers.map((el) => getComputedStyle(el).animationDuration))
       observer.disconnect()
     })
-    for (const el of [drawer, overlay]) observer.observe(el, { attributeFilter: ['data-state'] })
+    for (const el of layers) observer.observe(el, { attributeFilter: ['data-state'] })
     await page.getByRole('link', { name: 'Клиенты' }).click()
-    await expect.poll(() => durations).toEqual([['0.2s', '0.2s']])
-  })
-
-  it('случайный короткий сдвиг возвращает меню на место', async () => {
-    await openMenu()
-    const { drawer } = await swipeSlowly(0.1)
-    expect(shift(drawer)).toBe(0)
-    await expect.poll(() => drawer.hasAttribute('data-swiping')).toBe(false)
-    expect(drawer.dataset.state).toBe('open')
+    await expect.poll(() => durations).toEqual([['0.35s', '0.35s']])
   })
 
   it('«Выйти» завершает сессию и ведет на вход', async () => {
