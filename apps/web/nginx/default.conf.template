@@ -6,6 +6,9 @@ server {
 
     gzip on;
     gzip_vary on;
+    # Уровень по умолчанию (1) оставляет CSS и JS заметно тяжелее; выше 6 размер почти
+    # не меняется, а процессорное время растет.
+    gzip_comp_level 6;
     gzip_min_length 1024;
     gzip_types text/css application/javascript image/svg+xml;
 
