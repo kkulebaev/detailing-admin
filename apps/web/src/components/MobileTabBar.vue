@@ -5,6 +5,7 @@ import { RouterLink, useRoute } from 'vue-router'
 import NavCountBadge from '@/components/NavCountBadge.vue'
 import { useSidebar } from '@/components/ui/sidebar'
 import { useNavCounts } from '@/composables/use-nav-counts'
+import { useTabPrefetch } from '@/composables/use-tab-prefetch'
 import { menuItemsFor, tabItemsFor } from '@/lib/nav-items'
 import { useAuthStore } from '@/stores/auth'
 
@@ -12,6 +13,7 @@ const auth = useAuthStore()
 const route = useRoute()
 const { openMobile, setOpenMobile } = useSidebar()
 const { pendingCount } = useNavCounts()
+useTabPrefetch()
 
 const items = computed(() => tabItemsFor(auth.user?.role))
 const hasMenu = computed(() => menuItemsFor(auth.user?.role).length > 0)
