@@ -124,7 +124,7 @@
   --tab-bar-height: 0px;
 
   @media (width < 48rem) {
-    --tab-bar-height: calc(--spacing(14) + 1px + env(safe-area-inset-bottom));
+    --tab-bar-height: calc(--spacing(15) + 1px + env(safe-area-inset-bottom));
   }
 }
 
@@ -209,7 +209,7 @@
 }
 
 @theme inline {
-  /* Оранжевый с логотипа. Белый на нем проходит контраст только для иконок и крупного текста. */
+  /* Оранжевый с логотипа. */
   --color-brand: #ff5200;
   --color-background: var(--background);
   --color-foreground: var(--foreground);

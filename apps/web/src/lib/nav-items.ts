@@ -6,6 +6,7 @@ import {
   CalendarPlus,
   ClipboardList,
   Clock,
+  Plus,
   ReceiptText,
   Users,
   Wallet,
@@ -21,8 +22,7 @@ interface NavItem {
 }
 
 interface TabItem extends NavItem {
-  // «Записи» и «Запись» рядом не различить с одного взгляда, а полное название не влезает.
-  shortLabel?: string
+  // Главное действие: залитая кнопка с «+» без подписи.
   primary?: boolean
 }
 
@@ -70,7 +70,7 @@ const NAV_ITEMS: readonly NavItem[] = [
 const TAB_ITEMS: readonly TabItem[] = [
   BOOKINGS,
   SCHEDULE,
-  { ...BOOKING, shortLabel: 'Новая', primary: true },
+  { ...BOOKING, icon: Plus, primary: true },
   { ...MY_HOURS, roles: ['employee'] },
   {
     to: { name: 'notifications' },
