@@ -71,6 +71,13 @@ test('поясняет каждое незаполненное поле по-р�
   await page.getByRole('button', { name: 'Сохранить запись' }).click()
 
   await expect(page.getByText('Выберите ответственного')).toBeVisible()
+  // Кнопка в конце формы, а первая ошибка — в начале.
+  await expect(page.getByText('Укажите время в формате ЧЧ:ММ')).toBeInViewport()
+  await expect(page.getByText('Проверьте выделенные поля')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Не выбрано' })).toHaveAttribute(
+    'aria-invalid',
+    'true',
+  )
   await expect(page.getByText(/Invalid input/)).toHaveCount(0)
   expect((await fakesState()).sheetRows).toHaveLength(rowsBefore)
   expect(await pulseEvents()).toEqual([
@@ -80,6 +87,22 @@ test('поясняет каждое незаполненное поле по-р�
       props: { reason: 'client_validation', fields: expect.stringContaining('responsible') },
     },
   ])
+})
+
+test('показывает баннер, если таблица недоступна', async ({ page }) => {
+  await login(page, 'e2e-admin')
+  await page.route('**/api/bookings', (route) =>
+    route.request().method() === 'POST'
+      ? route.fulfill({
+          status: 503,
+          json: { ok: false, error: 'unavailable', reason: 'not_configured', message: 'нет ключа' },
+        })
+      : route.fallback(),
+  )
+  await fillBooking(page, { phone: '9160000005', name: 'Елена', car: 'Kia Rio' })
+  await page.getByRole('button', { name: 'Сохранить запись' }).click()
+
+  await expect(page.getByText(/Сервис не сконфигурирован/)).toBeInViewport()
 })
 
 test('узнает вернувшегося клиента по телефону', async ({ page }) => {

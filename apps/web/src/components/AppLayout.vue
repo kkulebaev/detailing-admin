@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import AppLogo from '@/components/AppLogo.vue'
 import AppSidebar from '@/components/AppSidebar.vue'
-import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
+import MobileTabBar from '@/components/MobileTabBar.vue'
+import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 
 defineProps<{ dimmed: boolean }>()
 </script>
@@ -9,11 +10,10 @@ defineProps<{ dimmed: boolean }>()
 <template>
   <SidebarProvider>
     <AppSidebar />
-    <SidebarInset class="min-w-0">
+    <SidebarInset class="min-w-0 pb-(--tab-bar-height)">
       <header
         class="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-background/80 px-4 backdrop-blur md:hidden"
       >
-        <SidebarTrigger aria-label="Открыть меню" />
         <AppLogo class="text-sm" />
       </header>
 
@@ -25,5 +25,6 @@ defineProps<{ dimmed: boolean }>()
         <slot />
       </main>
     </SidebarInset>
+    <MobileTabBar />
   </SidebarProvider>
 </template>

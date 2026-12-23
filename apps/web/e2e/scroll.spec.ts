@@ -7,8 +7,8 @@ const scrollY = (page: Page) => page.evaluate(() => window.scrollY)
 test.use({ viewport: { width: 390, height: 420 } })
 
 async function openFromMenu(page: Page, name: string) {
-  await page.getByRole('button', { name: 'Открыть меню' }).click()
-  await page.getByRole('link', { name, exact: true }).click()
+  await page.getByRole('button', { name: 'Еще' }).click()
+  await page.getByRole('dialog').getByRole('link', { name, exact: true }).click()
 }
 
 test('новая страница открывается сверху, а «Назад» возвращает прежнее место', async ({ page }) => {

@@ -118,6 +118,20 @@
   }
 }
 
+/* Высота нижней навигации вместе с рамкой: по ней отступают страница и закрепленные
+   снизу панели. На широком экране навигация в сайдбаре. */
+:root {
+  --tab-bar-height: 0px;
+
+  @media (width < 48rem) {
+    --tab-bar-height: calc(--spacing(14) + 1px + env(safe-area-inset-bottom));
+  }
+}
+
+@utility bottom-above-tab-bar {
+  bottom: calc(var(--tab-bar-height) + --spacing(2));
+}
+
 @utility pb-safe {
   padding-bottom: max(--spacing(4), env(safe-area-inset-bottom));
 }
@@ -195,6 +209,8 @@
 }
 
 @theme inline {
+  /* Оранжевый с логотипа. Белый на нем проходит контраст только для иконок и крупного текста. */
+  --color-brand: #ff5200;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -243,6 +259,8 @@
        сдвиг верстки, когда переключение секций (например, режима диапазона) делает
        страницу достаточно высокой для появления вертикальной полосы прокрутки. */
     scrollbar-gutter: stable;
+    /* Иначе поле, к которому прокрутил браузер, останавливалось бы под навигацией. */
+    scroll-padding-bottom: var(--tab-bar-height);
   }
   body {
     @apply bg-background text-foreground;

@@ -28,6 +28,11 @@ test('букеру доступна форма записи, но не стра�
 test('админ открывает страницы админа', async ({ page }) => {
   await login(page, 'e2e-admin')
 
+  await page.getByRole('button', { name: 'Еще' }).click()
+  const menu = page.getByRole('dialog', { name: 'Меню' })
+  await expect(menu.getByRole('link').first()).toHaveText('Клиенты')
+  await expect(menu.getByRole('link', { name: 'Записи' })).toHaveCount(0)
+
   await page.goto('/salaries')
   await expect(page).toHaveURL(/\/salaries$/)
 })

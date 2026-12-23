@@ -1,24 +1,10 @@
 <script setup lang="ts">
-import { computed, onMounted, watch, type Component } from 'vue'
-import {
-  BarChart3,
-  Bell,
-  CalendarDays,
-  CalendarPlus,
-  ClipboardList,
-  Clock,
-  LogOut,
-  ReceiptText,
-  User,
-  Users,
-  Wallet,
-  Wrench,
-  X,
-} from '@lucide/vue'
+import { computed, onMounted, watch } from 'vue'
+import { Bell, LogOut, User, X } from '@lucide/vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useIntervalFn } from '@vueuse/core'
-import type { Role } from '@detailing-admin/shared'
 import AppLogo from '@/components/AppLogo.vue'
+import NavCountBadge from '@/components/NavCountBadge.vue'
 import { Button } from '@/components/ui/button'
 import {
   Sidebar,
@@ -32,46 +18,11 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from '@/components/ui/sidebar'
-import { usePendingScheduleRequestsQuery, useUnreadNotificationsQuery } from '@/lib/queries'
+import { useNavCounts } from '@/composables/use-nav-counts'
 import { appVersion } from '@/lib/app-version'
+import { menuItemsFor, navItemsFor } from '@/lib/nav-items'
 import { registerServiceWorker, setAppBadge } from '@/lib/push'
 import { useAuthStore } from '@/stores/auth'
-
-interface NavItem {
-  to: { name: string }
-  label: string
-  icon: Component
-  roles: readonly Role[]
-}
-
-// Сотрудники видят список записей, график и свои часы, букер дополнительно получает
-// форму записи; все остальное — только для админа.
-const NAV_ITEMS: readonly NavItem[] = [
-  {
-    to: { name: 'booking' },
-    label: 'Новая запись',
-    icon: CalendarPlus,
-    roles: ['admin', 'booker'],
-  },
-  {
-    to: { name: 'bookings' },
-    label: 'Записи',
-    icon: ClipboardList,
-    roles: ['admin', 'booker', 'employee'],
-  },
-  { to: { name: 'clients' }, label: 'Клиенты', icon: Users, roles: ['admin'] },
-  { to: { name: 'pricelist' }, label: 'Прайс', icon: ReceiptText, roles: ['admin'] },
-  { to: { name: 'masters' }, label: 'Мастера', icon: Wrench, roles: ['admin'] },
-  {
-    to: { name: 'schedule' },
-    label: 'График',
-    icon: CalendarDays,
-    roles: ['admin', 'booker', 'employee'],
-  },
-  { to: { name: 'salaries' }, label: 'Зарплаты', icon: Wallet, roles: ['admin'] },
-  { to: { name: 'analytics' }, label: 'Аналитика', icon: BarChart3, roles: ['admin'] },
-  { to: { name: 'employee' }, label: 'Мои часы', icon: Clock, roles: ['booker', 'employee'] },
-]
 
 // Общий вид активного состояния для всех пунктов сайдбара (навигация + профиль в футере):
 // по умолчанию активный SidebarMenuButton — бледный акцент, а нам нужно, чтобы
@@ -80,36 +31,20 @@ const ACTIVE_CLASS =
   'transition-colors data-[active=true]:bg-sidebar-primary data-[active=true]:text-sidebar-primary-foreground data-[active=true]:font-semibold data-[active=true]:hover:bg-sidebar-primary data-[active=true]:hover:text-sidebar-primary-foreground'
 
 const auth = useAuthStore()
-const navItems = computed(() => {
-  const role = auth.user?.role
-  if (!role) return []
-  return NAV_ITEMS.filter((item) => item.roles.includes(role))
-})
-
-const isAdmin = computed(() => auth.isAdmin)
-const { data: pendingRequests, refresh: refreshPending } = usePendingScheduleRequestsQuery(isAdmin)
-const { data: unread, refresh: refreshUnread } = useUnreadNotificationsQuery()
+const { pendingCount, unreadCount, refresh } = useNavCounts()
 // Новые заявки и уведомления не приходят в открытую вкладку сами, а держат ее часами:
 // возврат на вкладку colada ловит сама (visibilitychange), а без опроса счетчики
 // ждали бы смены фокуса окна.
-useIntervalFn(() => {
-  if (isAdmin.value) void refreshPending()
-  void refreshUnread()
-}, 60_000)
-const pendingCount = computed(() =>
-  pendingRequests.value?.ok ? pendingRequests.value.requests.length : 0,
-)
-const unreadCount = computed(() => (unread.value?.ok ? unread.value.unreadCount : 0))
+useIntervalFn(refresh, 60_000)
 // Пуш ставит значок числом на момент отправки; прочитанное в приложении должно его гасить.
 watch(unreadCount, (count) => setAppBadge(count))
-
-function badgeFor(item: NavItem): number {
-  return item.to.name === 'schedule' ? pendingCount.value : 0
-}
 
 const route = useRoute()
 const router = useRouter()
 const { isMobile, setOpenMobile } = useSidebar()
+const navItems = computed(() =>
+  isMobile.value ? menuItemsFor(auth.user?.role) : navItemsFor(auth.user?.role),
+)
 watch(
   () => route.fullPath,
   () => {
@@ -128,7 +63,8 @@ async function onLogout() {
 </script>
 
 <template>
-  <Sidebar>
+  <!-- На телефоне меню открывает «Еще» в правом углу — оттуда же оно и выезжает. -->
+  <Sidebar :side="isMobile ? 'right' : 'left'">
     <SidebarHeader class="h-14 flex-row items-center justify-between border-b border-border px-4">
       <AppLogo class="text-base" />
       <Button
@@ -158,15 +94,12 @@ async function onLogout() {
                   <span>{{ item.label }}</span>
                   <!-- Внутри ссылки, а не SidebarMenuBadge: тот позиционируется абсолютно
                        под размер кнопки и у пунктов size="lg" уезжал вверх. -->
-                  <span
-                    v-if="badgeFor(item) > 0"
-                    class="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 text-xs leading-none font-semibold text-white tabular-nums"
-                  >
-                    <span aria-hidden="true">{{
-                      badgeFor(item) > 99 ? '99+' : badgeFor(item)
-                    }}</span>
-                    <span class="sr-only">, заявок на согласование: {{ badgeFor(item) }}</span>
-                  </span>
+                  <NavCountBadge
+                    v-if="item.to.name === 'schedule'"
+                    :count="pendingCount"
+                    label="заявок на согласование"
+                    class="ml-auto"
+                  />
                 </RouterLink>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -175,9 +108,10 @@ async function onLogout() {
       </SidebarGroup>
     </SidebarContent>
     <p class="px-4 py-2 text-xs text-muted-foreground tabular-nums">Версия {{ appVersion }}</p>
-    <SidebarFooter class="border-t border-border">
+    <SidebarFooter class="border-t border-border max-md:pb-safe">
       <SidebarMenu>
-        <SidebarMenuItem>
+        <!-- На телефоне уведомления есть в нижней панели. -->
+        <SidebarMenuItem v-if="!isMobile">
           <SidebarMenuButton
             as-child
             :is-active="route.name === 'notifications'"
@@ -186,13 +120,7 @@ async function onLogout() {
             <RouterLink :to="{ name: 'notifications' }">
               <Bell />
               <span>Уведомления</span>
-              <span
-                v-if="unreadCount > 0"
-                class="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 text-xs leading-none font-semibold text-white tabular-nums"
-              >
-                <span aria-hidden="true">{{ unreadCount > 99 ? '99+' : unreadCount }}</span>
-                <span class="sr-only">, непрочитанных: {{ unreadCount }}</span>
-              </span>
+              <NavCountBadge :count="unreadCount" label="непрочитанных" class="ml-auto" />
             </RouterLink>
           </SidebarMenuButton>
         </SidebarMenuItem>

@@ -15,6 +15,7 @@ const props = withDefaults(
     /** Максимум выбираемых вариантов; по достижении невыбранные становятся недоступны. */
     max?: number
     placeholder?: string
+    invalid?: boolean
     class?: HTMLAttributes['class']
   }>(),
   {
@@ -49,6 +50,7 @@ function toggle(option: string) {
         type="button"
         variant="outline"
         :disabled="disabled"
+        :aria-invalid="invalid"
         :class="
           cn(
             'h-auto min-h-9 w-full justify-between gap-1 py-1.5 font-normal',

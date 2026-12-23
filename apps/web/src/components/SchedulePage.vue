@@ -849,7 +849,7 @@ const { showSkeleton, handoff } = useSkeleton(loading)
 
     <div
       v-if="dirtyCount > 0"
-      class="sticky bottom-2 z-20 mt-4 flex flex-col gap-3 rounded-md border border-border bg-background p-3 shadow-md sm:flex-row sm:items-center sm:justify-between"
+      class="sticky bottom-above-tab-bar z-20 mt-4 flex flex-col gap-3 rounded-md border border-border bg-background p-3 shadow-md sm:flex-row sm:items-center sm:justify-between"
     >
       <span class="text-sm font-medium">
         {{ canEdit ? 'Несохраненных изменений' : 'Изменений в заявке' }}:

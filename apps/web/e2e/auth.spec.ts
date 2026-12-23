@@ -27,7 +27,7 @@ test('сохраняет сессию после перезагрузки и з�
   await page.reload()
   await expect(page).not.toHaveURL(/\/login/)
 
-  await page.getByRole('button', { name: 'Открыть меню' }).click()
+  await page.getByRole('button', { name: 'Еще' }).click()
   await page.getByRole('button', { name: 'Выйти' }).click()
   await expect(page).toHaveURL(/\/login/)
 

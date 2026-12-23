@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch, provide } from 'vue'
+import { ref, computed, watch, provide, nextTick, useTemplateRef } from 'vue'
 import { onKeyStroke } from '@vueuse/core'
 import { useForm } from 'vee-validate'
 import { toTypedSchema } from '@vee-validate/zod'
@@ -290,17 +290,17 @@ const handleValidatedSubmit = handleSubmit(
         : [],
     )
     if (result.error === 'unavailable' && result.reason === 'headers_mismatch') {
-      unavailableBanner.value = {
+      showUnavailable({
         kind: 'headers_mismatch',
         column_index: result.column_index ?? 0,
         expected: result.expected ?? '',
         observed: result.observed ?? '',
-      }
+      })
     } else if (result.error === 'unavailable' && result.reason === 'not_configured') {
-      unavailableBanner.value = {
+      showUnavailable({
         kind: 'not_configured',
         message: result.message ?? '',
-      }
+      })
     } else if (result.error === 'validation') {
       for (const issue of result.issues) {
         const field = issue.path[0]
@@ -308,12 +308,39 @@ const handleValidatedSubmit = handleSubmit(
           setFieldError(field, issue.message)
         }
       }
+      void showInvalidFields()
     } else {
       toastSaveError()
     }
   },
-  ({ errors }) => trackFormError('client_validation', Object.keys(errors).toSorted()),
+  ({ errors }) => {
+    trackFormError('client_validation', Object.keys(errors).toSorted())
+    void showInvalidFields()
+  },
 )
+
+const formEl = useTemplateRef('formEl')
+
+function scrollBehavior(): ScrollBehavior {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+}
+
+// Кнопка стоит в конце длинной формы: ошибка наверху осталась бы за экраном. Фокус не
+// ставим — на Android он открыл бы клавиатуру поверх кнопок быстрого выбора времени,
+// поэтому скринридеру о неудаче сообщает тост.
+async function showInvalidFields() {
+  toast.error('Проверьте выделенные поля', { id: 'booking-invalid' })
+  await nextTick()
+  formEl.value
+    ?.querySelector('[aria-invalid="true"]')
+    ?.scrollIntoView({ block: 'center', behavior: scrollBehavior() })
+}
+
+// Баннер стоит над формой, а нажатая кнопка — под ней.
+function showUnavailable(banner: UnavailableBanner) {
+  unavailableBanner.value = banner
+  window.scrollTo({ top: 0, behavior: scrollBehavior() })
+}
 
 async function onSubmit() {
   submitAttempted.value = true
@@ -484,7 +511,7 @@ if (import.meta.env.DEV) {
   <div class="flex-1 bg-muted/30">
     <BookingUnavailableBanner :banner="unavailableBanner" />
 
-    <form class="max-w-lg mx-auto px-4 pt-6 pb-36" @submit.prevent="onSubmit">
+    <form ref="formEl" class="max-w-lg mx-auto px-4 pt-6 pb-4 md:pb-36" @submit.prevent="onSubmit">
       <div class="flex items-center justify-between mb-6">
         <h1 class="text-xl font-semibold">Новая запись</h1>
         <Button
@@ -521,9 +548,10 @@ if (import.meta.env.DEV) {
       </div>
     </form>
 
-    <!-- Липкая панель отправки (с учетом safe-area) -->
+    <!-- На телефоне кнопка завершает форму, а не закреплена: низ экрана занят навигацией,
+         и вторая панель над ней съедала бы место и путала нажатия. -->
     <div
-      class="fixed bottom-0 left-0 right-0 md:left-64 px-4 py-4 bg-background border-t border-border pb-safe"
+      class="pb-6 md:fixed md:bottom-0 md:left-64 md:right-0 md:px-4 md:py-4 md:bg-background md:border-t md:border-border"
     >
       <div class="max-w-lg mx-auto px-4">
         <Button

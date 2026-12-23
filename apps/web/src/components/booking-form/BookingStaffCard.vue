@@ -11,6 +11,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
+import { useShownErrors } from '@/composables/use-shown-errors'
 import MasterMultiSelect from '../MasterMultiSelect.vue'
 
 defineProps<{
@@ -19,6 +20,8 @@ defineProps<{
   mastersWarning: string | null
   daysOff: string[]
 }>()
+
+const shownError = useShownErrors()
 </script>
 
 <template>
@@ -42,6 +45,7 @@ defineProps<{
               v-bind="componentField"
               :options="masterOptions"
               :max="MAX_MASTERS"
+              :invalid="!!shownError('master')"
               class="min-h-11"
             />
             <FormMessage />
