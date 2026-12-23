@@ -88,12 +88,32 @@ describe('MobileMenu', () => {
   const shift = (drawer: HTMLElement) =>
     Number.parseFloat(drawer.style.getPropertyValue('--drawer-swipe-movement-y'))
 
-  it('медленный свайп на треть высоты закрывает меню без скачка вверх', async () => {
+  it('после отпускания шторка только опускается', async () => {
     await openMenu()
-    const { drawer, height, release } = await drag([{ share: 0.35, wait: 600 }])
+    const { drawer, release } = await drag([{ share: 0.35, wait: 600 }])
+    const tops = [drawer.getBoundingClientRect().top]
     release()
-    expect(shift(drawer)).toBeCloseTo(height * 0.35, 0)
-    await expect.element(page.getByRole('dialog')).not.toBeInTheDocument()
+    while (drawer.isConnected) {
+      tops.push(drawer.getBoundingClientRect().top)
+      await new Promise((resolve) => requestAnimationFrame(resolve))
+    }
+    expect(tops.length).toBeGreaterThan(5)
+    expect(tops).toEqual(tops.toSorted((a, b) => a - b))
+  })
+
+  // На iPhone анимация ухода заканчивалась раньше, чем шторка исчезала из DOM.
+  it('закрытая шторка стоит за краем экрана и без анимации', async () => {
+    await openMenu()
+    const { drawer, release } = await drag([{ share: 0.35, wait: 600 }])
+    release()
+    await expect.poll(() => drawer.dataset.state).toBe('closed')
+    for (const animation of drawer.getAnimations()) animation.cancel()
+    expect(drawer.getBoundingClientRect().top).toBeGreaterThanOrEqual(window.innerHeight)
+  })
+
+  it('открытое меню не выделяет первый пункт фокусом', async () => {
+    await openMenu()
+    await expect.poll(() => document.activeElement).toBe(slot('drawer-content'))
   })
 
   it('короткий быстрый смах закрывает меню', async () => {

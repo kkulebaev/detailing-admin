@@ -76,13 +76,12 @@ export function useSheetSwipe(isOpen: () => boolean, close: () => void) {
     const velocity = releaseVelocity(ended.samples, event.timeStamp)
     const flicked = velocity > FLICK_VELOCITY
     const pulledFar = y > ended.height * CLOSE_SHARE && velocity > -0.1
-    if (y <= 0 || !(flicked || pulledFar)) {
-      settle(ended)
-      return
-    }
+    settle(ended)
+    if (y <= 0 || !(flicked || pulledFar)) return
     const matched = velocity > 0 ? (CURVE_START_SLOPE * (ended.height - y)) / velocity : Infinity
     const exit = Math.min(EXIT_MS.max, Math.max(EXIT_MS.min, matched))
     for (const el of [ended.drawer, ended.overlay]) el?.style.setProperty(EXIT_VAR, `${exit}ms`)
+    // reka уже обнулила сдвиг: если браузер пересчитает стили до закрытия, шторка подскочит.
     ended.drawer.style.setProperty(MOVEMENT_VAR, `${y}px`)
     close()
   })

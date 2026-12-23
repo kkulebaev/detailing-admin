@@ -38,13 +38,19 @@ function onOpenChange(open: boolean, details?: { reason?: string; cancel: () => 
   else setOpenMobile(open)
 }
 
+// Иначе фокус получает первый пункт, и iPhone обводит его рамкой, будто он выбран.
+function focusSheet(event: Event) {
+  event.preventDefault()
+  if (event.target instanceof HTMLElement) event.target.focus({ preventScroll: true })
+}
+
 const PRESS_CLASS =
   'outline-none transition active:scale-97 focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none'
 </script>
 
 <template>
   <Drawer :open="openMobile" @update:open="onOpenChange">
-    <DrawerContent class="rounded-t-3xl!">
+    <DrawerContent class="rounded-t-3xl!" @open-auto-focus="focusSheet">
       <DrawerTitle class="sr-only">Меню</DrawerTitle>
       <DrawerDescription class="sr-only">Остальные разделы, профиль и выход</DrawerDescription>
       <div class="mx-auto flex min-h-0 w-full max-w-lg flex-col overflow-y-auto pt-4">
