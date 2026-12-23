@@ -8,6 +8,7 @@ import { useAuthStore } from './stores/auth'
 import { setUnauthorizedHandler } from './lib/orval-mutator'
 import { listenServiceWorkerMessages } from './lib/push'
 import { NOTIFICATIONS_KEY } from './lib/queries'
+import { clearCacheOnLogin, QUERY_GC_TIME_MS } from './lib/query-cache'
 import { initSentry } from './lib/sentry'
 import { initPulse } from './lib/pulse'
 import { leaveSplash } from './lib/splash'
@@ -22,7 +23,10 @@ app.use(createPinia())
 // от прокси): HTTP-ошибки `orvalFetch` возвращает данными `{ ok: false }`, так что
 // 401 или 404 никогда не ретраятся. Через colada идут только чтения, поэтому ретрай
 // не может задублировать запись.
-app.use(PiniaColada, { plugins: [PiniaColadaRetry()] })
+app.use(PiniaColada, {
+  plugins: [PiniaColadaRetry()],
+  queryOptions: { gcTime: QUERY_GC_TIME_MS },
+})
 app.use(router)
 
 // Подключается здесь, а не внутри orval-mutator.ts: auth-api.ts (и все, что его
@@ -38,6 +42,7 @@ setUnauthorizedHandler(() => {
 // с /login, где сайдбара нет. Без сессии ссылку перехватит guard роутера и вернет на нее
 // после входа.
 const queryCache = app.runWithContext(() => useQueryCache())
+clearCacheOnLogin(queryCache)
 listenServiceWorkerMessages({
   navigate: (link) => void router.push(link),
   notification: () => void queryCache.invalidateQueries({ key: NOTIFICATIONS_KEY }),
