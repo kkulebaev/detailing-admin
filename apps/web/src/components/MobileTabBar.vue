@@ -14,8 +14,11 @@ const { openMobile, setOpenMobile } = useSidebar()
 const { pendingCount, unreadCount } = useNavCounts()
 
 const items = computed(() => tabItemsFor(auth.user?.role))
-// Раздел из меню подсвечивает «Еще», иначе на нем не горела бы ни одна вкладка.
-const inMenu = computed(() => !items.value.some((item) => item.to.name === route.name))
+// Раздел из меню подсвечивает «Еще», иначе на нем не горела бы ни одна вкладка. Уведомления
+// в меню не бывают: они либо вкладка, либо колокольчик в шапке.
+const inMenu = computed(
+  () => route.name !== 'notifications' && !items.value.some((item) => item.to.name === route.name),
+)
 
 const TAB_CLASS =
   'group relative flex h-15 min-w-0 flex-col items-center justify-center gap-1 rounded-md text-xs whitespace-nowrap text-muted-foreground outline-none transition-[color,opacity] focus-visible:ring-3 focus-visible:ring-ring/50 active:opacity-60 data-[active=true]:font-semibold data-[active=true]:text-foreground motion-reduce:transition-none'

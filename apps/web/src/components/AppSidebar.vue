@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, watch } from 'vue'
-import { Bell, LogOut, User, X } from '@lucide/vue'
+import { Bell, LogOut, User } from '@lucide/vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useIntervalFn } from '@vueuse/core'
 import AppLogo from '@/components/AppLogo.vue'
+import MobileMenu from '@/components/MobileMenu.vue'
 import NavCountBadge from '@/components/NavCountBadge.vue'
-import { Button } from '@/components/ui/button'
 import {
   Sidebar,
   SidebarContent,
@@ -20,7 +20,7 @@ import {
 } from '@/components/ui/sidebar'
 import { useNavCounts } from '@/composables/use-nav-counts'
 import { appVersion } from '@/lib/app-version'
-import { menuItemsFor, navItemsFor } from '@/lib/nav-items'
+import { navItemsFor } from '@/lib/nav-items'
 import { registerServiceWorker, setAppBadge } from '@/lib/push'
 import { useAuthStore } from '@/stores/auth'
 
@@ -41,16 +41,8 @@ watch(unreadCount, (count) => setAppBadge(count))
 
 const route = useRoute()
 const router = useRouter()
-const { isMobile, setOpenMobile } = useSidebar()
-const navItems = computed(() =>
-  isMobile.value ? menuItemsFor(auth.user?.role) : navItemsFor(auth.user?.role),
-)
-watch(
-  () => route.fullPath,
-  () => {
-    if (isMobile.value) setOpenMobile(false)
-  },
-)
+const { isMobile } = useSidebar()
+const navItems = computed(() => navItemsFor(auth.user?.role))
 
 // Сайдбар живет ровно столько, сколько сессия, поэтому воркер регистрируется здесь:
 // до входа пушам некому приходить. Сообщения воркера слушает main.ts.
@@ -63,20 +55,10 @@ async function onLogout() {
 </script>
 
 <template>
-  <!-- На телефоне меню открывает «Еще» в правом углу — оттуда же оно и выезжает. -->
-  <Sidebar :side="isMobile ? 'right' : 'left'">
-    <SidebarHeader class="h-14 flex-row items-center justify-between border-b border-border px-4">
+  <MobileMenu v-if="isMobile" @logout="onLogout" />
+  <Sidebar v-else>
+    <SidebarHeader class="h-14 flex-row items-center border-b border-border px-4">
       <AppLogo class="text-base" />
-      <Button
-        v-if="isMobile"
-        variant="ghost"
-        size="icon"
-        class="-mr-2 h-8 w-8"
-        aria-label="Закрыть меню"
-        @click="setOpenMobile(false)"
-      >
-        <X />
-      </Button>
     </SidebarHeader>
     <SidebarContent>
       <SidebarGroup>
@@ -108,10 +90,9 @@ async function onLogout() {
       </SidebarGroup>
     </SidebarContent>
     <p class="px-4 py-2 text-xs text-muted-foreground tabular-nums">Версия {{ appVersion }}</p>
-    <SidebarFooter class="border-t border-border max-md:pb-safe">
+    <SidebarFooter class="border-t border-border">
       <SidebarMenu>
-        <!-- На телефоне уведомления есть в нижней панели. -->
-        <SidebarMenuItem v-if="!isMobile">
+        <SidebarMenuItem>
           <SidebarMenuButton
             as-child
             :is-active="route.name === 'notifications'"

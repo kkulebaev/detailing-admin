@@ -23,7 +23,15 @@ import { SidebarProvider } from '@/components/ui/sidebar'
 import { useAuthStore } from '@/stores/auth'
 import { blankRoute, createTestRouter } from './helpers/router'
 
-const NAMES = ['booking', 'bookings', 'schedule', 'employee', 'notifications', 'clients']
+const NAMES = [
+  'booking',
+  'bookings',
+  'schedule',
+  'salaries',
+  'employee',
+  'notifications',
+  'clients',
+]
 const Shell = defineComponent({ render: () => h(SidebarProvider, null, () => h(MobileTabBar)) })
 
 async function mountBar(role: 'admin' | 'booker' | 'employee', path = '/bookings') {
@@ -45,9 +53,12 @@ enableAutoUnmount(afterEach)
 describe('MobileTabBar', () => {
   beforeEach(() => page.viewport(390, 844))
 
-  it.each(['admin', 'booker'] as const)('у %s в центре создание записи', async (role) => {
+  it.each([
+    ['admin', '/salaries'],
+    ['booker', '/notifications'],
+  ] as const)('у %s в центре создание записи, за ней %s', async (role, last) => {
     await mountBar(role)
-    expect(hrefs()).toEqual(['/bookings', '/schedule', '/booking', '/notifications'])
+    expect(hrefs()).toEqual(['/bookings', '/schedule', '/booking', last])
     await expect.element(page.getByRole('link', { name: 'Новая запись' })).toBeVisible()
   })
 
@@ -64,11 +75,20 @@ describe('MobileTabBar', () => {
     expect(active()).toEqual([label])
   })
 
-  it('показывает счетчики заявок и уведомлений', async () => {
+  it('на уведомлениях админа «Еще» не подсвечено: они открываются из шапки', async () => {
+    await mountBar('admin', '/notifications')
+    expect(active()).toEqual([])
+  })
+
+  it('показывает админу счетчик заявок', async () => {
     await mountBar('admin')
     await expect
       .element(page.getByRole('link', { name: /^График\s*,\s*заявок на согласование: 2$/ }))
       .toBeVisible()
+  })
+
+  it('показывает счетчик уведомлений', async () => {
+    await mountBar('booker')
     await expect
       .element(page.getByRole('link', { name: /^Уведомления\s*,\s*непрочитанных: 3$/ }))
       .toBeVisible()

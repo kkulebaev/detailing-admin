@@ -44,6 +44,12 @@ const SCHEDULE: NavItem = {
   icon: CalendarDays,
   roles: ['admin', 'booker', 'employee'],
 }
+const SALARIES: NavItem = {
+  to: { name: 'salaries' },
+  label: 'Зарплаты',
+  icon: Wallet,
+  roles: ['admin'],
+}
 const MY_HOURS: NavItem = {
   to: { name: 'employee' },
   label: 'Мои часы',
@@ -60,7 +66,7 @@ const NAV_ITEMS: readonly NavItem[] = [
   { to: { name: 'pricelist' }, label: 'Прайс', icon: ReceiptText, roles: ['admin'] },
   { to: { name: 'masters' }, label: 'Мастера', icon: Wrench, roles: ['admin'] },
   SCHEDULE,
-  { to: { name: 'salaries' }, label: 'Зарплаты', icon: Wallet, roles: ['admin'] },
+  SALARIES,
   { to: { name: 'analytics' }, label: 'Аналитика', icon: BarChart3, roles: ['admin'] },
   MY_HOURS,
 ]
@@ -72,11 +78,13 @@ const TAB_ITEMS: readonly TabItem[] = [
   SCHEDULE,
   { ...BOOKING, icon: Plus, primary: true },
   { ...MY_HOURS, roles: ['employee'] },
+  SALARIES,
+  // У админа это место занимают «Зарплаты», а уведомления открывает колокольчик в шапке.
   {
     to: { name: 'notifications' },
     label: 'Уведомления',
     icon: Bell,
-    roles: ['admin', 'booker', 'employee'],
+    roles: ['booker', 'employee'],
   },
 ]
 
