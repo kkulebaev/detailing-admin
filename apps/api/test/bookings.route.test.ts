@@ -192,7 +192,8 @@ describe('POST /api/bookings', () => {
       post(app, VALID_PAYLOAD, headers),
     ])
     const bodies = await Promise.all(responses.map((r) => r.json()))
-    expect(bodies.map((b) => b.idempotent)).toEqual([false, true])
+    // Какой из двух запросов дойдет до листа первым, не гарантировано.
+    expect(bodies.map((b) => b.idempotent).toSorted()).toEqual([false, true])
     expect(vi.mocked(appendBooking)).toHaveBeenCalledTimes(1)
   })
 
