@@ -18,7 +18,7 @@ import {
 } from '@/lib/auth-api'
 import { detachPushSubscription, syncPushSubscription } from '@/lib/push'
 import { setSentryUser } from '@/lib/sentry'
-import { setPulseUser } from '@/lib/pulse'
+import { setPosthogUser } from '@/lib/posthog'
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<UserPublic | null>(null)
@@ -26,9 +26,9 @@ export const useAuthStore = defineStore('auth', () => {
   // запрашивает сессию ровно один раз за загрузку приложения, а не на каждой навигации.
   const ready = ref(false)
 
-  // sync: ошибка, брошенная сразу после входа или выхода, должна уйти уже с новым пользователем.
+  // sync: ошибка или событие сразу после входа или выхода должны уйти уже с новым пользователем.
   watch(user, setSentryUser, { flush: 'sync' })
-  watch(user, setPulseUser)
+  watch(user, setPosthogUser, { flush: 'sync' })
 
   const role = computed<Role | null>(() => user.value?.role ?? null)
   const isAdmin = computed(() => user.value?.role === 'admin')

@@ -10,14 +10,13 @@ import { listenServiceWorkerMessages } from './lib/push'
 import { NOTIFICATIONS_KEY } from './lib/queries'
 import { clearCacheOnLogin, QUERY_GC_TIME_MS } from './lib/query-cache'
 import { initSentry } from './lib/sentry'
-import { initPulse } from './lib/pulse'
+import { initPosthog } from './lib/posthog'
 import { leaveSplash } from './lib/splash'
 import 'vue-sonner/style.css'
 import './styles/globals.css'
 
 const app = createApp(App)
 initSentry(app)
-initPulse()
 app.use(createPinia())
 // Сюда как ошибка доходят только обрыв соединения или не-JSON ответ (страница 502
 // от прокси): HTTP-ошибки `orvalFetch` возвращает данными `{ ok: false }`, так что
@@ -59,6 +58,7 @@ async function mountWhenReady() {
   } finally {
     app.mount('#app')
     void leaveSplash()
+    void initPosthog()
   }
 }
 

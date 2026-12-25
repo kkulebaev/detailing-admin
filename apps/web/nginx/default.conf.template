@@ -22,6 +22,25 @@ server {
         proxy_pass $api_upstream;
     }
 
+    # Прием событий PostHog. Открыты только пути приема: остальное облако отдавало бы
+    # чужие страницы и скрипты с нашего домена.
+    location ~ ^/relay/(e|i/v0/e)/?$ {
+        # У PostHog есть AAAA-записи, а исходящего IPv6 у контейнера может не быть.
+        resolver ${NGINX_LOCAL_RESOLVERS} valid=300s ipv6=off;
+        set $posthog_host eu.i.posthog.com;
+        rewrite ^/relay(/.*)$ $1 break;
+        proxy_pass https://$posthog_host;
+        proxy_set_header Host $posthog_host;
+        # Запрос идет на свой домен, поэтому браузер прикладывает к нему cookie сессии.
+        proxy_set_header Cookie "";
+        proxy_set_header Authorization "";
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_ssl_server_name on;
+        proxy_ssl_name $posthog_host;
+        proxy_ssl_verify on;
+        proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
+    }
+
     # Содержимое файлов с хешем в имени никогда не меняется. SPA-fallback здесь нет:
     # устаревшая вкладка, запросившая чанк прошлого деплоя, должна получить 404,
     # а не index.html в роли JavaScript.

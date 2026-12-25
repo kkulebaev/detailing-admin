@@ -4,17 +4,25 @@ import { fakesState, login } from './helpers'
 const phoneField = (page: Page) => page.getByPlaceholder('+7 (___) ___-__-__')
 const nameField = (page: Page) => page.getByLabel('Имя', { exact: true })
 
-// Настоящий скрипт Pulse в e2e не грузится, поэтому подставляем запись вызовов.
-async function recordPulseEvents(page: Page) {
+interface CapturedEvent {
+  event: string
+  properties: Record<string, unknown>
+}
+
+// Работает настоящий SDK, перехвачена только отправка. Под автоматизацией он считает
+// браузер ботом и молчит, поэтому признак прячем.
+async function recordAnalytics(page: Page) {
+  const events: CapturedEvent[] = []
   await page.addInitScript(() => {
-    const events: unknown[] = []
-    Object.assign(window, {
-      __pulseEvents: events,
-      pulse: { track: (name: string, props?: unknown) => events.push({ name, props }) },
-    })
+    Object.defineProperty(navigator, 'webdriver', { get: () => false })
+    Object.defineProperty(navigator, 'userAgentData', { get: () => undefined })
   })
-  return () =>
-    page.evaluate(() => (window as unknown as { __pulseEvents: unknown[] }).__pulseEvents)
+  await page.route('**/relay/**', async (route) => {
+    const body = route.request().postDataJSON() as { batch: CapturedEvent[] }
+    events.push(...body.batch)
+    await route.fulfill({ json: { status: 1 } })
+  })
+  return events
 }
 
 async function fillBooking(page: Page, client: { phone: string; name: string; car: string }) {
@@ -37,17 +45,16 @@ async function fillBooking(page: Page, client: { phone: string; name: string; ca
 }
 
 test('сохраняет запись в таблицу и зеркало', async ({ page }) => {
-  const pulseEvents = await recordPulseEvents(page)
+  const analytics = await recordAnalytics(page)
   await login(page, 'e2e-admin')
   await fillBooking(page, { phone: '9160000001', name: 'Анна', car: 'Kia Rio' })
   await expect(page.getByText('Отправить уведомление')).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Сохранить запись' }).click()
   await expect(page.getByText('Запись сохранена')).toBeVisible()
-  expect(await pulseEvents()).toEqual([
-    { name: 'staff_session', props: { login: 'e2e-admin', role: 'admin' } },
-    { name: 'booking_created' },
-  ])
+  await expect
+    .poll(() => analytics.find((e) => e.event === 'booking_created')?.properties)
+    .toMatchObject({ distinct_id: 'e2e-admin' })
 
   const { sheetRows, telegramMessages } = await fakesState()
   const row = sheetRows.find((r) => r[2] === 'Анна')
@@ -64,7 +71,7 @@ test('сохраняет запись в таблицу и зеркало', asyn
 })
 
 test('поясняет каждое незаполненное поле по-русски', async ({ page }) => {
-  const pulseEvents = await recordPulseEvents(page)
+  const analytics = await recordAnalytics(page)
   await login(page, 'e2e-admin')
   const rowsBefore = (await fakesState()).sheetRows.length
 
@@ -80,13 +87,13 @@ test('поясняет каждое незаполненное поле по-р�
   )
   await expect(page.getByText(/Invalid input/)).toHaveCount(0)
   expect((await fakesState()).sheetRows).toHaveLength(rowsBefore)
-  expect(await pulseEvents()).toEqual([
-    { name: 'staff_session', props: { login: 'e2e-admin', role: 'admin' } },
-    {
-      name: 'booking_form_error',
-      props: { reason: 'client_validation', fields: expect.stringContaining('responsible') },
-    },
-  ])
+  await expect
+    .poll(() => analytics.find((e) => e.event === 'booking_form_error')?.properties)
+    .toMatchObject({
+      distinct_id: 'e2e-admin',
+      reason: 'client_validation',
+      fields: expect.stringContaining('responsible'),
+    })
 })
 
 test('показывает баннер, если таблица недоступна', async ({ page }) => {
@@ -178,4 +185,18 @@ test('правка записи пересчитывает сумму по ус�
   // Правки в приложении не доходят до листа.
   const { sheetRows } = await fakesState()
   expect(sheetRows.find((r) => r[2] === 'Дмитрий')?.[5]).toBe('Кузов: Полировка кузова')
+})
+
+test('поиск по клиенту не уходит в аналитику', async ({ page }) => {
+  const analytics = await recordAnalytics(page)
+  await login(page, 'e2e-admin')
+  await page.goto('/bookings?q=9160000001')
+  await expect
+    .poll(() => analytics.filter((e) => e.event === '$pageview').map((e) => e.properties.$pathname))
+    .toContain('/bookings')
+  await page.goto('/profile')
+  await expect
+    .poll(() => analytics.filter((e) => e.event === '$pageview').map((e) => e.properties.$pathname))
+    .toContain('/profile')
+  expect(JSON.stringify(analytics)).not.toContain('9160000001')
 })

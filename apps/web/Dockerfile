@@ -21,7 +21,7 @@ COPY . .
 # Railway передает переменные сервиса в сборку только как объявленные ARG, а Vite
 # вшивает VITE_* в бандл именно на этом шаге.
 ARG VITE_SENTRY_DSN
-ARG VITE_PULSE_SITES
+ARG VITE_POSTHOG_KEY
 ARG RAILWAY_GIT_COMMIT_SHA
 RUN VITE_COMMIT_SHA="$RAILWAY_GIT_COMMIT_SHA" VITE_BUILT_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
     pnpm -F @detailing-admin/web build

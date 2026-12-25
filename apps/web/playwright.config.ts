@@ -30,7 +30,7 @@ export default defineConfig({
       url: WEB_URL,
       // Vite пересылает сюда каждый console.warn браузера, и отчет о тестах в них тонет.
       stderr: 'ignore',
-      env: { VITE_API_PROXY_TARGET: API_URL },
+      env: { VITE_API_PROXY_TARGET: API_URL, VITE_POSTHOG_KEY: 'phc_e2e' },
     },
   ],
 })

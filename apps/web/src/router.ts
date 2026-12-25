@@ -1,12 +1,14 @@
 import {
   createRouter,
   createWebHistory,
+  START_LOCATION,
   type Router,
   type RouteRecordRaw,
   type RouterHistory,
 } from 'vue-router'
 import type { Role } from '@detailing-admin/shared'
 import { homeRouteFor } from '@/lib/home-route'
+import { trackPageview } from '@/lib/posthog'
 import { scrollPosition } from '@/lib/scroll-behavior'
 import { useAuthStore } from '@/stores/auth'
 
@@ -145,8 +147,10 @@ export function createAppRouter(history: RouterHistory = createWebHistory()): Ro
     return true
   })
 
-  appRouter.afterEach((to) => {
+  appRouter.afterEach((to, from, failure) => {
     document.title = to.meta.title ? `${to.meta.title} — ${APP_NAME}` : APP_NAME
+    // Фильтры списков меняют только query — это та же страница.
+    if (!failure && (from === START_LOCATION || to.path !== from.path)) trackPageview(to.path)
   })
 
   return appRouter
