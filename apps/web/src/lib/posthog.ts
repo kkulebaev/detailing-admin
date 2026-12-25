@@ -32,8 +32,17 @@ function stripUrls(value: unknown): unknown {
   return value
 }
 
+// Тепловая карта группирует точки по адресу, то есть адрес лежит в ключе. После чистки
+// ключи могут совпасть (поиск меняет query на каждую букву), тогда точки объединяются.
 function stripRecord(record: object): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(record).map(([key, value]) => [key, stripUrls(value)]))
+  const result: Record<string, unknown> = {}
+  for (const [rawKey, rawValue] of Object.entries(record)) {
+    const key = /^https?:/.test(rawKey) ? stripQuery(rawKey) : rawKey
+    const value = stripUrls(rawValue)
+    const previous = result[key]
+    result[key] = Array.isArray(previous) && Array.isArray(value) ? [...previous, ...value] : value
+  }
+  return result
 }
 
 // SDK сам добавляет адрес страницы и реферер в несколько свойств, а в query лежит поиск по
@@ -100,6 +109,8 @@ export async function initPosthog() {
       autocapture: true,
       capture_pageview: false,
       capture_pageleave: true,
+      capture_dead_clicks: true,
+      capture_heatmaps: true,
       capture_performance: { web_vitals: true, network_timing: false },
       disable_session_recording: true,
       disable_surveys: true,

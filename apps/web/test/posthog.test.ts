@@ -106,4 +106,23 @@ describe('posthog', () => {
     })
     expect(stripEventUrls(null)).toBeNull()
   })
+
+  it('вырезает query из адресов в ключах тепловой карты и не теряет точки', () => {
+    const page = 'https://example.com/bookings'
+    const [first, second, third] = [{ x: 1 }, { x: 2 }, { x: 3 }]
+    const event = {
+      uuid: '1',
+      event: '$$heatmap',
+      properties: {
+        $heatmap_data: {
+          [`${page}?q=%2B7916`]: [first],
+          [`${page}?q=%2B79160000001`]: [second],
+          'https://example.com/clients': [third],
+        },
+      },
+    }
+    expect(stripEventUrls(event)?.properties).toEqual({
+      $heatmap_data: { [page]: [first, second], 'https://example.com/clients': [third] },
+    })
+  })
 })
