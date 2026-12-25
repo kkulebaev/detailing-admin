@@ -126,6 +126,7 @@ test('узнает вернувшегося клиента по телефону
 })
 
 test('удаленная запись возвращается из корзины, а история это помнит', async ({ page }) => {
+  const analytics = await recordAnalytics(page)
   await login(page, 'e2e-admin')
   await fillBooking(page, { phone: '9160000003', name: 'Галина', car: 'Skoda Octavia' })
   await page.getByRole('button', { name: 'Сохранить запись' }).click()
@@ -153,6 +154,12 @@ test('удаленная запись возвращается из корзин
   await expect(history.filter({ hasText: 'создание' })).toBeVisible()
   await expect(history.filter({ hasText: 'удаление' })).toBeVisible()
   await expect(history.filter({ hasText: 'восстановление' })).toBeVisible()
+
+  const clicks = () => analytics.filter((e) => e.event === '$autocapture')
+  await expect.poll(() => JSON.stringify(clicks())).toContain('История изменений')
+  expect(clicks().every((e) => e.properties.distinct_id === 'e2e-admin')).toBe(true)
+  // Введенное в поля формы SDK не собирает.
+  expect(JSON.stringify(clicks())).not.toContain('9160000003')
 })
 
 test('правка записи пересчитывает сумму по услугам из прайса', async ({ page }) => {

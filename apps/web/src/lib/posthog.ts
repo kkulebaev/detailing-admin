@@ -45,7 +45,7 @@ export function stripEventUrls(event: CaptureResult | null): CaptureResult | nul
   }
 }
 
-// Свойства — только коды и имена полей: данные клиента в PostHog попадать не должны.
+// Свойства — только коды и имена полей, без введенных в форму значений.
 export function trackEvent(name: AnalyticsEvent, props?: Record<string, string>) {
   run((posthog) => posthog.capture(name, props))
 }
@@ -68,14 +68,14 @@ export function setPosthogUser(user: UserPublic | null) {
 export async function initPosthog() {
   if (!token) return
   try {
-    // Урезанная сборка: без записи экрана, автосбора кликов и загрузки чужих скриптов.
-    const { default: posthog } = await import('posthog-js/dist/module.slim.no-external')
+    const { posthog, extensionClasses } = await import('./posthog-sdk')
     posthog.init(token, {
       api_host: API_HOST,
       ui_host: 'https://eu.posthog.com',
       person_profiles: 'identified_only',
       persistence: 'localStorage',
-      autocapture: false,
+      extensionClasses,
+      autocapture: true,
       capture_pageview: false,
       capture_pageleave: true,
       disable_session_recording: true,
