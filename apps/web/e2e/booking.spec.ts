@@ -54,7 +54,12 @@ test('сохраняет запись в таблицу и зеркало', asyn
   await expect(page.getByText('Запись сохранена')).toBeVisible()
   await expect
     .poll(() => analytics.find((e) => e.event === 'booking_created')?.properties)
-    .toMatchObject({ distinct_id: 'e2e-admin' })
+    .toMatchObject({
+      distinct_id: 'e2e-admin',
+      installed_app: false,
+      push_enabled: false,
+      app_version: 'dev',
+    })
 
   const { sheetRows, telegramMessages } = await fakesState()
   const row = sheetRows.find((r) => r[2] === 'Анна')

@@ -1,5 +1,6 @@
 import type { CaptureResult, PostHog } from 'posthog-js/dist/module.slim.no-external'
 import type { UserPublic } from '@detailing-admin/shared'
+import { hasPushIntent, isStandalone, notificationPermission } from './push'
 import { stripQuery } from './sentry'
 import { userName } from './user-name'
 
@@ -17,6 +18,7 @@ const token = import.meta.env.VITE_POSTHOG_KEY
 // известны раньше: вызовы до загрузки копятся. null — слать некуда.
 let queue: Command[] | null = token ? [] : null
 let client: PostHog | null = null
+let login: string | null = null
 
 function run(command: Command) {
   if (client) command(client)
@@ -46,6 +48,22 @@ export function stripEventUrls(event: CaptureResult | null): CaptureResult | nul
   }
 }
 
+function deviceProperties() {
+  return {
+    installed_app: isStandalone(),
+    // Одного разрешения браузера мало: в профиле пуши могли выключить, а на общем
+    // телефоне их мог включить другой аккаунт.
+    push_enabled: login !== null && notificationPermission() === 'granted' && hasPushIntent(login),
+    app_version: import.meta.env.VITE_COMMIT_SHA?.slice(0, 7) || 'dev',
+  }
+}
+
+// Считается на каждое событие, а не через register(): тот стирается при reset() и не
+// заметил бы, что пуши включили посреди сессии.
+function addDeviceProperties(event: CaptureResult | null): CaptureResult | null {
+  return event && { ...event, properties: { ...event.properties, ...deviceProperties() } }
+}
+
 // Свойства — только коды и имена полей, без введенных в форму значений.
 export function trackEvent(name: AnalyticsEvent, props?: Record<string, string>) {
   run((posthog) => posthog.capture(name, props))
@@ -61,8 +79,11 @@ export function trackPageview(path: string) {
 // иначе действия следующего человека с того же телефона припишутся предыдущему.
 export function setPosthogUser(user: UserPublic | null) {
   run((posthog) => {
-    if (user) posthog.identify(user.login, { name: userName(user), role: user.role })
-    else posthog.reset()
+    login = user?.login ?? null
+    if (user) {
+      const person = { name: userName(user), role: user.role, ...deviceProperties() }
+      posthog.identify(user.login, person)
+    } else posthog.reset()
   })
 }
 
@@ -85,7 +106,7 @@ export async function initPosthog() {
       advanced_disable_flags: true,
       // Сжатое тело двоичное, а в РФ запрос проходит еще и через API Gateway.
       disable_compression: true,
-      before_send: stripEventUrls,
+      before_send: [stripEventUrls, addDeviceProperties],
     })
     client = posthog
     for (const command of queue ?? []) command(posthog)

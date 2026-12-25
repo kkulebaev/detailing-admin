@@ -54,6 +54,9 @@ describe('posthog', () => {
     expect(sdk.identify).toHaveBeenCalledExactlyOnceWith('anna', {
       name: 'Анна Иванова',
       role: 'booker',
+      installed_app: false,
+      push_enabled: false,
+      app_version: 'dev',
     })
     expect(sdk.capture).toHaveBeenCalledExactlyOnceWith(
       '$pageview',
