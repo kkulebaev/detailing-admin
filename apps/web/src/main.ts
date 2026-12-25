@@ -12,6 +12,7 @@ import { clearCacheOnLogin, QUERY_GC_TIME_MS } from './lib/query-cache'
 import { initSentry } from './lib/sentry'
 import { initPosthog } from './lib/posthog'
 import { leaveSplash } from './lib/splash'
+import { reloadOnStaleChunk } from './lib/stale-chunk'
 import 'vue-sonner/style.css'
 import './styles/globals.css'
 
@@ -26,6 +27,8 @@ app.use(PiniaColada, {
   plugins: [PiniaColadaRetry()],
   queryOptions: { gcTime: QUERY_GC_TIME_MS },
 })
+// До app.use(router): он запускает первую навигацию, а ее чанк тоже может не загрузиться.
+reloadOnStaleChunk(router)
 app.use(router)
 
 // Подключается здесь, а не внутри orval-mutator.ts: auth-api.ts (и все, что его
