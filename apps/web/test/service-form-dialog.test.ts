@@ -60,6 +60,21 @@ beforeEach(() => {
   updateMock.mockResolvedValue({ ok: true, service })
 })
 
+describe('ServiceFormDialog: дубль названия', () => {
+  it('показывает ошибку у поля и не закрывает диалог', async () => {
+    createMock.mockResolvedValue({ ok: false, error: 'conflict', reason: 'duplicate_name' })
+    const w = await openWith(null)
+    await page.getByLabelText('Название').fill('Полировка')
+    await fillPrices()
+    await page.getByRole('button', { name: 'Добавить' }).click()
+
+    await expect
+      .element(page.getByText('В этом разделе уже есть услуга с таким названием'))
+      .toBeInTheDocument()
+    expect(w.emitted('update:open')).toBeUndefined()
+  })
+})
+
 describe('ServiceFormDialog: время работ', () => {
   it('переводит часы в durationMinutes', async () => {
     await openWith(null)

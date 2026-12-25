@@ -70,6 +70,7 @@ const ROW: BookingWithCreator = {
   sheetRow: 5,
   sheetRange: 'Запись 2026!A5',
   createdAt: new Date('2026-06-01T12:00:00.000Z'),
+  updatedAt: new Date('2026-06-01T12:00:00.000Z'),
   createdBy: 'Админ',
   services: [],
 }

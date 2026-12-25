@@ -79,8 +79,8 @@ export const clientCars = pgTable(
     createdAt: timestamp('created_at').notNull().defaultNow(),
   },
   (t) => [
+    // Ведущий столбец — clientId, поэтому поиск машин клиента идет по этому же индексу.
     uniqueIndex('client_cars_uniq').on(t.clientId, t.makeModel, t.plate),
-    index('client_cars_client_id_idx').on(t.clientId),
   ],
 )
 
@@ -138,6 +138,11 @@ export const bookings = pgTable(
     sheetRow: integer('sheet_row'),
     sheetRange: text('sheet_range'),
     createdAt: timestamp('created_at').notNull().defaultNow(),
+    // Ставит drizzle, а не триггер: UPDATE сырым SQL (backfill-скрипты) его не двигает.
+    updatedAt: timestamp('updated_at')
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
   },
   (t) => [
     index('bookings_date_from_idx').on(t.dateFrom),
@@ -158,30 +163,34 @@ export const sections = pgTable('sections', {
 export type Section = typeof sections.$inferSelect
 export type NewSection = typeof sections.$inferInsert
 
-export const services = pgTable('services', {
-  id: serial('id').primaryKey(),
-  sectionId: integer('section_id')
-    .notNull()
-    .references(() => sections.id),
-  name: varchar('name', { length: 200 }).notNull(),
-  description: text('description'),
-  // Штучная услуга: в форме записи у нее появляется счетчик количества,
-  // а сумма считается как цена за единицу × количество.
-  countable: boolean('countable').notNull().default(false),
-  // Время работ в минутах, одно на все классы кузова; у штучной услуги — на единицу.
-  // NULL — еще не задано: услуги из прайса старше этой колонки заполняются вручную.
-  durationMinutes: integer('duration_minutes'),
-  // Одна цена на класс кузова (I–IV); *Max равен NULL → фиксированная цена (*Min),
-  // не NULL → диапазон «Min–Max»
-  priceClass1Min: integer('price_class_1_min').notNull(),
-  priceClass1Max: integer('price_class_1_max'),
-  priceClass2Min: integer('price_class_2_min').notNull(),
-  priceClass2Max: integer('price_class_2_max'),
-  priceClass3Min: integer('price_class_3_min').notNull(),
-  priceClass3Max: integer('price_class_3_max'),
-  priceClass4Min: integer('price_class_4_min').notNull(),
-  priceClass4Max: integer('price_class_4_max'),
-})
+export const services = pgTable(
+  'services',
+  {
+    id: serial('id').primaryKey(),
+    sectionId: integer('section_id')
+      .notNull()
+      .references(() => sections.id),
+    name: varchar('name', { length: 200 }).notNull(),
+    description: text('description'),
+    // Штучная услуга: в форме записи у нее появляется счетчик количества,
+    // а сумма считается как цена за единицу × количество.
+    countable: boolean('countable').notNull().default(false),
+    // Время работ в минутах, одно на все классы кузова; у штучной услуги — на единицу.
+    // NULL — еще не задано: услуги из прайса старше этой колонки заполняются вручную.
+    durationMinutes: integer('duration_minutes'),
+    // Одна цена на класс кузова (I–IV); *Max равен NULL → фиксированная цена (*Min),
+    // не NULL → диапазон «Min–Max»
+    priceClass1Min: integer('price_class_1_min').notNull(),
+    priceClass1Max: integer('price_class_1_max'),
+    priceClass2Min: integer('price_class_2_min').notNull(),
+    priceClass2Max: integer('price_class_2_max'),
+    priceClass3Min: integer('price_class_3_min').notNull(),
+    priceClass3Max: integer('price_class_3_max'),
+    priceClass4Min: integer('price_class_4_min').notNull(),
+    priceClass4Max: integer('price_class_4_max'),
+  },
+  (t) => [uniqueIndex('services_section_id_name_uq').on(t.sectionId, t.name)],
+)
 
 export type Service = typeof services.$inferSelect
 export type NewService = typeof services.$inferInsert
@@ -486,9 +495,10 @@ export const auditLog = pgTable(
   ],
 )
 
-// После JSON `createdAt` становится строкой.
+// После JSON `createdAt` становится строкой. `updatedAt` в снимок не входит:
+// восстановление — тоже изменение, и строка получает новое время.
 export interface BookingSnapshot {
-  booking: Omit<Booking, 'createdAt'> & { createdAt: string }
+  booking: Omit<Booking, 'createdAt' | 'updatedAt'> & { createdAt: string }
   masters: { masterId: number; position: number }[]
   // Нет в снимках, снятых до появления строк услуг.
   services?: BookingServiceLine[]

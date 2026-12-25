@@ -214,6 +214,8 @@ async function submit() {
       const issues = result.issues
       fieldErrors.value = fieldErrorsByPath(issues)
       error.value = issues[0]?.message ?? 'Неверные данные'
+    } else if (result.error === 'conflict' && result.reason === 'duplicate_name') {
+      fieldErrors.value = { name: 'В этом разделе уже есть услуга с таким названием' }
     } else if (result.error === 'conflict') {
       error.value = 'Конфликт: услугу нельзя сохранить'
     } else if (result.error === 'not_found') {

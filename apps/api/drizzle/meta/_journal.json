@@ -295,6 +295,20 @@
       "when": 1797841841378,
       "tag": "0041_drop_reschedule_readiness",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1798192526304,
+      "tag": "0042_graceful_mulholland_black",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1798192526523,
+      "tag": "0043_backfill_bookings_updated_at",
+      "breakpoints": true
     }
   ]
 }

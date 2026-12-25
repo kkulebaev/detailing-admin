@@ -592,6 +592,7 @@ describe('GET /api/bookings', () => {
     sheetRow: 5,
     sheetRange: 'Запись 2026!A5',
     createdAt: new Date('2026-06-01T12:00:00.000Z'),
+    updatedAt: new Date('2026-06-01T12:00:00.000Z'),
     createdBy: 'Админ',
     services: [],
   }
@@ -748,6 +749,7 @@ describe('GET /api/bookings/export', () => {
     sheetRow: 5,
     sheetRange: 'Запись 2026!A5',
     createdAt: new Date('2026-06-01T12:00:00.000Z'),
+    updatedAt: new Date('2026-06-01T12:00:00.000Z'),
     createdBy: 'Админ',
     services: [],
   }
@@ -865,6 +867,7 @@ describe('PATCH & DELETE /api/bookings/{id}', () => {
     sheetRow: 5,
     sheetRange: 'Запись 2026!A5',
     createdAt: new Date('2026-06-01T12:00:00.000Z'),
+    updatedAt: new Date('2026-06-01T12:00:00.000Z'),
     createdBy: 'Админ',
     services: [],
   }
@@ -1109,6 +1112,7 @@ describe('журнал и корзина записей', () => {
     sheetRow: 5,
     sheetRange: 'Запись 2026!A5',
     createdAt: new Date('2026-06-01T12:00:00.000Z'),
+    updatedAt: new Date('2026-06-01T12:00:00.000Z'),
     createdBy: 'Админ',
     services: [],
   }

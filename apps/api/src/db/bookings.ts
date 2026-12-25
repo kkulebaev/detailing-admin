@@ -403,8 +403,8 @@ async function enrichForRead(rows: Booking[]): Promise<BookingWithCreator[]> {
   return withNames.map((r) => ({ ...r, services: lines.get(r.id) ?? [] }))
 }
 
-/** Переводит сохраненную строку `bookings` в wire-форму. Отбрасывает все три внутренние
- * id-связи (`idempotencyKey`, `responsibleId`, `carId` — в wire-ответ они никогда не входят)
+/** Переводит сохраненную строку `bookings` в wire-форму. Отбрасывает внутренние поля
+ * (`idempotencyKey`, `responsibleId`, `carId`, `updatedAt` — в wire-ответ они никогда не входят)
  * и сериализует `createdAt`. `amount`/`amountFormula` только для админа: включаются лишь
  * при `includeAmount` — вызывающий не-админ обязан передать `false`, чтобы денежные
  * поля в ответе отсутствовали (undefined). */
@@ -416,6 +416,7 @@ export function toBookingRow(
     idempotencyKey: _idempotencyKey,
     responsibleId: _responsibleId,
     carId: _carId,
+    updatedAt: _updatedAt,
     createdAt,
     amount,
     amountFormula,
@@ -653,8 +654,9 @@ export async function deleteBooking(id: string, actor: AuditActor): Promise<bool
       .from(bookingMasters)
       .where(eq(bookingMasters.bookingId, id))
     const lines = await loadServiceLines(tx, [id])
+    const { updatedAt: _updatedAt, ...stored } = before
     const snapshot: BookingSnapshot = {
-      booking: { ...before, createdAt: before.createdAt.toISOString() },
+      booking: { ...stored, createdAt: before.createdAt.toISOString() },
       masters: links,
       services: lines.get(id) ?? [],
     }
@@ -915,6 +917,7 @@ export async function listDeletedBookings(limit: number): Promise<DeletedBooking
       ...snap.booking,
       discount: snap.booking.discount ?? 0,
       createdAt: new Date(snap.booking.createdAt),
+      updatedAt: r.at,
     }
     return [
       {

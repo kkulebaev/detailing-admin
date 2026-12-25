@@ -91,12 +91,18 @@ async function ensureSectionExists(id: number): Promise<void> {
   if (rows.length === 0) throw new PricelistError('not_found')
 }
 
+const SERVICE_CONSTRAINTS = {
+  services_section_id_sections_id_fk: () => new PricelistError('not_found'),
+  services_section_id_name_uq: () => new PricelistError('duplicate_name'),
+}
+
 export async function createService(input: NewService): Promise<Service> {
   const db = getDb()
   await ensureSectionExists(input.sectionId)
-  const [row] = await mapConstraints(db.insert(services).values(input).returning(), {
-    services_section_id_sections_id_fk: () => new PricelistError('not_found'),
-  })
+  const [row] = await mapConstraints(
+    db.insert(services).values(input).returning(),
+    SERVICE_CONSTRAINTS,
+  )
   return row
 }
 
@@ -109,9 +115,7 @@ export async function updateService(id: number, input: ServiceUpdate): Promise<S
   }
   const [row] = await mapConstraints(
     db.update(services).set(input).where(eq(services.id, id)).returning(),
-    {
-      services_section_id_sections_id_fk: () => new PricelistError('not_found'),
-    },
+    SERVICE_CONSTRAINTS,
   )
   if (!row) throw new PricelistError('not_found')
   return row

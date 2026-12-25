@@ -1013,7 +1013,13 @@ describe('уведомления мастерам из транзакций за
     const { db, capture } = makeWriteDb({
       // Блокировка, связи, строки услуг, аккаунты.
       selectResults: [
-        [{ ...BEFORE, createdAt: new Date('2026-06-01T00:00:00Z') }],
+        [
+          {
+            ...BEFORE,
+            createdAt: new Date('2026-06-01T00:00:00Z'),
+            updatedAt: new Date('2026-06-02T00:00:00Z'),
+          },
+        ],
         [{ masterId: 2, position: 0 }],
         [],
         [{ id: 2 }],
@@ -1025,6 +1031,10 @@ describe('уведомления мастерам из транзакций за
     vi.mocked(getDb).mockReturnValue(db)
 
     expect(await deleteBooking('bk1', ACTOR)).toBe(true)
+    // Из JSON он вернулся бы строкой, и восстановление упало бы на вставке.
+    const audit = capture.inserts.find((v) => 'snapshot' in v)
+    expect(audit).toHaveProperty('snapshot.booking.createdAt')
+    expect(audit).not.toHaveProperty('snapshot.booking.updatedAt')
     expect(notificationInserts(capture)).toMatchObject([
       [{ userId: 'uB', type: 'booking.unassigned', title: 'Запись отменили', link: '/bookings' }],
     ])
