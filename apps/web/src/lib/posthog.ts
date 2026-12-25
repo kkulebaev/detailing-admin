@@ -1,6 +1,7 @@
 import type { CaptureResult, PostHog } from 'posthog-js/dist/module.slim.no-external'
 import type { UserPublic } from '@detailing-admin/shared'
 import { stripQuery } from './sentry'
+import { userName } from './user-name'
 
 type AnalyticsEvent = 'booking_created' | 'booking_form_error'
 type Command = (posthog: PostHog) => void
@@ -56,11 +57,11 @@ export function trackPageview(path: string) {
   run((posthog) => posthog.capture('$pageview', props))
 }
 
-// Только логин и роль сотрудника. reset при выходе обязателен: иначе действия следующего
-// человека с того же телефона припишутся предыдущему.
+// По свойству name PostHog подписывает людей в списках. reset при выходе обязателен:
+// иначе действия следующего человека с того же телефона припишутся предыдущему.
 export function setPosthogUser(user: UserPublic | null) {
   run((posthog) => {
-    if (user) posthog.identify(user.login, { role: user.role })
+    if (user) posthog.identify(user.login, { name: userName(user), role: user.role })
     else posthog.reset()
   })
 }

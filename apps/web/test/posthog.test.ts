@@ -51,7 +51,10 @@ describe('posthog', () => {
     expect(sdk.identify).not.toHaveBeenCalled()
 
     await posthog.initPosthog()
-    expect(sdk.identify).toHaveBeenCalledExactlyOnceWith('anna', { role: 'booker' })
+    expect(sdk.identify).toHaveBeenCalledExactlyOnceWith('anna', {
+      name: 'Анна Иванова',
+      role: 'booker',
+    })
     expect(sdk.capture).toHaveBeenCalledExactlyOnceWith(
       '$pageview',
       expect.objectContaining({

@@ -19,6 +19,7 @@ import {
 import { detachPushSubscription, syncPushSubscription } from '@/lib/push'
 import { setSentryUser } from '@/lib/sentry'
 import { setPosthogUser } from '@/lib/posthog'
+import { userName } from '@/lib/user-name'
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<UserPublic | null>(null)
@@ -35,13 +36,7 @@ export const useAuthStore = defineStore('auth', () => {
   const canSeeAmounts = computed(() => !!role.value && roleCanSeeAmounts(role.value))
   const canEditBookings = computed(() => !!role.value && roleCanEditBookings(role.value))
 
-  // Полное имя, когда пользователь его заполнил; иначе — логин, для
-  // аккаунтов, заведенных до появления имен (пустые firstName/lastName).
-  const displayName = computed(() => {
-    const u = user.value
-    if (!u) return ''
-    return [u.firstName, u.lastName].filter(Boolean).join(' ') || u.login
-  })
+  const displayName = computed(() => (user.value ? userName(user.value) : ''))
 
   async function fetchMe() {
     try {
