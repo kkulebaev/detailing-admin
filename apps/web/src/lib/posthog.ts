@@ -100,6 +100,7 @@ export async function initPosthog() {
       autocapture: true,
       capture_pageview: false,
       capture_pageleave: true,
+      capture_performance: { web_vitals: true, network_timing: false },
       disable_session_recording: true,
       disable_surveys: true,
       // Запрос флагов идет мимо before_send и унес бы адрес страницы вместе с query.

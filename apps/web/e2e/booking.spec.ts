@@ -206,6 +206,10 @@ test('поиск по клиенту не уходит в аналитику', a
   await expect
     .poll(() => analytics.filter((e) => e.event === '$pageview').map((e) => e.properties.$pathname))
     .toContain('/bookings')
+  // SDK копит метрики скорости 5 секунд и шлет их одним событием.
+  await expect
+    .poll(() => analytics.find((e) => e.event === '$web_vitals')?.properties, { timeout: 15_000 })
+    .toMatchObject({ $web_vitals_FCP_value: expect.any(Number) })
   await page.goto('/profile')
   await expect
     .poll(() => analytics.filter((e) => e.event === '$pageview').map((e) => e.properties.$pathname))
